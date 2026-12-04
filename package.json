@@ -6,11 +6,13 @@
   "engines": {
     "node": ">=24"
   },
-  "workspaces": [],
+  "workspaces": [
+    "contract"
+  ],
   "scripts": {
     "format": "biome format --write .",
     "lint": "biome lint .",
-    "check": "biome ci ."
+    "check": "biome ci . && npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
