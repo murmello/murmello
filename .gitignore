@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+target/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
