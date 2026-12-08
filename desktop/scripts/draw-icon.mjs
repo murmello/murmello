@@ -162,8 +162,9 @@ function scene(id, look, options) {
   };
 }
 
+/** A drawing whole, with the name a reader of the screen is told in its place. */
 const svg = (body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${body}</svg>\n`;
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><title>Murmello</title>${body}</svg>\n`;
 
 /** The iPhone's icon fills its square; the system cuts the corners. */
 function phoneIcon(look) {
