@@ -2,7 +2,9 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, cx, Empty, Face, IconButton } from '../kit.tsx';
 import { shortcut } from '../lib/keys.ts';
 import { SideResizer, useSideColumn, widestSide } from '../lib/side-column.tsx';
+import { useNow } from '../lib/time.ts';
 import { toast } from '../lib/toast.tsx';
+import { removalWords } from '../model/archived.ts';
 import { useStore } from '../model/store.ts';
 import type { Conversation } from '../model/types.ts';
 import {
@@ -20,6 +22,7 @@ import {
   ui,
   viewOf,
 } from '../model/ui.ts';
+import { askToDeleteEnded, startAgain } from '../screens/Ending.tsx';
 import { UtilityIsland } from '../utility/UtilityIsland.tsx';
 import { PaneAgent, PanelPin, PanelRoom } from '../window/PanelButton.tsx';
 import { useSource, useWorld } from '../world.tsx';
@@ -36,13 +39,14 @@ const empty: Conversation = { entries: [], working: null };
 /** The widest the utility island may be in a stage this wide, the conversation keeping its room. */
 export const widest = (stage: number, gap: number): number => widestSide(stage, gap, UTILITY);
 
-/** An ended agent's page: its conversation as it was, read without starting it, and Start to run it again. One that
- *  was deleted is gone. */
+/** An archived agent's page: its conversation as it was, read without starting it, when it is removed, and Start to
+ *  run it again. One that was deleted is gone. */
 function EndedScreen({ id }: { id: string }) {
   const source = useSource();
   const ended = useWorld((world) => world.ended.find((each) => each.id === id));
   const conversation = useWorld((world) => world.conversations[id]);
   const [starting, setStarting] = useState(false);
+  const now = useNow();
   useEffect(() => {
     if (ended) source.readLog(id).catch(() => toast('Its conversation couldn’t be read.'));
   }, [source, id, ended]);
@@ -51,7 +55,7 @@ function EndedScreen({ id }: { id: string }) {
       <div className="isles">
         <section className="isle grow">
           <Empty icon="agents" title="This agent is gone">
-            It was deleted.
+            It was deleted, or it was archived long enough to be removed.
           </Empty>
         </section>
       </div>
@@ -59,22 +63,21 @@ function EndedScreen({ id }: { id: string }) {
   }
   const start = () => {
     setStarting(true);
-    source.runAgain(id).then(
-      () => setStarting(false),
-      (problem: unknown) => {
-        setStarting(false);
-        toast(problem instanceof Error ? problem.message : `${ended.name} couldn’t be started.`);
-      },
-    );
+    void startAgain(source, ended).then(() => setStarting(false));
   };
+  const removal = removalWords(ended, now);
   return (
     <div className="isles">
-      <section className="isle grow talk" aria-label={`Conversation with ${ended.name}, ended`}>
+      <section className="isle grow talk" aria-label={`Conversation with ${ended.name}, archived`}>
         <header className="ih under-corner">
           <Face tint={ended.face} asleep size="lg" />
           <h2 className="clip">{ended.name}</h2>
-          <span className="chip">Ended</span>
+          <span className="chip">Archived</span>
+          {removal ? <small className={cx('archived-when clip', ended.holds && 'held')}>{removal.whole}</small> : null}
           <span className="grow" />
+          <Button kind="quiet" small onClick={() => askToDeleteEnded([id])}>
+            Delete…
+          </Button>
           <Button kind="sec" small disabled={starting} onClick={start}>
             {starting ? 'Starting' : 'Start again'}
           </Button>

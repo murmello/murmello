@@ -156,7 +156,7 @@ function ProfileCard({
         <div className="row-gap machine-note">
           <span className="grow">
             {profile.agents
-              ? `${profile.name} has ${profile.agents === 1 ? 'an agent' : `${profile.agents} agents`} on it, ended ones included. Delete ${profile.agents === 1 ? 'it' : 'them'} first.`
+              ? `${profile.name} has ${profile.agents === 1 ? 'an agent' : `${profile.agents} agents`} on it, archived ones included. Delete ${profile.agents === 1 ? 'it' : 'them'} first.`
               : `Delete ${profile.name}? Its settings, skills and plugins are removed from this machine, and it is signed out.`}
           </span>
           <Button kind="quiet" small onClick={() => setRemoving(false)}>

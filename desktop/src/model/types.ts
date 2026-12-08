@@ -562,7 +562,8 @@ export interface NewAgent {
   forgetFolder?: boolean;
 }
 
-/** An agent that has ended: nothing of it runs, but its folder and conversation stay, so it can be started again. */
+/** An agent that has ended, which the page calls archived: nothing of it runs, but its folder, worktree and
+ *  conversation stay, so it can be started again, until its engine removes it. */
 export interface EndedAgent {
   id: string;
   name: string;
@@ -570,13 +571,26 @@ export interface EndedAgent {
   folder: string;
   /** When it ended, in milliseconds since 1970, where the engine says. */
   endedAt: number | null;
+  /** It works in a worktree of its own, whose checkout goes when it is deleted. */
+  worktree: boolean;
+  /** What its worktree holds that hasn't landed, as its engine last read it: it is kept while it holds either. */
+  holds: 'changes' | 'commits' | null;
+  /** When its engine removes it, in milliseconds since 1970; null while it holds work, and on an engine that
+   *  removes none. */
+  removedAt: number | null;
 }
 
 export interface World {
   /** Whether the engine answers, and why not when it doesn't. */
-  engine: { reached: boolean; problem: string | null; version: string | null };
+  engine: {
+    reached: boolean;
+    problem: string | null;
+    version: string | null;
+    /** How many days it keeps an archived agent before removing it; absent where it removes none. */
+    keptDays?: number;
+  };
   agents: Agent[];
-  /** The agents that have ended, newest first: started again, or deleted for good. */
+  /** The agents that have ended, the latest to end first: started again, or deleted for good. */
   ended: EndedAgent[];
   /** This machine's Workspace agent: the side chat that sees and directs the others. Never among `agents` or `ended`;
    *  null until this machine's engine has one. */

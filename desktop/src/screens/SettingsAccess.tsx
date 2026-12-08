@@ -20,7 +20,7 @@ const eventWords: Record<(typeof lifecycleEventTypes)[number], string> = {
   'agent.turn.ended': 'A turn ends',
   'agent.waiting': 'It waits for you',
   'agent.failed': 'It fails',
-  'agent.ended': 'It ends',
+  'agent.ended': 'It is archived',
 };
 
 /** A list read from this machine's engine, kept under a name: it shows as last read while it is read again, and is

@@ -61,7 +61,7 @@ export function factsOf(
   const names = (agents: WorktreeAgent[]) =>
     agents.length > 2 ? `${agents[0]?.name} and ${agents.length - 1} more` : listed(agents.map((agent) => agent.name));
   if (working.length) facts.push({ words: `${names(working)} ${working.length === 1 ? 'works' : 'work'} here` });
-  else if (others.length) facts.push({ words: `${names(others)} ended here` });
+  else if (others.length) facts.push({ words: `${names(others)}, archived, worked here` });
   else if (each.programs.length && !each.here) facts.push({ words: `${each.programs.slice(0, 2).join(', ')} running` });
   if (each.uncommitted) facts.push({ words: `${each.uncommitted} not committed`, warn: true });
   else if (each.uncommitted === 0) facts.push({ words: 'All committed' });
@@ -269,8 +269,8 @@ export function RemoveWorktree({
         <div className="tb-sure-note">
           <span>
             {ended.length === 1
-              ? 'An agent ended here. Started again, it would find its folder gone:'
-              : 'Agents ended here. Started again, they would find their folder gone:'}
+              ? 'An archived agent worked here. Started again, it would find its folder gone:'
+              : 'Archived agents worked here. Started again, they would find their folder gone:'}
           </span>
           <span className="tb-whos">
             {ended.map((agent) => (

@@ -81,6 +81,8 @@ function faceOf(id: string): FaceTint {
   return ((sum % 5) + 1) as FaceTint;
 }
 
+const DAY = 86_400_000;
+
 const ms = (iso: string | undefined): number | null => {
   const at = Date.parse(iso ?? '');
   return Number.isNaN(at) ? null : at;
@@ -221,6 +223,8 @@ export function createEngineSource(): Source {
   const recordMachine = new Map<string, string>();
   /** Each machine's engine's version, as it last said it. */
   const versions = new Map<string, string>();
+  /** How many days each machine's engine keeps an agent that ended, where it removes them. */
+  const keptDays = new Map<string, number>();
   const open = new Map<string, { conversation: Conversation; stop: () => void }>();
   /** The branch each agent's changes are compared with, where the person chose one. */
   const bases = new Map<string, string>();
@@ -290,12 +294,20 @@ export function createEngineSource(): Source {
 
   function endedOf(record: Json): EndedAgent {
     const id = string(record, 'id') ?? '';
+    // One that ended on an engine that keeps no time for it counts from its last change.
+    const endedAt = ms(string(record, 'endedAt')) ?? ms(string(record, 'updatedAt'));
+    const unlanded = string(record, 'unlanded');
+    const holds = unlanded === 'changes' || unlanded === 'commits' ? unlanded : null;
+    const days = keptDays.get(recordMachine.get(id) ?? 'this');
     return {
       id,
       name: string(record, 'name') ?? id,
       face: faceOf(id),
       folder: string(record, 'folder') ?? '',
-      endedAt: ms(string(record, 'updatedAt')),
+      endedAt,
+      worktree: !!object(record, 'worktree'),
+      holds,
+      removedAt: holds || !days || endedAt === null ? null : endedAt + days * DAY,
     };
   }
 
@@ -319,7 +331,7 @@ export function createEngineSource(): Source {
     world.set((state) => ({
       ...state,
       agents: all.filter((record) => string(record, 'state') !== 'ended').map(agentOf),
-      ended: ended.map(endedOf),
+      ended: ended.map(endedOf).sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)),
       workspaceAgent: side ? agentOf(side) : null,
     }));
     keepOpen();
@@ -355,10 +367,18 @@ export function createEngineSource(): Source {
       forget(machine);
       for (const record of objects(agents, 'agents')) keep(record, machine);
       versions.set(machine, string(engine, 'version') ?? '');
+      const days = number(engine, 'endedKeptDays');
+      if (days) keptDays.set(machine, days);
+      else keptDays.delete(machine);
       if (machine === 'this')
         world.set((state) => ({
           ...state,
-          engine: { reached: true, problem: null, version: string(engine, 'version') ?? null },
+          engine: {
+            reached: true,
+            problem: null,
+            version: string(engine, 'version') ?? null,
+            ...(days ? { keptDays: days } : {}),
+          },
           runtimes: runtimesOf(runtimes),
         }));
       showMachines();

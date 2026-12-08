@@ -1,8 +1,10 @@
 import type { DragEvent, MouseEvent, ReactNode } from 'react';
 import { cx, Face, Icon, IconButton, Keys, toneClass } from '../kit.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
-import { useStore } from '../model/store.ts';
-import type { Agent } from '../model/types.ts';
+import { useNow } from '../lib/time.ts';
+import { removalWords } from '../model/archived.ts';
+import { createStore, useStore } from '../model/store.ts';
+import type { Agent, EndedAgent } from '../model/types.ts';
 import {
   AGENT_DRAG,
   go,
@@ -17,8 +19,8 @@ import {
   toggleSidebar,
   ui,
 } from '../model/ui.ts';
-import { agentMenu } from '../screens/Ending.tsx';
-import { useWorld } from '../world.tsx';
+import { agentMenu, archivedMenu } from '../screens/Ending.tsx';
+import { useSource, useWorld } from '../world.tsx';
 import { AppMark } from './AppMark.tsx';
 import { Wordmark } from './Wordmark.tsx';
 
@@ -170,6 +172,54 @@ function AgentRow({ agent }: { agent: Agent }) {
   );
 }
 
+/** Whether the archived agents are listed under their row: folded away until the person asks for them. */
+const archivedOpen = createStore(false);
+
+function ArchivedRow({ agent, now }: { agent: EndedAgent; now: number }) {
+  const source = useSource();
+  const removal = removalWords(agent, now);
+  return (
+    <Row
+      to={{ screen: 'agent', agent: agent.id }}
+      sub
+      className="archived"
+      menu={(event) => archivedMenu(event, agent, source)}
+    >
+      <Face tint={agent.face} asleep />
+      <span>{agent.name}</span>
+      {removal ? (
+        <em className={cx(agent.holds && 'held')} data-tip={removal.whole}>
+          {removal.short}
+        </em>
+      ) : null}
+    </Row>
+  );
+}
+
+/** The archived agents, at the end of the list: one row that counts them, and each of them under it while it is
+ *  open. The one whose page is shown is listed whether or not it is. */
+function Archived() {
+  const ended = useWorld((world) => world.ended);
+  const open = useStore(archivedOpen, (state) => state);
+  const shown = useStore(ui, (state) => (state.route.screen === 'agent' ? state.route.agent : null));
+  const now = useNow();
+  if (!ended.length) return null;
+  const listed = open ? ended : ended.filter((agent) => agent.id === shown);
+  return (
+    <>
+      <button type="button" className="row archived-head" aria-expanded={open} onClick={() => archivedOpen.set(!open)}>
+        <Icon name="archive" />
+        <span>Archived</span>
+        <em>{ended.length}</em>
+        <Icon name={open ? 'down' : 'right'} size="sm" />
+      </button>
+      {listed.map((agent) => (
+        <ArchivedRow agent={agent} now={now} key={agent.id} />
+      ))}
+    </>
+  );
+}
+
 export function Sidebar() {
   const agents = useWorld((world) => world.agents);
   // Each thing that waits, as the inbox counts: an agent's question, and each of its shells that waits.
@@ -205,6 +255,7 @@ export function Sidebar() {
             {agents.map((agent) => (
               <AgentRow agent={agent} key={agent.id} />
             ))}
+            <Archived />
           </div>
         </nav>
         <div className="side-foot">

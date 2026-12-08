@@ -164,7 +164,8 @@ export interface Source {
   showPath?(agent: string, path: string): void;
   /** Name an agent: the person's own name for it, which it keeps from then on. Rejects with words. */
   rename(agent: string, name: string): Promise<void>;
-  /** End an agent: its processes stop, its folder and conversation stay. Rejects with words. */
+  /** End an agent, which the page calls archiving it: its processes stop; its folder, worktree and conversation
+   *  stay, until its engine removes it. Rejects with words. */
   end(agent: string): Promise<string | null>;
   /** Run an agent again as its `again` says: start one not started or ended, or restart one in place, its
    *  conversation kept. Rejects with words. */
@@ -189,7 +190,8 @@ export interface Source {
   askPanel?(agent: string, name: PanelName): Promise<Panel | null>;
   /** Reads an ended agent's conversation into the world, without starting it. */
   readLog(agent: string): Promise<void>;
-  /** Delete an ended agent and its conversation for good; its folder stays. */
+  /** Delete an ended agent for good: its conversation, and its worktree's checkout where it has one. Its folder
+   *  stays. */
   deleteForGood(agent: string): Promise<void>;
   /** Change what happens when an agent finishes a turn in its own worktree, or how its work lands. */
   setWorktreeWay(agent: string, patch: Partial<Pick<WorktreeState, 'finish' | 'method'>>): void;

@@ -4,12 +4,13 @@ import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
 import type { Agent } from '../model/types.ts';
 import { go, setRenaming } from '../model/ui.ts';
-import { useSource } from '../world.tsx';
+import { useSource, useWorld } from '../world.tsx';
 
 /** What can be done to an agent as a whole, behind the three dots in its head. */
 export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
   const source = useSource();
-  /** End is asked twice: picked from the menu, it asks here, in the menu's place, before anything is done. */
+  const keptDays = useWorld((world) => world.engine.keptDays);
+  /** Archive is asked twice: picked from the menu, it asks here, in the menu's place, before anything is done. */
   const [ending, setEnding] = useState<'asking' | 'ending' | null>(null);
   /** Restart is asked twice only in the middle of a turn, which it stops. */
   const [restarting, setRestarting] = useState(false);
@@ -30,12 +31,12 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
     setEnding('ending');
     source.end(agent.id).then(
       (said) => {
-        toast(said ?? `${agent.name} has ended.`, said ? 6000 : 2600);
+        toast(said ?? `${agent.name} is archived.`, said ? 6000 : 2600);
         go({ screen: 'needs-you' });
       },
       (problem: unknown) => {
         setEnding(null);
-        toast(problem instanceof Error ? problem.message : `${agent.name} couldn’t be ended.`);
+        toast(problem instanceof Error ? problem.message : `${agent.name} couldn’t be archived.`);
       },
     );
   };
@@ -54,19 +55,19 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
   }
   if (ending) {
     return (
-      <span className="row-gap" role="group" aria-label={`End ${agent.name}`}>
+      <span className="row-gap" role="group" aria-label={`Archive ${agent.name}`}>
         <span className="clip">
           {ending === 'ending'
-            ? 'Ending…'
-            : `End ${agent.name}? Its processes and shells stop; its folder and conversation stay.`}
+            ? 'Archiving…'
+            : `Archive ${agent.name}? It stops, and can be started again from Archived${keptDays ? ` for ${keptDays} days` : ''}.`}
         </span>
         {ending === 'asking' ? (
           <>
             <Button kind="quiet" small onClick={() => setEnding(null)}>
               Keep it
             </Button>
-            <Button kind="sec" small className="danger" onClick={end}>
-              End it
+            <Button kind="sec" small onClick={end}>
+              Archive it
             </Button>
           </>
         ) : null}
@@ -106,7 +107,12 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
         ...(source.showFolder && agent.machine === 'this'
           ? [{ id: 'finder', name: 'Show its folder in Finder', icon: 'folder' }]
           : []),
-        { id: 'end', name: 'End this agent', note: 'Its folder and conversation stay', icon: 'stop' },
+        {
+          id: 'end',
+          name: 'Archive',
+          note: keptDays ? `Kept for ${keptDays} days, then removed` : 'Its folder and conversation stay',
+          icon: 'archive',
+        },
       ]}
     />
   );

@@ -198,6 +198,25 @@
 .nav-top {
   flex: none;
 }
+/* Archived: one row at the end of the agents that counts them, a step apart from those that run, and under it each
+   of them, quieter than an agent that runs, with the days it has left where a count would be. */
+.row.archived-head {
+  margin-top: 12px;
+  color: var(--t3);
+}
+.row.archived-head > .ic.sm {
+  margin-left: -4px;
+  opacity: 0.7;
+}
+.row.archived {
+  color: var(--t3);
+}
+.row.archived.on {
+  color: var(--ink);
+}
+.row.archived em.held {
+  color: var(--warn);
+}
 /* The sidebar's foot: Settings, Profiles, Teams and Machines as glyphs in a row, in the window's bottom left corner.
    The sidebar's edge is the gap inside the window's, so the first button's corner is the window's less the gap, and
    the others take the same corners to match. */
@@ -3565,6 +3584,19 @@ dialog.sheet.ask {
 dialog.sheet.ask .detail {
   padding: 0;
   gap: 10px;
+}
+/* What an answer would lose, said under the question's words. */
+dialog.sheet.ask .lede.warn {
+  color: var(--del);
+}
+/* An archived agent's head: when it is removed, beside what it is. */
+.ih .archived-when {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--t3);
+}
+.ih .archived-when.held {
+  color: var(--warn);
 }
 
 /* A line that holds something up, with what to do about it: New agent waiting for a runtime's sign-in, and an agent's
