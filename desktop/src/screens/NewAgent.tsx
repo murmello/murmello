@@ -231,6 +231,30 @@ export function NewAgent() {
         {/* biome-ignore lint/a11y/noStaticElementInteractions: a press on the box around the field only puts the keyboard in the field, which the keyboard reaches directly */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: a press on the box around the field only puts the keyboard in the field, which the keyboard reaches directly */}
         <div className="box task" onClick={(event) => event.target === event.currentTarget && field.current?.focus()}>
+          {/* Where it works, over what it is asked, so how it runs fits one row under it. */}
+          <div className="task-where">
+            <FolderField
+              id="new-agent-folder"
+              value={folder}
+              onChange={setFolder}
+              used={(folders[machine] ?? []).filter((each) => !profiles.some((kept) => kept.directory === each))}
+              choose={here}
+              machine={machine}
+            />
+            {reached.length > 1 ? (
+              <Picker
+                label="Machine"
+                value={machine}
+                icon="machines"
+                options={reached.map((each) => ({
+                  id: each.id,
+                  name: each.name,
+                  ...(each.host ? { note: each.host } : {}),
+                }))}
+                onPick={pickMachine}
+              />
+            ) : null}
+          </div>
           <textarea
             ref={field}
             rows={1}
@@ -244,27 +268,6 @@ export function NewAgent() {
           />
           <div className="tools">
             <div className="task-tools">
-              <FolderField
-                id="new-agent-folder"
-                value={folder}
-                onChange={setFolder}
-                used={(folders[machine] ?? []).filter((each) => !profiles.some((kept) => kept.directory === each))}
-                choose={here}
-                machine={machine}
-              />
-              {reached.length > 1 ? (
-                <Picker
-                  label="Machine"
-                  value={machine}
-                  icon="machines"
-                  options={reached.map((each) => ({
-                    id: each.id,
-                    name: each.name,
-                    ...(each.host ? { note: each.host } : {}),
-                  }))}
-                  onPick={pickMachine}
-                />
-              ) : null}
               {/* The only coding agent there is needs no picking: what is wrong with it is said under the box. */}
               {runtimes.length > 1 ? (
                 <Picker

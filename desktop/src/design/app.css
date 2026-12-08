@@ -3002,11 +3002,30 @@ kbd {
   color: var(--t3);
   opacity: 1;
 }
-/* New agent: a conversation with no agent yet. Its first message's box is the reply box, taller, with how and where
-   the agent runs in its row. Where the reply box's row shortens, these wrap onto more lines beside the send button,
-   which stays at the box's corner. The folder takes the room its line has left, up to a width a path reads well in. */
+/* New agent: a conversation with no agent yet. Its first message's box is the reply box, taller: where the agent
+   works (its folder, and its machine where there are several) in a row over what it is asked, and how it runs in the
+   row under it. Where that row shortens, its parts wrap onto more lines beside the send button, which stays at the
+   box's corner. */
 .box.task textarea {
-  min-height: 66px;
+  min-height: 44px;
+}
+/* Set at the box's inset on both sides and from the top, as the row of tools is at the bottom. The folder is as wide
+   as a path reads well in. */
+.task-where {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: calc(var(--inset) - 12px) 0 0 calc(var(--inset) - 14px);
+  cursor: default;
+}
+.task-where .field.folder {
+  flex: 0 1 420px;
+  height: 30px;
+  border-radius: calc(var(--outer-r) - var(--inset));
+}
+.task-where .pick {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 .box.task .tools {
   align-items: flex-end;
@@ -3018,12 +3037,6 @@ kbd {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 4px;
-}
-.task-tools .field.folder {
-  flex: 1 1 130px;
-  max-width: 260px;
-  height: 30px;
-  border-radius: calc(var(--outer-r) - var(--inset));
 }
 /* What is seldom changed, and what stands in the way of starting, in a quiet row under the box. */
 .draft-more {
