@@ -6,10 +6,12 @@ import { Picker } from '../lib/Picker.tsx';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
+import { createStore, useStore } from '../model/store.ts';
 import type { Machine } from '../model/types.ts';
 import { go, openAddMachine, openPairPhone } from '../model/ui.ts';
 import { errorWords } from '../model/words.ts';
 import { useWorld } from '../world.tsx';
+import { Ask } from './Ask.tsx';
 
 const stateWords: Record<Machine['state'], string> = {
   ready: 'Connected',
@@ -26,6 +28,83 @@ export async function asked(work: Promise<{ done: unknown } | { failed: string }
     return false;
   }
   return Boolean(outcome);
+}
+
+/** The machine the person is signing in to, while that question is open. */
+const signingIn = createStore<string | null>(null);
+
+/** This computer's key put on the clipboard, to add to a machine by hand. */
+async function copyKey(machine: Machine): Promise<void> {
+  const key = await shell()?.machines.key();
+  if (!key || 'failed' in key) return void toast(errorWords(key?.failed ?? 'machine_key_failed'));
+  await navigator.clipboard.writeText(key.done).then(
+    () => toast(`Copied. Add it as a line of ~/.ssh/authorized_keys on ${machine.host}, then try again.`, 7000),
+    () => toast('The key couldn’t be copied.'),
+  );
+}
+
+/** Signing in to a machine once: the person's password there adds this computer's key to it, and from then on the
+ *  key is enough. The password is held only while it is typed and sent. */
+function SignIn({ machine }: { machine: Machine }) {
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  const close = () => signingIn.set(null);
+  const signIn = () => {
+    if (!typed || busy) return;
+    setBusy(true);
+    setRefused(null);
+    const asked = shell()?.machines.signIn(machine.id, typed) ?? Promise.resolve({ failed: 'machine_sign_in_failed' });
+    void asked.then((outcome) => {
+      setBusy(false);
+      setTyped('');
+      if ('failed' in outcome) return setRefused(errorWords(outcome.failed));
+      close();
+      toast(`${machine.name} knows this computer now. Connecting.`);
+    });
+  };
+  return (
+    <Ask
+      title={`Sign in to ${machine.name}`}
+      close={close}
+      actions={
+        <>
+          <Button kind="quiet" onClick={close}>
+            Cancel
+          </Button>
+          <Button
+            kind="sec"
+            className={!typed || busy ? 'off' : undefined}
+            aria-disabled={!typed || busy}
+            onClick={signIn}
+          >
+            {busy ? 'Signing in…' : 'Sign in'}
+          </Button>
+        </>
+      }
+    >
+      <p className="lede">
+        {`Type your password on ${machine.host}. It is used once, to add this computer’s key there, and isn’t kept. From then on the key is enough.`}
+      </p>
+      <div className="field ask-field">
+        <input
+          type="password"
+          // biome-ignore lint/a11y/noAutofocus: the question was opened to type the password: the keyboard goes there
+          autoFocus
+          autoComplete="off"
+          aria-label={`Your password on ${machine.host}`}
+          placeholder="Password"
+          value={typed}
+          disabled={busy}
+          onChange={(event) => setTyped(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) signIn();
+          }}
+        />
+      </div>
+      {refused ? <p className="lede warn">{refused}</p> : null}
+    </Ask>
+  );
 }
 
 /** A machine's name, renamed in place: Return keeps the new one, Escape the old. */
@@ -121,6 +200,7 @@ function MachineCard({ machine }: { machine: Machine }) {
   const pick = (what: string) => {
     if (what === 'rename') setRenaming(true);
     if (what === 'retry') void shell()?.machines.retry(machine.id);
+    if (what === 'key') void copyKey(machine);
     if (what === 'remove') setRemoving(true);
   };
   return (
@@ -145,6 +225,12 @@ function MachineCard({ machine }: { machine: Machine }) {
               ? []
               : [
                   { id: 'retry', name: 'Connect again', icon: 'reload' },
+                  {
+                    id: 'key',
+                    name: 'Copy this computer’s key',
+                    note: 'To add to its authorized_keys by hand',
+                    icon: 'copy',
+                  },
                   { id: 'remove', name: 'Remove', note: 'Its agents run on there', icon: 'x' },
                 ]),
           ]}
@@ -164,6 +250,16 @@ function MachineCard({ machine }: { machine: Machine }) {
       {machine.problem && machine.state !== 'ready' ? (
         <div className="row-gap machine-note bad">
           <span className="grow">{machine.problem}</span>
+          {machine.needs === 'password' ? (
+            <Button kind="sec" small onClick={() => signingIn.set(machine.id)}>
+              Sign in…
+            </Button>
+          ) : null}
+          {machine.needs === 'key' ? (
+            <Button kind="sec" small onClick={() => void copyKey(machine)}>
+              Copy the key
+            </Button>
+          ) : null}
           {here ? null : (
             <Button kind="quiet" small onClick={() => void shell()?.machines.retry(machine.id)}>
               Try again
@@ -220,8 +316,11 @@ function MachineCard({ machine }: { machine: Machine }) {
 /** Machines: this one and those reached over SSH, each with its engine and the agents it runs. */
 export function Machines() {
   const machines = useWorld((world) => world.machines);
+  const asking = useStore(signingIn, (state) => state);
+  const signing = machines.find((machine) => machine.id === asking && machine.kind === 'ssh');
   return (
     <div className="isles">
+      {signing ? <SignIn machine={signing} key={signing.id} /> : null}
       <section className="isle machines" aria-label="Machines">
         <header className="ih under-corner">
           <h2>Machines</h2>

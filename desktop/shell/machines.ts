@@ -1,9 +1,10 @@
 /**
  * The machines the app reaches: this one, whose engine `engine.ts` keeps, and others reached over SSH.
  *
- * Another machine is reached as herdr and T3 Code reach one: with the person's own SSH (their keys, their
- * `~/.ssh/config`, a Tailscale name), never a password of the app's. Over SSH the shell looks at the engine there; when
- * none runs it copies this app's engine and drivers to `~/.murmello/runtime` (a machine of the same kind as this one:
+ * Another machine is reached with the person's own SSH (their keys, their `~/.ssh/config`, a name on their private
+ * network) and with a key of the app's own, which the person puts on a machine by signing in there once with their
+ * password (`machine-key.ts`); the app keeps no password. Over SSH the shell looks at the engine there; when none
+ * runs it copies this app's engine and drivers to `~/.murmello/runtime` (a machine of the same kind as this one:
  * the engine is built for it) and starts it in a process of its own, which outlives the connection, allowing the
  * person's other computers to start agents there (`MURMELLO_REMOTE`), since they added it to use it. Then it forwards a
  * port on this machine's loopback to the engine's, so the page reaches that engine as it reaches this one's, and the
@@ -20,6 +21,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import type { MachineView, Outcome } from './bridge.ts';
 import type { Engine } from './engine.ts';
+import { identityOptions, installKey, ownKey } from './machine-key.ts';
 
 interface Kept {
   /** The name this machine goes by, when the person gave it one. */
@@ -103,30 +105,53 @@ mkdir -p "$(dirname "$runtime/${relative}")" && cat > "$runtime/${relative}.new"
 const isHost = (host: string) => /^[A-Za-z0-9_][A-Za-z0-9._@:%-]*$/.test(host) && host.length <= 200;
 const nameOf = (name: string) => name.trim().replace(/\s+/g, ' ').slice(0, 60);
 
+/** What the person can do about a machine that refused the sign-in: sign in once with their password there, or,
+ *  where it takes keys only, add this computer's key there by hand. Null for any other failure. */
+function needsOf(said: string): MachineView['needs'] {
+  const ways = /Permission denied \(([^)]*)\)/i.exec(said)?.[1];
+  if (ways === undefined) return /Permission denied/i.test(said) ? 'password' : null;
+  return /password|keyboard-interactive/.test(ways) ? 'password' : 'key';
+}
+
 /** What SSH said when it failed, in the person's words. */
 function sshWords(said: string, host: string): string {
   if (/Permission denied/i.test(said))
-    return `${host} refused the sign-in. Load your SSH key (ssh-add), or check the user name.`;
+    return needsOf(said) === 'key'
+      ? `${host} doesn’t know this computer yet, and takes keys only. Add this computer’s key to ~/.ssh/authorized_keys there.`
+      : `${host} doesn’t know this computer yet. Sign in once with your password there.`;
   if (/Could not resolve hostname|Name or service not known/i.test(said)) return `No machine answers to ${host}.`;
-  if (/timed out|Connection refused|No route to host|Network is unreachable/i.test(said))
-    return `${host} didn’t answer. Check that it’s on and that SSH is turned on there.`;
+  if (/Connection refused/i.test(said))
+    return `${host} has SSH turned off. On a Mac, turn on Remote Login in System Settings, under General, Sharing.`;
+  if (/timed out|No route to host|Network is unreachable/i.test(said))
+    return `${host} didn’t answer. Check that it’s on and that this computer can reach it.`;
   if (/Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED/i.test(said))
     return `${host}’s key isn’t the one this Mac knows. Connect to it once in Terminal to check it.`;
   const last = said.trim().split('\n').at(-1)?.trim();
   return last ? `${host}: ${last}` : `Couldn’t reach ${host}.`;
 }
 
-class Failure extends Error {}
+/** A machine not reached: why, in words, and what the person can do about a sign-in refused. */
+class Failure extends Error {
+  constructor(
+    message: string,
+    readonly needs: MachineView['needs'] = null,
+  ) {
+    super(message);
+  }
+}
 
-/** Runs a script on the machine with `sh`, with `input` on its input: what it printed. */
-function run(host: string, script: string, input?: Buffer): Promise<string> {
+/** What SSH said when it failed, as a failure. */
+const refused = (said: string, host: string) => new Failure(sshWords(said, host), needsOf(said));
+
+/** Runs a script on the machine with `sh`, with `input` on its input: what it printed. `keyFile` is the app's own key,
+ *  offered where it is made. */
+function run(host: string, keyFile: string, script: string, input?: Buffer): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = execFile(
       SSH,
-      [...SSH_OPTIONS, host, `sh -c ${quote(script)}`],
+      [...SSH_OPTIONS, ...identityOptions(keyFile), host, `sh -c ${quote(script)}`],
       { timeout: 120_000, maxBuffer: 1 << 20, encoding: 'utf8' },
-      (error, stdout, stderr) =>
-        error ? reject(new Failure(sshWords(stderr || error.message, host))) : resolve(stdout),
+      (error, stdout, stderr) => (error ? reject(refused(stderr || error.message, host)) : resolve(stdout)),
     );
     child.stdin?.end(input);
   });
@@ -173,6 +198,7 @@ export interface Runtime {
 class Remote {
   state: MachineView['state'] = 'connecting';
   problem: string | null = null;
+  needs: MachineView['needs'] = null;
   url: string | null = null;
   token: string | null = null;
   missing: string[] = [];
@@ -187,6 +213,7 @@ class Remote {
     public name: string,
     readonly host: string,
     private readonly runtime: Runtime,
+    private readonly keyFile: string,
     private readonly changed: () => void,
   ) {}
 
@@ -199,6 +226,7 @@ class Remote {
       url: this.state === 'ready' ? this.url : null,
       state: this.state,
       problem: this.problem,
+      needs: this.needs,
       missing: this.missing,
     };
   }
@@ -216,6 +244,7 @@ class Remote {
       const remotePort = new URL(engine.url).port;
       const forward = spawn(SSH, [
         ...SSH_OPTIONS,
+        ...identityOptions(this.keyFile),
         '-N',
         '-o',
         'ExitOnForwardFailure=yes',
@@ -231,12 +260,12 @@ class Remote {
       forward.on('exit', () => {
         if (this.forward !== forward) return;
         this.forward = null;
-        this.lost(said ? sshWords(said, this.host) : `The connection to ${this.host} ended.`);
+        this.lost(said ? refused(said, this.host) : new Failure(`The connection to ${this.host} ended.`));
       });
       const url = `http://127.0.0.1:${port}`;
       const until = Date.now() + 15_000;
       while (!(await answers(url, engine.token))) {
-        if (this.forward !== forward) throw new Failure(sshWords(said, this.host));
+        if (this.forward !== forward) throw refused(said, this.host);
         if (Date.now() > until) throw new Failure(`${this.host}’s engine didn’t answer through SSH.`);
         await wait(300);
       }
@@ -247,7 +276,7 @@ class Remote {
       this.timer = setInterval(() => void this.look(), LOOK_EVERY);
     } catch (error) {
       this.drop();
-      this.lost(error instanceof Failure ? error.message : `Couldn’t reach ${this.host}: ${String(error)}`);
+      this.lost(error instanceof Failure ? error : new Failure(`Couldn’t reach ${this.host}: ${String(error)}`));
     } finally {
       this.connecting = false;
     }
@@ -274,10 +303,10 @@ class Remote {
         `Murmello’s engine can’t be installed on ${probe.os} ${probe.arch} yet, only on a machine like this one.`,
       );
     if (probe.sum !== sha256(this.runtime.engine))
-      await run(this.host, put('murmello-engine', '755'), readFileSync(this.runtime.engine));
+      await run(this.host, this.keyFile, put('murmello-engine', '755'), readFileSync(this.runtime.engine));
     if (probe.dsum !== sha256(this.runtime.drivers))
-      await run(this.host, put('drivers/main.mjs', '644'), readFileSync(this.runtime.drivers));
-    await run(this.host, START);
+      await run(this.host, this.keyFile, put('drivers/main.mjs', '644'), readFileSync(this.runtime.drivers));
+    await run(this.host, this.keyFile, START);
     const until = Date.now() + 20_000;
     while (Date.now() < until) {
       await wait(1_000);
@@ -288,7 +317,7 @@ class Remote {
   }
 
   private async probe(): Promise<Probe> {
-    const said = await run(this.host, PROBE);
+    const said = await run(this.host, this.keyFile, PROBE);
     try {
       return JSON.parse(said.trim().split('\n').at(-1) ?? '') as Probe;
     } catch {
@@ -301,15 +330,17 @@ class Remote {
     if (this.connecting || this.state !== 'ready' || !this.url || !this.token) return;
     if (await answers(this.url, this.token)) return;
     this.drop();
-    this.lost(`${this.host}’s engine stopped answering.`);
+    this.lost(new Failure(`${this.host}’s engine stopped answering.`));
   }
 
-  private lost(problem: string): void {
+  /** Not reached: tried again after a while, unless it refused the sign-in, which only the person changes. */
+  private lost(why: Failure): void {
     if (this.ended) return;
     clearInterval(this.timer);
     this.url = null;
     this.token = null;
-    this.set('failed', problem);
+    this.set('failed', why.message, why.needs);
+    if (why.needs) return;
     this.tries += 1;
     this.timer = setTimeout(() => void this.connect(), Math.min(RETRY_AT_MOST, 2_000 * 2 ** Math.min(this.tries, 5)));
   }
@@ -320,9 +351,10 @@ class Remote {
     forward?.kill();
   }
 
-  private set(state: MachineView['state'], problem: string | null): void {
+  private set(state: MachineView['state'], problem: string | null, needs: MachineView['needs'] = null): void {
     this.state = state;
     this.problem = problem;
+    this.needs = needs;
     this.changed();
   }
 
@@ -345,6 +377,8 @@ export class Machines {
     private readonly here: Engine,
     private readonly runtime: Runtime,
     private readonly hereName: string,
+    /** Where the app's own SSH key is kept (`machine-key.ts`). */
+    private readonly keyFile: string,
   ) {
     this.kept = this.read();
     for (const each of this.kept.ssh) this.remotes.set(each.id, this.remote(each.id, each.name, each.host));
@@ -371,6 +405,7 @@ export class Machines {
         url: reach.url,
         state: reach.url ? 'ready' : reach.problem ? 'failed' : 'connecting',
         problem: reach.problem,
+        needs: null,
         missing: [],
       },
       ...[...this.remotes.values()].map((remote) => remote.view()),
@@ -441,8 +476,35 @@ export class Machines {
     void remote?.connect();
   }
 
+  /** This computer's public key, as the line a machine's `authorized_keys` takes: made first where there is none. */
+  async key(): Promise<Outcome<string>> {
+    try {
+      return { done: await ownKey(this.keyFile, `Murmello on ${this.kept.thisName ?? this.hereName}`) };
+    } catch {
+      return { failed: 'machine_key_failed' };
+    }
+  }
+
+  /** Signs in to a machine once with the person's password there, to add this computer's key to it, then connects
+   *  with the key. The password is used for that one sign-in and not kept. */
+  async signIn(id: unknown, password: unknown): Promise<Outcome> {
+    const remote = typeof id === 'string' ? this.remotes.get(id) : undefined;
+    if (!remote) return { failed: 'machine_not_found' };
+    if (typeof password !== 'string' || !password) return { failed: 'machine_password_refused' };
+    if (process.platform === 'win32') return { failed: 'machine_sign_in_failed' };
+    const key = await this.key();
+    if ('failed' in key) return key;
+    const said = await installKey(SSH, remote.host, key.done, password);
+    if (said !== null) {
+      console.error(`murmello: the sign-in to ${remote.host} failed: ${said.split('\n').at(-1) ?? ''}`);
+      return { failed: /Permission denied/i.test(said) ? 'machine_password_refused' : 'machine_sign_in_failed' };
+    }
+    void remote.connect();
+    return { done: null };
+  }
+
   private remote(id: string, name: string, host: string): Remote {
-    return new Remote(id, name, host, this.runtime, () => this.tell());
+    return new Remote(id, name, host, this.runtime, this.keyFile, () => this.tell());
   }
 
   private tell(): void {

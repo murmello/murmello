@@ -151,6 +151,10 @@ export interface MachineView {
   state: 'connecting' | 'ready' | 'failed';
   /** Why it isn't reached, in words. */
   problem: string | null;
+  /** What the person can do when it refused the sign-in: `password`, sign in there once with their password
+   *  (`machines.signIn`); `key`, a machine that takes keys only, add this computer's key there by hand
+   *  (`machines.key`). Null for any other state. */
+  needs: 'password' | 'key' | null;
   /** What its agents need and it lacks: `Node.js`, `Claude Code`. */
   missing: string[];
 }
@@ -180,6 +184,13 @@ export interface ShellBridge {
     remove(id: string): Promise<Outcome>;
     /** Connects to a machine again now. */
     retry(id: string): Promise<void>;
+    /** Signs in to a machine once with the person's password there, which adds this computer's key to its
+     *  `authorized_keys`, then connects. The password is not kept. Refused `machine_password_refused` (it wasn't
+     *  accepted), `machine_sign_in_failed`, `machine_key_failed` or `machine_not_found`. */
+    signIn(id: string, password: string): Promise<Outcome>;
+    /** This computer's public key, as one line of `authorized_keys`, to add to a machine by hand. Refused
+     *  `machine_key_failed`. */
+    key(): Promise<Outcome<string>>;
   };
   /** Letting a phone in on this computer over its own SSH server (`shell/pairing.ts`). One pairing at a time. */
   pairing: {
@@ -315,6 +326,8 @@ export const channel = {
   machinesRename: 'machines:rename',
   machinesRemove: 'machines:remove',
   machinesRetry: 'machines:retry',
+  machinesSignIn: 'machines:sign-in',
+  machinesKey: 'machines:key',
   pairingStart: 'pairing:start',
   pairingEnd: 'pairing:end',
   pairingCopy: 'pairing:copy',

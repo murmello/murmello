@@ -23,12 +23,14 @@ desktop app ──hosts──▶ interface ──contract API──▶ engine �
 
 ## Other machines
 
-The app reaches other machines over the person's own SSH (their keys, their SSH config, a Tailscale name), as herdr and
-T3 Code do. Over SSH the shell (`desktop/shell/machines.ts`) looks at the engine there, copies its own engine and
-drivers to `~/.murmello/runtime` when none runs (only to a machine of the same kind as this one, for now), and starts
-it in a process of its own, so agents there run on when the app disconnects. It then forwards a loopback port here to
-that engine's, and adds to the interface's requests the token that engine wrote for other computers (`remote.json`),
-never its owner's. Nothing listens on a network, and each agent's requests go to the engine of the machine it runs on.
+The app reaches other machines over the person's own SSH (their keys, their SSH config, a name on their private
+network). A machine that doesn't know those keys is signed in to once with the person's password there, which adds a
+key of the app's own to it (`desktop/shell/machine-key.ts`); the app keeps no password. Over SSH the shell
+(`desktop/shell/machines.ts`) looks at the engine there, copies its own engine and drivers to `~/.murmello/runtime`
+when none runs (only to a machine of the same kind as this one, for now), and starts it in a process of its own, so
+agents there run on when the app disconnects. It then forwards a loopback port here to that engine's, and adds to the
+interface's requests the token that engine wrote for other computers (`remote.json`), never its owner's. Nothing
+listens on a network, and each agent's requests go to the engine of the machine it runs on.
 
 ## Callers and the remote level
 

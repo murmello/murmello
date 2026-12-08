@@ -449,6 +449,12 @@ function serve(machines: Machines, pairing: Pairing): void {
   ipcMain.handle(channel.machinesRetry, (event, id: unknown) => {
     if (fromInterface(event)) machines.retry(id);
   });
+  ipcMain.handle(channel.machinesSignIn, (event, id: unknown, password: unknown) =>
+    fromInterface(event) ? machines.signIn(id, password) : { failed: 'machine_not_found' },
+  );
+  ipcMain.handle(channel.machinesKey, (event) =>
+    fromInterface(event) ? machines.key() : { failed: 'machine_key_failed' },
+  );
   ipcMain.handle(channel.editorList, (event) =>
     fromInterface(event) ? installed(findApp).map(({ id, name }) => ({ id, name })) : [],
   );
@@ -581,6 +587,7 @@ if (!app.requestSingleInstanceLock()) {
       engine,
       { engine: engineProgram, drivers: driversProgram },
       thisMachineName(),
+      path.join(app.getPath('userData'), 'ssh', 'id_ed25519'),
     );
     serveEngines(session.defaultSession, uiOrigin, (url) => machines.tokenFor(url));
     const pairing = new Pairing(

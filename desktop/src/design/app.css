@@ -3585,6 +3585,10 @@ dialog.sheet.ask .detail {
   padding: 0;
   gap: 10px;
 }
+/* A field in a question keeps a field's height: the question's words are stacked, and it is one of them. */
+dialog.sheet.ask .ask-field {
+  flex: none;
+}
 /* What an answer would lose, said under the question's words. */
 dialog.sheet.ask .lede.warn {
   color: var(--del);

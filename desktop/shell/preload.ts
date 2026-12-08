@@ -39,6 +39,8 @@ const bridge: ShellBridge = {
     rename: (id, name) => ipcRenderer.invoke(channel.machinesRename, id, name) as Promise<Outcome>,
     remove: (id) => ipcRenderer.invoke(channel.machinesRemove, id) as Promise<Outcome>,
     retry: (id) => ipcRenderer.invoke(channel.machinesRetry, id) as Promise<void>,
+    signIn: (id, password) => ipcRenderer.invoke(channel.machinesSignIn, id, password) as Promise<Outcome>,
+    key: () => ipcRenderer.invoke(channel.machinesKey) as Promise<Outcome<string>>,
   },
   pairing: {
     start: () => ipcRenderer.invoke(channel.pairingStart) as Promise<Outcome<PairingView>>,

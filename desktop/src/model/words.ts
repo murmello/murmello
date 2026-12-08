@@ -10,6 +10,11 @@ const said: Record<string, string> = {
   machine_exists: 'That machine is added already.',
   machine_name_invalid: 'Give it a name.',
   machine_not_found: 'That machine isn’t here anymore.',
+  machine_password_refused:
+    'That password wasn’t accepted there. Check it, and the user name the machine was added with.',
+  machine_sign_in_failed:
+    'The sign-in didn’t go through. Check that the machine is on and that SSH is turned on there.',
+  machine_key_failed: 'This computer’s key couldn’t be made.',
   pairing_ssh_off: 'No SSH server answers on this computer, so a phone can’t reach it.',
   pairing_unsupported: 'Pairing a phone isn’t there on Windows yet.',
   pairing_failed: 'The pairing couldn’t be set up: ~/.ssh/authorized_keys couldn’t be written.',

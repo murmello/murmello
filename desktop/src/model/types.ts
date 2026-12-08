@@ -612,6 +612,9 @@ export interface Machine {
   host: string | null;
   state: 'connecting' | 'ready' | 'failed';
   problem: string | null;
+  /** What the person can do when it refused the sign-in: sign in there once with their `password`, or, where it
+   *  takes keys only, add this computer's `key` there by hand. */
+  needs: 'password' | 'key' | null;
   /** What its agents need and it lacks. */
   missing: string[];
   /** Its engine's version, while it is reached. */

@@ -473,6 +473,7 @@ export function createEngineSource(): Source {
         host: view.host,
         state: view.state,
         problem: view.problem,
+        needs: view.needs ?? null,
         missing: view.missing,
         version: view.url ? (versions.get(view.id) ?? null) : null,
       })),

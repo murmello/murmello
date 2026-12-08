@@ -85,8 +85,9 @@ function AddMachineForm() {
       </div>
       <div className="compose-more">
         <small>
-          Reached with your own SSH keys. When it has no engine, Murmello installs one in ~/.murmello there and starts
-          it; its agents run on while this Mac sleeps.
+          Reached over SSH with your own keys. Where it asks for a password you sign in once, and this computer’s key is
+          added there. When it has no engine, Murmello installs one in ~/.murmello there and starts it; its agents run
+          on while this Mac sleeps.
         </small>
       </div>
     </div>
