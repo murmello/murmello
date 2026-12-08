@@ -15,11 +15,8 @@ changes, and lets you arrange them on boards. No account is needed.
 | `engine/`   | The engine: one per computer, it runs agents and serves the app (Rust).     |
 | `drivers/`  | One driver per coding agent, speaking that agent's own protocol.            |
 | `contract/` | The API the apps use to reach the engine, and the suite that holds it.      |
-| `ui/`       | The interface.                                                              |
-| `desktop/`  | The desktop app that hosts the interface and starts the engine (Electron).  |
+| `desktop/`  | The app: its interface (React), and the shell that hosts it (Electron).     |
 | `docs/`     | How the parts fit: start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). |
-
-Folders appear as their code arrives.
 
 ## Contributing
 
