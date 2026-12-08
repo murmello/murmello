@@ -2,7 +2,7 @@ import { type MouseEvent, useState } from 'react';
 import { Button } from '../kit.tsx';
 import { openContextMenu } from '../lib/ContextMenu.tsx';
 import { toast } from '../lib/toast.tsx';
-import { archiveWords, deleteWords } from '../model/archived.ts';
+import { archiveWords, deleteNowWords, deleteWords } from '../model/archived.ts';
 import type { Source } from '../model/source.ts';
 import { createStore, useStore } from '../model/store.ts';
 import type { Agent, EndedAgent } from '../model/types.ts';
@@ -12,13 +12,20 @@ import { Ask } from './Ask.tsx';
 
 // Archiving and deleting, asked first wherever they are offered: an agent's menus, and the archived agents. An agent
 // archived is one its engine ended: it stops, and stays where it can be started again until its engine removes it.
+// One deleted while it runs is ended and then deleted, and never stands in Archived.
 
-type Asking = { kind: 'end'; agents: string[] } | { kind: 'delete-ended'; agents: string[] };
+type Asking =
+  | { kind: 'end'; agents: string[] }
+  | { kind: 'delete'; agent: Agent }
+  | { kind: 'delete-ended'; agents: string[] };
 
 const asking = createStore<Asking | null>(null);
 /** Asks first whether to archive one agent, or several picked together. */
 export const askToEnd = (agents: string | string[]) =>
   asking.set({ kind: 'end', agents: typeof agents === 'string' ? [agents] : agents });
+/** Asks first whether to delete an agent that runs for good, without archiving it. The agent is kept as it was asked
+ *  about: ending it takes it from the agents the question would otherwise look it up in. */
+export const askToDelete = (agent: Agent) => asking.set({ kind: 'delete', agent });
 /** Asks first whether to delete these archived agents for good. */
 export const askToDeleteEnded = (agents: string[]) => asking.set({ kind: 'delete-ended', agents });
 const close = () => asking.set(null);
@@ -49,7 +56,7 @@ export async function endEach(end: Source['end'], agents: Agent[]): Promise<stri
 }
 
 /** The menu an agent's row or tile offers at the mouse's other button: open it, rename it where its name stands in its
- *  conversation's head, or archive it. */
+ *  conversation's head, archive it, or delete it. */
 export function agentMenu(event: MouseEvent, agent: Agent) {
   openContextMenu(
     event,
@@ -58,11 +65,14 @@ export function agentMenu(event: MouseEvent, agent: Agent) {
       { id: 'open', name: 'Open', icon: 'arrow' },
       { id: 'rename', name: 'Rename…', icon: 'edit' },
       { id: 'end', name: 'Archive…', icon: 'archive' },
+      'line',
+      { id: 'delete', name: 'Delete…', icon: 'x', danger: true },
     ],
     (id) => {
       if (id === 'open' || id === 'rename') go({ screen: 'agent', agent: agent.id });
       if (id === 'rename') setRenaming(agent.id);
       if (id === 'end') askToEnd(agent.id);
+      if (id === 'delete') askToDelete(agent);
     },
   );
 }
@@ -150,6 +160,57 @@ function EndAgents({ agents: asked }: { agents: Agent[] }) {
   );
 }
 
+function DeleteAgent({ agent }: { agent: Agent }) {
+  const source = useSource();
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await source.end(agent.id);
+    } catch (problem) {
+      setBusy(false);
+      toast(failed(problem, `${agent.name} couldn’t be stopped, so it wasn’t deleted.`), 6000);
+      return;
+    }
+    const deleted = await source.deleteForGood(agent.id).then(
+      () => true,
+      () => false,
+    );
+    close();
+    leave([agent.id]);
+    toast(
+      deleted ? `${agent.name} was deleted.` : `${agent.name} is archived, but couldn’t be deleted. Delete it there.`,
+      deleted ? 2600 : 6000,
+    );
+  };
+  const stops = stopsWords([agent]);
+  return (
+    <Ask
+      title={`Delete ${agent.name} for good?`}
+      close={close}
+      actions={
+        <>
+          <Button kind="quiet" onClick={close}>
+            Cancel
+          </Button>
+          <Button
+            kind="sec"
+            className={busy ? 'danger off' : 'danger'}
+            aria-disabled={busy}
+            onClick={() => void remove()}
+          >
+            {busy ? 'Deleting…' : 'Delete it'}
+          </Button>
+        </>
+      }
+    >
+      <p className="lede">{deleteNowWords(agent)}</p>
+      {stops ? <p className="lede">{stops}</p> : null}
+    </Ask>
+  );
+}
+
 function DeleteEnded({ agents }: { agents: EndedAgent[] }) {
   const source = useSource();
   // Those asked about, as they were: each one deleted leaves the list while the rest still go.
@@ -197,7 +258,8 @@ function DeleteEnded({ agents }: { agents: EndedAgent[] }) {
   );
 }
 
-/** The question asked, over the window. One whose agent has gone meanwhile is dropped. */
+/** The question asked, over the window. One whose agent has gone meanwhile is dropped; deleting an agent that runs
+ *  keeps its question while the agent ends under it. */
 export function EndingAsks() {
   const asked = useStore(asking, (state) => state);
   const all = useWorld((world) => world.agents);
@@ -205,6 +267,7 @@ export function EndingAsks() {
   const endedNow = useWorld((world) => world.ended);
   const deleting = asked?.kind === 'delete-ended' ? endedNow.filter((each) => asked.agents.includes(each.id)) : [];
   if (asked?.kind === 'end' && ending.length) return <EndAgents agents={ending} key={asked.agents.join(' ')} />;
+  if (asked?.kind === 'delete') return <DeleteAgent agent={asked.agent} key={asked.agent.id} />;
   if (asked?.kind === 'delete-ended' && deleting.length)
     return <DeleteEnded agents={deleting} key={asked.agents.join(' ')} />;
   return null;

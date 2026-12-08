@@ -1,4 +1,4 @@
-import type { EndedAgent } from './types.ts';
+import type { Agent, EndedAgent } from './types.ts';
 
 const DAY = 86_400_000;
 
@@ -47,4 +47,11 @@ export function deleteWords(agents: EndedAgent[]): { lede: string; warn: string 
     lede: 'Their conversations go, and they can’t be started again. A worktree’s folder goes with its agent; its branch and its commits stay in the repository. Any other folder stays as it is.',
     warn,
   };
+}
+
+/** What deleting an agent that still runs takes with it: it is stopped first, and nothing of it is kept in Archived. */
+export function deleteNowWords(agent: Agent): string {
+  return agent.worktree
+    ? 'It stops, and its conversation and its worktree’s folder go, with any changes there that aren’t committed. It can’t be started again. Its branch and its commits stay in the repository.'
+    : 'It stops and its conversation goes. It can’t be started again. Its folder stays as it is.';
 }

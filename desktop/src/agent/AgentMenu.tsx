@@ -4,6 +4,7 @@ import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
 import type { Agent } from '../model/types.ts';
 import { go, setRenaming } from '../model/ui.ts';
+import { askToDelete } from '../screens/Ending.tsx';
 import { useSource, useWorld } from '../world.tsx';
 
 /** What can be done to an agent as a whole, behind the three dots in its head. */
@@ -76,6 +77,7 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
   }
   const run = (what: string) => {
     if (what === 'end') setEnding('asking');
+    if (what === 'delete') askToDelete(agent);
     if (what === 'again' && agent.again) {
       if (agent.again.blocked) toast(agent.again.blocked);
       else if (agent.again.midTurn) setRestarting(true);
@@ -113,6 +115,7 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
           note: keptDays ? `Kept for ${keptDays} days, then removed` : 'Its folder and conversation stay',
           icon: 'archive',
         },
+        { id: 'delete', name: 'Delete…', note: 'For good, with its conversation', icon: 'x', danger: true },
       ]}
     />
   );
