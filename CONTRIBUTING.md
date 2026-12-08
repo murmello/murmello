@@ -1,5 +1,17 @@
 # Contributing
 
+Contributions are welcome: a fix, a feature, a clearer sentence in the docs.
+
+## How a change gets in
+
+1. For anything larger than a fix, open an issue first and say what you want to change and why. It saves writing
+   something that goes another way.
+2. Fork the repository, make the change on a branch of your fork, and open a pull request against `main`.
+3. The check must pass, and a maintainer reviews the pull request.
+
+Every change lands through a pull request a maintainer has approved. Nobody else can push to `main`, and nothing is
+merged without that approval.
+
 ## Before you push
 
 ```sh
