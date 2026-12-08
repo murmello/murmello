@@ -5880,36 +5880,6 @@ button.link:hover {
   height: 100%;
   object-fit: cover;
 }
-/* The pictures a reply names, under it, each as tall as the next so a row of them reads as one; one alone is given
-   more room. Pressed, a picture opens big. A picture that isn't there leaves no gap. */
-.reply-pictures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-.reply-pictures:empty {
-  display: none;
-}
-.reply-picture {
-  max-width: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--sunk);
-  box-shadow: 0 0 0 var(--hair) var(--line);
-  cursor: zoom-in;
-}
-.reply-picture img {
-  display: block;
-  width: auto;
-  height: 132px;
-  max-width: 100%;
-  object-fit: contain;
-}
-.reply-pictures.one .reply-picture img {
-  height: 260px;
-}
-
 /* A picture shown big, over the window: the sheet is as large as the picture, up to the window. A drawing fills the
    room there is, since it is sharp at any size; a photograph is never made larger than it is. */
 dialog.sheet.picture {

@@ -1,6 +1,5 @@
-import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
-import { cx } from '../kit.tsx';
-import { fileAt, linkedPath, pathIn, picturesNamed } from '../model/file-links.ts';
+import { type ReactNode, useEffect, useState } from 'react';
+import { fileAt, linkedPath, pathIn } from '../model/file-links.ts';
 import { PICTURE, pictureOf, showPicture } from '../model/pictures.ts';
 import { revealFile } from '../model/reveal.ts';
 import { agentIn, useSource, useWorld } from '../world.tsx';
@@ -72,29 +71,3 @@ export function FileCode({ agent, text, children }: { agent: string | null; text
     </button>
   );
 }
-
-/** One picture a reply names, as it is in the agent's folder now; nothing where it isn't there. Pressed, it opens
- *  big. */
-function ReplyPicture({ agent, path }: { agent: string; path: string }) {
-  const url = usePicture(agent, path);
-  if (!url) return null;
-  return (
-    <button type="button" className="reply-picture" data-tip={`Open ${path}`} onClick={() => showPicture(agent, path)}>
-      <img src={url} alt={path.split('/').at(-1) ?? path} />
-    </button>
-  );
-}
-
-/** The pictures a reply names among the agent's files, shown under it: what it made is seen where it says so. */
-export const ReplyPictures = memo(function ReplyPictures({ agent, text }: { agent: string; text: string }) {
-  const place = useWorld((world) => agentIn(world, agent)?.place ?? '');
-  const paths = useMemo(() => picturesNamed(text, place), [text, place]);
-  if (!paths.length) return null;
-  return (
-    <div className={cx('reply-pictures', paths.length === 1 && 'one')}>
-      {paths.map((path) => (
-        <ReplyPicture agent={agent} path={path} key={path} />
-      ))}
-    </div>
-  );
-});

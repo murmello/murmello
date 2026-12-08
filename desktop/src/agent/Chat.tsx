@@ -34,7 +34,7 @@ import { Asides } from './Asides.tsx';
 import { CommandOutput, CopyText } from './CommandOutput.tsx';
 import { AttachedChip } from './Composer.tsx';
 import { ElementChip } from './ElementChip.tsx';
-import { ReplyPictures, usePicture } from './FileLinks.tsx';
+import { usePicture } from './FileLinks.tsx';
 import { IssueCard } from './IssueCard.tsx';
 import { NotConnected } from './NotConnected.tsx';
 import { ProfileSetUpCard } from './ProfileSetUpCard.tsx';
@@ -833,7 +833,6 @@ const EntryView = memo(function EntryView({
       const said = (
         <div className={cx('say', !acting && rise, entry.streaming && 'streaming')}>
           <Prose text={entry.text} agent={agent} streaming={entry.streaming} />
-          {entry.streaming ? null : <ReplyPictures agent={agent} text={entry.text} />}
         </div>
       );
       if (!acting) return said;

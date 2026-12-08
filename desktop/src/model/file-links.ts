@@ -1,5 +1,4 @@
 import type { Reading } from './files-model.ts';
-import { PICTURE } from './pictures.ts';
 
 /** How a path an agent wrote may end: a line, or a line and a column. */
 const AT_LINE = /:\d+(?::\d+)?$/;
@@ -35,23 +34,6 @@ function unescaped(target: string): string {
 
 /** A link's target as a path of the agent's, where it could be one. */
 export const linkedPath = (target: string, place: string): string | null => pathIn(unescaped(target), place);
-
-/** A reply's code spans and its links' targets. */
-const NAMED = /`([^`\n]+)`|\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)/g;
-
-/** The most pictures shown under one reply. */
-const MOST_PICTURES = 8;
-
-/** The pictures a reply names, in a code span or as a link's target: each path once, in the order written. */
-export function picturesNamed(text: string, place: string): string[] {
-  const found: string[] = [];
-  for (const match of text.matchAll(NAMED)) {
-    const path = match[1] !== undefined ? pathIn(match[1], place) : linkedPath(match[2] ?? '', place);
-    if (path && PICTURE.test(path) && !found.includes(path)) found.push(path);
-    if (found.length === MOST_PICTURES) break;
-  }
-  return found;
-}
 
 /** How long a folder's list is given again without reading it: every path of a conversation is asked about at once. */
 const KEPT = 3_000;
