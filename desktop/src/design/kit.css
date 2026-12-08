@@ -1,0 +1,1557 @@
+/* The lights, kept apart so a page that is not the window (the Stop pill's) draws the same ones. */
+@import "./lights.css";
+
+/* The window: the ground everything floats on. */
+.win {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  padding: var(--gap);
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  background: var(--ground);
+}
+.side {
+  grid-row: 1;
+  grid-column: 1;
+  width: 280px;
+  margin-right: var(--gap);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  transition:
+    width 0.32s var(--glide),
+    margin-right 0.32s var(--glide);
+}
+/* The window's own corner: the traffic lights and the sidebar's button. They stay put when the sidebar goes. */
+.chrome {
+  position: absolute;
+  left: calc(var(--gap) + 8px);
+  top: var(--gap);
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 6;
+}
+.side-top {
+  height: var(--bar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+/* Hiding the sidebar: its column closes and the islands take the room while the sidebar slides out to the left.
+   Hidden, it comes back as a floating panel while the pointer is on its button or on the panel; a click settles it
+   into its column again. */
+.side-in {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 280px;
+  min-height: 0;
+  border-radius: var(--r);
+  background: var(--ground);
+  transition:
+    transform 0.32s var(--glide),
+    opacity 0.22s ease,
+    box-shadow 0.22s ease,
+    padding 0.32s ease;
+}
+.side-closed .side {
+  width: 0;
+  margin-right: 0;
+}
+.side-closed .side-in {
+  position: absolute;
+  left: var(--gap);
+  top: var(--gap);
+  bottom: var(--gap);
+  width: 264px;
+  padding: 0 8px;
+  box-shadow: var(--sh-pop);
+  transform: translateX(-290px);
+  opacity: 0;
+  pointer-events: none;
+}
+.side-closed.side-peek .side-in {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .side,
+  .side-in {
+    transition: none;
+  }
+}
+.nav {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: var(--gap);
+}
+.nav h6 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  flex: none;
+  margin-top: 12px;
+  padding: 0 3px 0 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  flex: none;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--t2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.row > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+.row em.is-you {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.row:hover {
+  background: var(--hover);
+}
+.row.on {
+  background: var(--press);
+  color: var(--ink);
+}
+.row.sub {
+  padding-left: 28px;
+}
+/* A mark that stands on the ground with no tile of its own: cubes in muted greys, as quiet as the sidebar's icons. */
+
+.stage {
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.bar {
+  height: 36px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 6px;
+}
+.ib:hover,
+.tab:hover {
+  background: var(--hover);
+}
+.isles {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--gap);
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-height: 0;
+  min-width: 0;
+}
+.isle {
+  background: var(--island);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Controls */
+.ib {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--t2);
+}
+.ib.sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.ib.on {
+  background: var(--well);
+  color: var(--ink);
+}
+/* A button whose menu is open stays pressed while the menu shows, so it is plain where the menu came from. */
+.ib.pick.open,
+.ib[aria-expanded="true"] {
+  background: var(--press);
+  color: var(--ink);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 550;
+  white-space: nowrap;
+  flex: none;
+}
+.btn.pri {
+  background: var(--btn);
+  color: var(--btn-fg);
+}
+.btn.sec {
+  background: var(--island);
+  box-shadow: var(--sh-chip);
+}
+.btn.quiet {
+  color: var(--t2);
+}
+.btn.quiet:hover {
+  background: var(--hover);
+}
+.btn.sm {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: var(--well);
+  color: var(--t2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+}
+.sep {
+  width: 1px;
+  height: 16px;
+  background: var(--line2);
+  margin: 0 4px;
+  flex: none;
+}
+/* An agent's face, as the app draws it (TileFace): its own tint, and eyes as it is doing. At work, two eyes that blink,
+   each agent on its own beat; waiting for the person, or ended, two dashes; idle, the dashes breathing slowly. The
+   numbers are shares of the tile's side. */
+.face {
+  --s: 20px;
+  display: block;
+  width: var(--s);
+  height: var(--s);
+  border-radius: calc(var(--s) * 0.28);
+  flex: none;
+  position: relative;
+  /* The tile is filled solid with its colour (its state's, below), the eyes cut out of it in the ground's. */
+  --fc: #e7a989;
+  --eye: var(--island);
+  background: var(--fc);
+}
+.face::before,
+.face::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--s) * 0.42);
+  width: calc(var(--s) * 0.11);
+  height: calc(var(--s) * 0.15);
+  border-radius: 50%;
+  background: var(--eye);
+  animation: mm-blink 5.6s infinite;
+}
+.face::before {
+  left: calc(var(--s) * 0.29);
+}
+.face::after {
+  right: calc(var(--s) * 0.29);
+}
+.face.zz::before,
+.face.zz::after {
+  top: calc(var(--s) * 0.48);
+  width: calc(var(--s) * 0.17);
+  height: calc(var(--s) * 0.08);
+  border-radius: 99px;
+  animation: none;
+}
+.face.zz::before {
+  left: calc(var(--s) * 0.25);
+}
+.face.zz::after {
+  right: calc(var(--s) * 0.25);
+}
+/* Idle, its closed eyes rise and fall slowly, as one asleep breathes. */
+.face.dozing::before,
+.face.dozing::after {
+  animation: mm-doze 3.6s ease-in-out infinite;
+}
+@keyframes mm-doze {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(calc(var(--s) * 0.06));
+  }
+}
+/* The face says its agent's state. At work its eyes look one way and the other between blinks. */
+.face.busy::before,
+.face.busy::after {
+  animation: mm-look 4.8s ease-in-out infinite;
+}
+@keyframes mm-look {
+  0%,
+  22%,
+  100% {
+    transform: translateX(0) scaleY(1);
+  }
+  30%,
+  44% {
+    transform: translateX(calc(var(--s) * -0.07)) scaleY(1);
+  }
+  52%,
+  66% {
+    transform: translateX(calc(var(--s) * 0.07)) scaleY(1);
+  }
+  74%,
+  86% {
+    transform: translateX(0) scaleY(1);
+  }
+  88% {
+    transform: translateX(0) scaleY(0.1);
+  }
+  90% {
+    transform: translateX(0) scaleY(1);
+  }
+}
+.face.lg {
+  --s: 24px;
+}
+.face.f2 {
+  --fc: #93b3dc;
+}
+.face.f3 {
+  --fc: #8cc4ac;
+}
+.face.f4 {
+  --fc: #b39ad8;
+}
+.face.f5 {
+  --fc: #dcc07a;
+}
+.face.f2::before,
+.face.f2::after {
+  animation-delay: -1.4s;
+}
+.face.f3::before,
+.face.f3::after {
+  animation-delay: -2.9s;
+}
+.face.f4::before,
+.face.f4::after {
+  animation-delay: -4.1s;
+}
+/* An agent's face takes its state's colour, the one its light had: the accent when it needs the person, the done tone
+   when it finished while they were elsewhere, and solid greys, darker at work, lighter idle. A face with no state (one that ended)
+   is grey too. These come after the tints, so a state's colour wins over its agent's own. */
+.face.busy {
+  --fc: light-dark(#7c7e85, #a8a8aa);
+}
+.face.zz {
+  --fc: light-dark(#b9bbc0, #5a5a5d);
+}
+.face.done {
+  --fc: var(--info);
+}
+/* Needing the person, it also swells out softly and back. */
+.face.you {
+  --fc: var(--accent);
+  animation: mm-call 1.8s ease-in-out infinite;
+}
+@keyframes mm-call {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--fc) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--fc) 0%, transparent);
+  }
+}
+@keyframes mm-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.5% {
+    transform: scaleY(0.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .face::before,
+  .face::after,
+  .face.dozing::before,
+  .face.dozing::after,
+  .face.busy::before,
+  .face.busy::after,
+  .face.you {
+    animation: none;
+  }
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+  color: var(--t3);
+}
+.state.is-you {
+  color: var(--accent-ink);
+}
+.state.is-done {
+  color: var(--info);
+}
+.switch {
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--line2);
+  position: relative;
+  flex: none;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* An island's head */
+.ih {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 14px;
+  border-bottom: var(--hair) solid var(--line);
+}
+.ih.sm {
+  height: 40px;
+  padding-left: 12px;
+}
+.ih h2,
+.ch h2 {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin-left: -6px;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 7px;
+  color: var(--t2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tab.on {
+  background: var(--well);
+  color: var(--ink);
+}
+.tab em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--t3);
+}
+
+/* Conversation */
+.chat {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 22px;
+}
+.thread {
+  max-width: 724px;
+  margin: 0 auto;
+  padding: 0 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mine {
+  align-self: flex-end;
+  max-width: 80%;
+  background: var(--well);
+  border-radius: 14px 14px 4px 14px;
+  padding: 9px 13px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.say {
+  font-size: 14px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.say p + p {
+  margin-top: 8px;
+}
+.steps {
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 var(--hair) var(--line);
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  color: var(--t2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.steps li + li {
+  border-top: var(--hair) solid var(--line);
+}
+.steps .ic {
+  color: var(--t3);
+}
+/* A question to answer, or anything asked of the person in a card: neutral, its words in a strip of their own at the top,
+   the answers under it as a list to pick from, and what gives the answer at its foot. */
+.ask {
+  border-radius: 12px;
+  background: var(--island);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ask .qhead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--well);
+}
+.ask h3 {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.ask .qhead small {
+  color: var(--t3);
+}
+.ask.sm .qhead {
+  padding: 10px 12px;
+}
+.answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border-top: var(--hair) solid var(--line);
+  text-align: left;
+  color: var(--ink);
+}
+.answer:hover {
+  background: var(--hover);
+}
+.answer b {
+  display: block;
+  font-weight: 500;
+}
+.answer small {
+  display: block;
+  margin-top: 3px;
+  color: var(--t3);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.answer .radio {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--line2);
+  flex: none;
+}
+.answer.on .radio {
+  box-shadow: inset 0 0 0 5px var(--btn);
+}
+.answers.sm .answer {
+  padding: 8px 12px;
+  gap: 10px;
+}
+.afoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: var(--hair) solid var(--line);
+}
+.acts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  background: var(--code);
+  color: var(--code-fg);
+  border-radius: 8px;
+  padding: 9px 12px;
+  white-space: pre;
+  overflow: hidden;
+}
+.working {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--t3);
+  font-size: 13px;
+}
+.working .clock {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--off);
+}
+/* A line the conversation says of itself, and why what was sent didn't go through. */
+.notice {
+  margin: 0;
+  text-align: center;
+  color: var(--t3);
+  font-size: 13px;
+}
+.notice.problem {
+  color: var(--ink);
+}
+/* The pods mark at work (kit.tsx WorkingMark): each pod lifted 11.6 and set down in the first 55% of a 1.4 s beat. */
+.wm {
+  flex: none;
+  overflow: visible;
+}
+.wm .sand0 {
+  fill: var(--pod-left);
+}
+.wm .sand1 {
+  fill: var(--pod-right);
+}
+.wm .sand2 {
+  fill: var(--pod-top);
+}
+.wm .pod {
+  animation: wm-lift 1.4s cubic-bezier(0.33, 0, 0.67, 1) infinite;
+}
+@keyframes wm-lift {
+  0% {
+    transform: translateY(0);
+  }
+  22% {
+    transform: translateY(-11.6px);
+  }
+  55%,
+  100% {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wm .pod {
+    animation: none;
+  }
+}
+@keyframes mm-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.composer {
+  flex: none;
+  max-width: 724px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 10px 26px 18px;
+}
+/* A reply box and the buttons in its row are concentric: a button's corner is the box's less the room round it
+   (outer radius = inner radius + inset), and every button in the row is the send button's size. */
+.box {
+  --outer-r: 16px;
+  --inset: 8px;
+  border-radius: var(--outer-r);
+  background: var(--island);
+  box-shadow:
+    0 0 0 var(--hair) var(--line2),
+    0 2px 10px rgba(31, 27, 24, 0.06);
+  padding: 12px var(--inset) var(--inset) 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.box input[type="text"] {
+  font-size: 14px;
+  height: 22px;
+  width: 100%;
+}
+.box input::placeholder,
+.mini input::placeholder {
+  color: var(--t3);
+  opacity: 1;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: calc(var(--inset) - 14px);
+}
+.send {
+  width: 30px;
+  height: 30px;
+  border-radius: calc(var(--outer-r) - var(--inset));
+  background: var(--btn);
+  color: var(--btn-fg);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.box .tools .ib {
+  width: 30px;
+  height: 30px;
+  border-radius: calc(var(--outer-r) - var(--inset));
+}
+
+/* Changes */
+.files {
+  flex: none;
+  padding: 6px;
+}
+.f {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.f.on {
+  background: var(--well);
+  color: var(--ink);
+}
+.f .clip {
+  flex: 1;
+}
+.dhead {
+  flex: none;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-top: var(--hair) solid var(--line);
+  border-bottom: var(--hair) solid var(--line);
+  font-size: 12px;
+  color: var(--t2);
+  background: var(--sunk);
+}
+.diff {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  font: 11.5px / 1.7 var(--mono);
+  padding: 6px 0;
+}
+.dl {
+  display: flex;
+  white-space: pre;
+}
+.dl .n {
+  width: 34px;
+  flex: none;
+  text-align: right;
+  padding-right: 10px;
+  color: var(--t2);
+}
+.dl.plus {
+  background: var(--add-bg);
+}
+.dl.minus {
+  background: var(--del-bg);
+}
+/* Changes is one list of the changed files. A file opens in place: its changes show right under its row. */
+.flist {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-top: var(--hair) solid var(--line);
+}
+.fh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px 0 8px;
+  border-bottom: var(--hair) solid var(--line);
+  font-size: 12.5px;
+  color: var(--t2);
+  min-width: 0;
+}
+.ft {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: inherit;
+}
+.ft:hover {
+  background: var(--hover);
+}
+.ft .chev {
+  color: var(--t3);
+  transition: transform 0.16s ease;
+}
+.fh .tb {
+  height: 24px;
+  font-size: 12px;
+}
+.fx.open .fh {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.fx.open .chev {
+  transform: rotate(90deg);
+}
+.fx.open .fd {
+  border-bottom: var(--hair) solid var(--line);
+}
+.fx:not(.open) .fh .tb,
+.fx:not(.open) .fd {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ft .chev {
+    transition: none;
+  }
+}
+/* What happened to a file, in a word. */
+.tag {
+  font: 600 11px / 17px var(--sans);
+  padding: 0 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+  flex: none;
+}
+.tag.new {
+  background: var(--add-bg);
+  color: var(--add);
+}
+.tag.ed {
+  background: var(--well);
+  color: var(--t2);
+}
+/* Asking the agent for a change on one line of a diff. */
+.dl.at {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.note {
+  margin: 6px 10px 8px 34px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--island);
+  box-shadow:
+    0 0 0 var(--hair) var(--line2),
+    0 4px 14px rgba(16, 18, 22, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font: 12.5px / 1.45 var(--sans);
+  letter-spacing: -0.003em;
+  white-space: normal;
+}
+.note b {
+  font-weight: 600;
+}
+
+/* The utility island's tabs. Every tab is laid out the same way: its tools on top, what it shows, and at the bottom
+   what you can do with it. The window's root says which tab is open: t-changes, t-terminal, t-web or t-files.
+   A tool shows its name while the island is wide and only its glyph when it is narrow. */
+.ucol {
+  width: 470px;
+  flex: none;
+}
+.uisle {
+  container: util / inline-size;
+}
+.pane {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+}
+.t-changes .p-changes,
+.t-terminal .p-terminal,
+.t-web .p-web,
+.t-files .p-files,
+.t-pr .p-pr,
+.t-issues .p-issues,
+.t-workspace .p-workspace,
+.pane.show {
+  display: flex;
+}
+.menu {
+  position: absolute;
+  right: 8px;
+  top: 42px;
+  z-index: 4;
+  width: 300px;
+  max-width: calc(100% - 16px);
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--island);
+  box-shadow: var(--sh-pop);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.menu h3 {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+  padding: 8px 10px 4px;
+}
+.mi {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+.mi:hover {
+  background: var(--hover);
+}
+.mi .ic {
+  color: var(--t2);
+}
+.mi b {
+  display: block;
+  font-weight: 550;
+}
+.mi small {
+  display: block;
+}
+.tbar {
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  border-bottom: var(--hair) solid var(--line);
+  font-size: 12.5px;
+  color: var(--t2);
+  min-width: 0;
+}
+.tb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--t2);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+}
+.tb:hover {
+  background: var(--hover);
+}
+.tb.on {
+  background: var(--well);
+  color: var(--ink);
+}
+.tb b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.tb em {
+  font-style: normal;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+.tstat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  white-space: nowrap;
+  flex: none;
+}
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--well);
+  flex: none;
+}
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--t2);
+  white-space: nowrap;
+}
+.seg button.on {
+  background: var(--island);
+  color: var(--ink);
+  box-shadow: var(--sh-chip);
+}
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  color: var(--t2);
+  font-size: 12.5px;
+}
+.field.sm {
+  height: 28px;
+}
+button.field {
+  cursor: text;
+}
+.field input[type="text"] {
+  flex: 1;
+  width: 100%;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.field input::placeholder {
+  color: var(--t3);
+  opacity: 1;
+}
+/* The bottom of a tab: what you can do with what it shows. */
+.abar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-top: var(--hair) solid var(--line);
+}
+.abar.flat {
+  border-top: 0;
+}
+.arow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* Terminal: the screen is the panel's own colour, in either theme. */
+.tscreen {
+  flex: 1;
+  min-height: 0;
+  margin: 8px 8px 0;
+  border-radius: 10px;
+  background: var(--term);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--sunk);
+}
+/* Files: the folder as a tree, the open file under it. */
+.tree .f {
+  height: 28px;
+}
+.tree .ic {
+  color: var(--t3);
+}
+.tree .tw {
+  width: 13px;
+  flex: none;
+}
+/* Pull request and Issues: titled groups of rows, and cards for a comment or an issue. */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.pane .cap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 6px;
+}
+.pane .cap small {
+  font-weight: 450;
+}
+.face.xs {
+  --s: 14px;
+}
+.switch.on {
+  background: var(--ok);
+}
+.switch.on::after {
+  left: 14px;
+}
+.btn.off {
+  opacity: 0.45;
+  cursor: default;
+}
+/* Info: what this agent is doing, how it is set up and what it holds, as short rows under small titles. It is not
+   one of the tabs: the chat's info button opens it over the utility island, and closing it gives the tabs back. */
+.infop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--island);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(14px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.24s var(--glide),
+    visibility 0s 0.24s;
+}
+.i-open .infop {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .infop {
+    transition: none;
+  }
+}
+.infop .cap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 4px;
+}
+.infop .cap small {
+  font-weight: 450;
+}
+.list.rows li {
+  min-height: 32px;
+}
+.list.rows .ic {
+  color: var(--t3);
+}
+.list.rows .k {
+  width: 78px;
+  flex: none;
+  color: var(--t3);
+}
+.lt {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--well);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--t2);
+  flex: none;
+}
+@container util (max-width: 560px) {
+  .tb:not(.keep) {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+  .tb:not(.keep) .lbl,
+  .w-only,
+  .seg.ico span {
+    display: none;
+  }
+}
+
+/* Lists, facts and cards */
+.items {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.item {
+  display: flex;
+  gap: 11px;
+  padding: 11px 10px;
+  border-radius: 10px;
+}
+.item:hover {
+  background: var(--hover);
+}
+.item.on {
+  background: var(--well);
+}
+.item h3 {
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+.item p {
+  font-size: 12.5px;
+  color: var(--t2);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--t3);
+  margin-top: 5px;
+  white-space: nowrap;
+}
+.cap {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+  padding: 14px 10px 4px;
+}
+.tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--well);
+  display: grid;
+  place-items: center;
+  color: var(--t2);
+  flex: none;
+}
+.isle h6 {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+  margin: 18px 0 6px;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  border-top: var(--hair) solid var(--line);
+  font-size: 12.5px;
+}
+.list li > span.grow {
+  font-weight: 500;
+  font-size: 13px;
+}
+.list small {
+  display: block;
+}
+.tile.sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 28px;
+  font-size: 12.5px;
+}
+
+/* The other screens: what is waiting, agents side by side, a board, the machines, and the sheet for a move. */
+.grid3 {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.isle.pad {
+  padding: 16px 16px 12px;
+}
+.rt {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--well);
+  color: var(--t2);
+  white-space: nowrap;
+  flex: none;
+}
+.pbody {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.pbody .mine,
+.pbody .say {
+  font-size: 13.5px;
+}
+.pbody ol {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mini {
+  --outer-r: 11px;
+  --inset: 5px;
+  flex: none;
+  margin: 0 10px 10px;
+  height: calc(28px + 2 * var(--inset));
+  border-radius: var(--outer-r);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--inset) 0 12px;
+}
+.mini input[type="text"] {
+  flex: 1;
+  font-size: 13px;
+}
+.mini :is(.send, .ib) {
+  width: 28px;
+  height: 28px;
+  border-radius: calc(var(--outer-r) - var(--inset));
+}
+.detail {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 780px;
+}
+.detail h1,
+.sheet h1 {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.ch {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 14px;
+}
+.ch small {
+  display: block;
+}
+.kv {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 7px 12px;
+  font-size: 12.5px;
+}
+.kv dt {
+  color: var(--t3);
+}
+.list li.tall {
+  min-height: 50px;
+}
+.foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.canvas {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--sunk) radial-gradient(var(--dots) 1px, transparent 1.5px) 0 0 / 22px 22px;
+}
+.card {
+  position: absolute;
+  width: 328px;
+  background: var(--island);
+  border-radius: 14px;
+  box-shadow: var(--sh-card);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* A card's ring is drawn inside its edge, never past it: nothing of a card shows beyond its own box. */
+.card.hot {
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1.5px;
+}
+.float {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--island);
+  box-shadow: var(--sh-pop);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 28px;
+  font-size: 12.5px;
+}
+
+/* The shelves: what agents are made of. Each is a list on the left and the picked thing on the right. A profile,
+   a team, a skill or a key wears a square tile; only an agent wears a face. */
+.shelf {
+  width: 400px;
+  flex: none;
+}
+.read {
+  border-radius: 10px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--t2);
+}
+.read b {
+  font-weight: 600;
+  color: var(--ink);
+}
+/* A team: its profiles on a small board, joined by lines that say what one hands to the next. */
+.node {
+  position: absolute;
+  width: 232px;
+  height: 120px;
+  background: var(--island);
+  border-radius: 12px;
+  box-shadow: var(--sh-card);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+.node b {
+  font-weight: 600;
+}
+.node p {
+  flex: 1;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--t2);
+}

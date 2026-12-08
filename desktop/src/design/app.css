@@ -1,0 +1,6944 @@
+/* What a living window needs on top of the look in kit.css: things that scroll, move, answer the pointer and the
+   keyboard, and the window's own corner. */
+
+/* ---- The window and its corner ---------------------------------------------------------------------------- */
+
+/* The window's corner is the sidebar's button with Back and Forward after it and, on a Mac, the traffic lights
+   before it. It stays where it is and is drawn over whatever lies at the top left of the window, so that leaves it
+   room: as far as the corner reaches (8 in from the edge, the lights, the three buttons) and a little air after it. */
+:root {
+  --lights: 0px;
+  --lights-gap: 0px;
+  --corner-room: calc(8px + var(--lights) + var(--lights-gap) + 3 * 28px + 14px);
+  --mark-room: 90px;
+}
+:root.mac-shell:not(.full-screen) {
+  --lights: 52px;
+  --lights-gap: 10px;
+}
+.chrome {
+  gap: 0;
+}
+/* Beside the macOS buttons everything in the corner draws as tall as they do, 14px, on their middle (which the shell
+   sets a pixel above the middle of the band, `--bar` tall, under the window's gap), so tops, middles and bottoms all
+   meet theirs: the row a pixel above the band's middle, the name set 14px tall (its letters fill its box), and the
+   sidebar's glyph sized so its ink
+   (17 of its 24 points tall) is 14px. The arrows, lighter marks, stand 12px tall on the same middle, stroked to weigh what the
+   other glyphs do at their size. */
+:root.mac-shell:not(.full-screen) {
+  --mark-room: 101px;
+}
+:root.mac-shell:not(.full-screen) .chrome {
+  translate: 0 -1px;
+}
+:root.mac-shell:not(.full-screen) .chrome .brand-btn .wordmark {
+  height: 14px;
+  translate: none;
+}
+:root.mac-shell:not(.full-screen) .chrome .i-sidebar {
+  width: 19.76px;
+  height: 19.76px;
+}
+/* With the sidebar hidden its glyph stands first after the lights, as far from them as the arrows stand from it
+   (17px of air each side). The heads under the corner make the same room. */
+:root.mac-shell:not(.full-screen) .side-closed {
+  --lights-gap: 19px;
+  --corner-room: calc(8px + var(--lights) + var(--lights-gap) + 3 * 28px + 14px);
+}
+:root.mac-shell:not(.full-screen) .chrome :is(.i-left, .i-right) {
+  width: 21.1px;
+  height: 21.1px;
+}
+:root.mac-shell:not(.full-screen) .chrome .i-left {
+  --g: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'><path d='m15 18-6-6 6-6'/></svg>");
+}
+:root.mac-shell:not(.full-screen) .chrome .i-right {
+  --g: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'><path d='m9 18 6-6-6-6'/></svg>");
+}
+.lights-room {
+  flex: none;
+  width: var(--lights);
+  margin-right: var(--lights-gap);
+  transition: margin-right 0.32s var(--glide);
+}
+/* Murmello's name stands after the lights with air on both sides, the way a title bar holds its app's name. It takes
+   its room while the sidebar is shown and gives it back as the sidebar goes, so the corner over a page is as narrow as
+   it was without it. */
+.mark-room {
+  flex: none;
+  display: flex;
+  align-items: center;
+  width: var(--mark-room);
+  overflow: hidden;
+  transition: width 0.32s var(--glide);
+}
+.side-closed .mark-room {
+  width: 0;
+}
+.brand-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--t2);
+  white-space: nowrap;
+}
+/* The name alone, with nothing to open, stays as it is under the pointer. */
+.brand-btn.brand-still {
+  cursor: default;
+}
+/* As the corner's buttons and the sidebar's rows answer: a wash on hover, a firmer one while its menu is open, and the
+   name raised to the primary tone while it is the one in hand. */
+.brand-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.brand-btn[aria-expanded="true"] {
+  background: var(--press);
+  color: var(--ink);
+}
+/* Its room clips what spills out of it (so it can fold away), so the keyboard's ring is drawn inside the button. */
+.brand-btn:focus-visible {
+  outline-offset: -2px;
+}
+/* Said to a screen reader, not drawn. */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The wordmark alone, in the tone of the sidebar's rows (the button's) at rest, the size their text is set in. Where
+   there are no macOS buttons to match (above), a lowercase word is seen centred on its x-height, not its box, so it is
+   raised until that band's middle sits on the row's. */
+.brand-btn .wordmark {
+  height: 12px;
+  width: auto;
+  translate: 0 -1.5px;
+}
+/* Back or Forward with nowhere to lead: still there, and plainly not for pressing. */
+.chrome .ib[aria-disabled="true"] {
+  opacity: 0.36;
+  cursor: default;
+}
+.chrome .ib[aria-disabled="true"]:hover {
+  background: none;
+}
+/* One rule gives that room, to the head marked `under-corner` by whatever draws it: the sidebar's top always, and
+   on the page the head at its top left, which has the corner over it while the sidebar is hidden. The room opens and
+   closes in step with the sidebar, so what the head holds slides aside as the corner arrives. */
+.under-corner {
+  transition: padding-left 0.32s var(--glide);
+}
+.side .under-corner,
+.side-closed .stage > .topbar {
+  padding-left: var(--corner-room);
+}
+.win:not(.side-closed) .side .under-corner {
+  padding-left: calc(var(--corner-room) + var(--mark-room));
+}
+/* In the shell the window has no title bar: it is dragged by the top of the sidebar and by an island's head.
+
+   The window works out what it is dragged by from the page's boxes in the order the page is written: each handle's
+   box is added and each `no-drag` box is taken away as it comes, so a later box wins. What is drawn on top counts
+   for nothing. A control therefore answers a press only if its own `no-drag` box comes after every handle it lies
+   over. A control inside its handle always does; one that floats over handles written after it does not. */
+:root.in-shell :is(.side-top, .topbar, .ih) {
+  -webkit-app-region: drag;
+}
+:root.in-shell :is(.side-top, .topbar, .ih) :is(button, a, input, .tabs, .chip, .anchor, .tb-counted),
+:root.in-shell .infop .ih {
+  -webkit-app-region: no-drag;
+}
+/* The corner's button floats over the sidebar's top or an island's head and is written before both, for it is the
+   first thing the Tab key reaches. So the window is told of its place a second time, by an empty box in the same
+   place written after everything else (`CornerPlace`). Presses fall through that box to the button. */
+.chrome.place {
+  display: none;
+  pointer-events: none;
+}
+:root.in-shell .chrome.place {
+  display: flex;
+}
+:root.in-shell .chrome.place :is(.ib, .brand-btn) {
+  -webkit-app-region: no-drag;
+}
+/* The name is written there again only for its size: nothing of it shows. */
+.chrome.place .brand-btn {
+  opacity: 0;
+}
+/* Other things float over handles too, and may be written before them: a sheet, a list that opens from a button,
+   the sidebar while it floats over the page. While one of them is open the handles it can lie over are not handles.
+   A menu kept in the page while closed (hidden, or a popover not shown) doesn't count: only one that is open. */
+:root.in-shell:has(dialog[open], :popover-open, [role="menu"]:not([hidden], [popover]))
+  :is(.side-top, .topbar, .ih, .bar),
+:root.in-shell .side-peek .stage :is(.ih, .bar) {
+  -webkit-app-region: no-drag;
+}
+
+.row {
+  width: 100%;
+}
+/* The sidebar: what is above the boards stays where it is; the boards and their agents scroll under it, an edge with
+   more past it fading out. */
+.nav {
+  overflow: hidden;
+}
+.nav-top,
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.nav-top {
+  flex: none;
+}
+/* The sidebar's foot: Settings, Profiles, Teams and Machines as glyphs in a row, in the window's bottom left corner.
+   The sidebar's edge is the gap inside the window's, so the first button's corner is the window's less the gap, and
+   the others take the same corners to match. */
+.side-foot {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding-top: 4px;
+}
+.side-foot .ib {
+  width: 32px;
+  height: 32px;
+  border-radius: calc(var(--window-r) - var(--gap));
+}
+.nav-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+  animation: scroll-fades linear both;
+  animation-timeline: scroll(self block);
+}
+
+/* ---- Answering the pointer -------------------------------------------------------------------------------- */
+
+.ib,
+.tab,
+.tb,
+.row,
+.btn,
+.chip,
+.mi,
+.f,
+.ft,
+.item,
+.send,
+.seg button {
+  transition:
+    background-color var(--t-fade) ease,
+    color var(--t-fade) ease,
+    box-shadow var(--t-fade) ease,
+    opacity var(--t-fade) ease,
+    transform 0.08s ease;
+}
+:is(.btn, .send):active {
+  transform: scale(0.97);
+}
+.btn.pri:hover,
+.send:hover {
+  background: color-mix(in oklab, var(--btn) 86%, var(--island));
+}
+.btn.sec:hover {
+  background: var(--sunk);
+}
+button.chip:hover {
+  background: var(--press);
+  color: var(--ink);
+}
+.f:hover,
+button.item:hover {
+  background: var(--hover);
+}
+.f.on:hover,
+button.item.on:hover {
+  background: var(--well);
+}
+.seg button:not(.on):hover {
+  color: var(--ink);
+}
+button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.tb.hot {
+  color: var(--accent-ink);
+}
+
+/* A control's name, shown after the pointer rests on it: a popover, so none of the browser's own look for one. */
+.tip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  pointer-events: none;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: var(--btn);
+  color: var(--btn-fg);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+.tip.in {
+  opacity: 1;
+}
+.tip kbd {
+  font: inherit;
+  margin-left: 8px;
+  opacity: 0.6;
+}
+
+.toasts {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 44px;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.toast {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--btn);
+  color: var(--btn-fg);
+  font-weight: 500;
+  box-shadow: var(--sh-pop);
+  animation: toast-in 0.24s var(--glide);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.empty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 32px;
+  text-align: center;
+}
+.empty h3 {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.empty p {
+  max-width: 300px;
+  color: var(--t3);
+  text-wrap: balance;
+}
+/* What can be done about it, under its words. */
+.empty-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+/* ---- A page arriving -------------------------------------------------------------------------------------- */
+
+.isles {
+  animation: arrive 0.18s ease;
+}
+.uisle > .tabslot > .pane {
+  animation: arrive 0.14s ease;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- The conversation ------------------------------------------------------------------------------------- */
+
+/* The head of a conversation gives things up as its island narrows, the least needed first: the branch, then the
+   machine, then the words of its state. The agent's name is the last thing to shorten. */
+.talk {
+  container: talk / inline-size;
+}
+.talk > .ih h2 {
+  flex: 0 1 auto;
+  min-width: 4ch;
+}
+/* The words of a state shorten with the room there is. */
+.talk > .ih .state {
+  min-width: 0;
+  overflow: hidden;
+}
+@container talk (max-width: 640px) {
+  .on-branch {
+    display: none;
+  }
+}
+@container talk (max-width: 520px) {
+  .on-machine,
+  .talk > .ih > .sep {
+    display: none;
+  }
+}
+@container talk (max-width: 440px) {
+  .talk > .ih .state {
+    font-size: 0;
+    gap: 0;
+  }
+}
+/* With the sidebar hidden this head is under the window's corner, and has the corner's room less of its own: what the
+   corner takes on a Mac, less the head's own edge. It gives each thing up that much sooner. */
+@container talk (max-width: 794px) {
+  .side-closed .talk > .under-corner .on-branch {
+    display: none;
+  }
+}
+@container talk (max-width: 674px) {
+  .side-closed .talk > .under-corner .on-machine,
+  .side-closed .talk > .under-corner > .sep {
+    display: none;
+  }
+}
+@container talk (max-width: 594px) {
+  .side-closed .talk > .under-corner .state {
+    font-size: 0;
+    gap: 0;
+  }
+}
+.chat {
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+  padding-bottom: 8px;
+  outline: none;
+}
+/* An agent's conversation runs on under its reply box: both stand in one cell, the box over the conversation's foot
+   with nothing of its own drawn round it, and the conversation's end as far below its last words as the box is tall. */
+.replyover {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  /* As wide as the island: a long line (a code block's) scrolls in its own box rather than widen the column. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.replyover > .chat {
+  grid-row: 1 / -1;
+  grid-column: 1;
+  /* Its last words stand well clear of the box: about 94px over it, with the strip's own 10px. */
+  padding-bottom: calc(var(--reply, 0px) + 84px);
+}
+.replyover > .composer {
+  grid-row: 2;
+  grid-column: 1;
+  background: none;
+}
+/* From the box's middle down, the island's own ground across the conversation's width, short of its scroll bar: what
+   runs on under the box goes behind it and is never seen in the gap below it, while the scroll bar runs to the foot. */
+.replyover {
+  position: relative;
+}
+.replyover > .composer {
+  z-index: 2;
+  /* Its clear sides let presses through, so the bar beside the box can be dragged too. */
+  pointer-events: none;
+}
+.replyover > .composer > * {
+  pointer-events: auto;
+}
+.replyover::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(100% - var(--reply, 0px) / 2);
+  bottom: 0;
+  left: 0;
+  /* The bar is drawn over the conversation's edge (a thin one, 11px), so the ground stops that far short of it. */
+  right: 12px;
+  background: var(--island);
+  pointer-events: none;
+}
+.thread {
+  user-select: text;
+  cursor: auto;
+}
+.mine {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Said by another agent on its board: the same bubble, with who said it over the words. */
+.mine.from {
+  white-space: normal;
+}
+.mine.from small {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+}
+.mine.from p {
+  white-space: pre-wrap;
+}
+.say {
+  overflow-wrap: anywhere;
+}
+.say code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  letter-spacing: 0;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--well);
+}
+.steps li > .clip {
+  flex: 0 1 auto;
+}
+.code {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ask {
+  user-select: none;
+  cursor: default;
+}
+/* A turn another agent sent: a block across the thread, not the person's bubble. */
+.handed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.handed .head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--t2);
+  font-size: 12px;
+  font-weight: 500;
+}
+.handed .head small {
+  color: var(--t3);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.handed h3 {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.handed > small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.handed > .ok {
+  color: var(--ok);
+}
+.handed > .bad {
+  color: var(--del);
+}
+.ask .code {
+  user-select: text;
+}
+/* An entry that arrives while the conversation is open rises into place. */
+.rise {
+  animation: rise 0.3s var(--glide) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* Words still arriving end in a soft caret. */
+.say.streaming > p:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--t3);
+  animation: caret 1s ease-in-out infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* A box to write in looks the same with the keyboard in it: its caret says where the words go. */
+.box {
+  cursor: text;
+}
+.box textarea {
+  display: block;
+  width: 100%;
+  min-height: 22px;
+  max-height: 176px;
+  font-size: 14px;
+  line-height: 22px;
+  /* Grows with what is typed, up to eight lines, then scrolls. */
+  field-sizing: content;
+  /* Its height follows what is typed, never its width: a long word wraps instead of widening it and what holds it. */
+  contain: inline-size;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+.box textarea::placeholder {
+  color: var(--t3);
+  opacity: 1;
+}
+.box .tools {
+  cursor: default;
+}
+
+/* ---- The utility island beside it ------------------------------------------------------------------------- */
+
+/* The column closes by its width while the island inside keeps its own, so nothing in the island is laid out again
+   as it goes: it slides away under the column's edge. Its shadow may paint a little outside the column. */
+.ucol {
+  position: relative;
+  width: var(--util-w);
+  overflow: clip;
+  overflow-clip-margin: 26px;
+  transition:
+    width var(--t-move) var(--glide),
+    margin-left var(--t-move) var(--glide),
+    opacity 0.2s ease;
+}
+.ucol > .ustack {
+  flex: 1;
+  min-height: 0;
+  width: var(--util-w);
+  display: flex;
+  flex-direction: column;
+}
+/* One island fills the column. Two share its height by the column's own share, the gap between them being the
+   handle that sets it. */
+.ustack > .uisle {
+  flex: 1 1 0;
+}
+.ustack > .uisle.upper:not(:only-of-type) {
+  flex-grow: var(--split);
+}
+.ustack > .uisle.lower {
+  flex-grow: calc(1 - var(--split));
+  animation: island-in 0.26s var(--glide);
+}
+@keyframes island-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.vresizer {
+  position: relative;
+  flex: none;
+  height: var(--gap);
+  cursor: row-resize;
+  outline: none;
+}
+.vresizer::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+.vresizer::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 3px;
+  margin: -1.5px 0 0 -20px;
+  border-radius: 2px;
+  background: var(--off);
+  opacity: 0;
+  transition: opacity var(--t-fade) ease;
+}
+.vresizer:hover::after,
+.vresizer:focus-visible::after,
+.sharing .vresizer::after {
+  opacity: 1;
+}
+.sharing,
+.sharing * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+/* Dragging a tab out: its place in the row is left as a faint hole, a copy of it follows the pointer, and the place
+   it can be dropped shows itself, lit while the pointer is over it. */
+.tab.hole {
+  opacity: 0.4;
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+}
+.ustack.dragging,
+.ustack.dragging * {
+  cursor: grabbing !important;
+}
+.ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--island);
+  color: var(--ink);
+  box-shadow: var(--sh-pop);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.dropzone {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 6;
+  height: calc(42% - 8px);
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--island) 88%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--line2);
+  color: var(--t2);
+  font-weight: 550;
+  text-align: center;
+  pointer-events: none;
+  animation: arrive 0.14s ease;
+  transition:
+    background-color var(--t-fade) ease,
+    box-shadow var(--t-fade) ease,
+    color var(--t-fade) ease;
+}
+.dropzone.whole {
+  top: 52px;
+  height: auto;
+}
+.dropzone.aim {
+  background: color-mix(in oklab, var(--accent) 12%, var(--island));
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent-ink);
+}
+.util-closed .ucol {
+  width: 0;
+  margin-left: calc(-1 * var(--gap));
+  opacity: 0;
+  pointer-events: none;
+}
+.util-full .talk,
+.util-full .resizer {
+  display: none;
+}
+.util-full .ucol,
+.util-full .ucol > .ustack {
+  flex: 1;
+  width: auto;
+}
+/* The gap between the two islands is the handle that sets the utility island's width. */
+.resizer {
+  position: absolute;
+  left: calc(-1 * var(--gap) - 2px);
+  top: var(--r);
+  bottom: var(--r);
+  z-index: 3;
+  width: calc(var(--gap) + 4px);
+  cursor: col-resize;
+  outline: none;
+}
+.resizer::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 40px;
+  margin: -20px 0 0 -1.5px;
+  border-radius: 2px;
+  background: var(--off);
+  opacity: 0;
+  transition: opacity var(--t-fade) ease;
+}
+.resizer:hover::after,
+.resizer:focus-visible::after,
+.resizing .resizer::after {
+  opacity: 1;
+}
+.resizing .ucol {
+  transition: none;
+}
+.resizing,
+.resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* Every tab keeps its whole name. More tabs than the row has room for scroll sideways, the one shown always brought
+   into view, and an edge with tabs past it fades out. The fades follow the row's own scroll, and a row with room for
+   every tab has none. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.tabs {
+  position: relative;
+  /* As wide as its tabs, the + and › right after it; narrower than them once the head runs out of room. */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+  animation: scroll-fades linear both;
+  animation-timeline: scroll(self inline);
+}
+@keyframes scroll-fades {
+  0% {
+    --fade-start: 0px;
+    --fade-end: 28px;
+  }
+  8%,
+  92% {
+    --fade-start: 28px;
+    --fade-end: 28px;
+  }
+  100% {
+    --fade-start: 28px;
+    --fade-end: 0px;
+  }
+}
+.tabbox {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.tabbox > .tab {
+  padding-right: 3px;
+}
+/* A tab closes from its own ×, which shows while the pointer is on the tab, or the tab has the keyboard, in the place
+   kept at the tab's end: over its light, if it has one, so nothing in the row moves. */
+.tabbox:hover > .tab:not(.on) {
+  background: var(--hover);
+}
+.tab .tend {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 12px;
+  height: 16px;
+  margin-left: -2px;
+}
+.tclose {
+  position: absolute;
+  top: 50%;
+  /* As far from the tab's end as from its top and bottom (28 − 16 = 6 each): over the end of the tab's name, which
+     fades out under it, so the tab keeps its size. */
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 5px;
+  color: var(--t3);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--t-fade),
+    background var(--t-fade);
+}
+.tabbox:is(:hover, :has(> .tab:focus-visible)) > .tclose {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tabbox:is(:hover, :has(> .tab:focus-visible)) .tend > * {
+  visibility: hidden;
+}
+.tabbox:is(:hover, :has(> .tab:focus-visible)) .tl {
+  mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent calc(100% - 4px));
+}
+.tclose:hover {
+  background: var(--press);
+  color: var(--ink);
+}
+.ustack.dragging .tclose {
+  display: none;
+}
+/* Each open tab's pane, in a box of its own that is no box at all to the layout: only the shown tab's is drawn. */
+.tabslot {
+  display: contents;
+}
+.tabslot[hidden] {
+  display: none;
+}
+/* The + button's menu lists every closed tab: in a short window it scrolls rather than run past the window's foot. */
+.uisle .anchor > .menu {
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+.anchor {
+  position: relative;
+  display: flex;
+}
+.menu {
+  right: 0;
+  top: 34px;
+  max-width: none;
+  transform-origin: top right;
+  animation: pop 0.16s var(--glide);
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+.scroll,
+.flist {
+  overflow-y: auto;
+}
+.pane > .cap {
+  flex: none;
+}
+
+/* Info */
+.infop .list.rows {
+  padding: 0 8px 0 14px;
+}
+.infop .list.rows li:first-child {
+  border-top: 0;
+}
+.st.gutter {
+  margin: 0 4.5px;
+}
+.context {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 14px 6px;
+}
+.context b {
+  font-weight: 600;
+}
+
+/* Changes, as the island narrows: what it compares gives way first, its words cut short, then the count of files goes,
+   so the counts of lines and the tools stay in one row. */
+.p-changes .tbar .tb.pick {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* The word that some file is too large to show takes the place of the counts of files and of files viewed, which the
+   list says too, until the island is wide enough for all of them. */
+@container util (max-width: 720px) {
+  .p-changes .tbar:has(.chip) :is(.tfiles, .tviewed) {
+    display: none;
+  }
+}
+/* Where the tools are their glyphs the editor's menu is its glyph too, and gives way no further. The word that some
+   file is too large to show goes, since that file's row says it too: what is compared keeps the room. */
+@container util (max-width: 560px) {
+  .p-changes .tbar .tb.pick ~ .tb.pick {
+    flex: none;
+  }
+  .p-changes .tbar .tb.pick ~ .tb.pick .clip,
+  .p-changes .tbar .chip {
+    display: none;
+  }
+}
+/* The word that the changes shown are older than the folder stays at any width: nothing else says it. */
+.p-changes .tbar .chip.stale {
+  display: inline-flex;
+  color: var(--del);
+}
+/* Narrower still, what it compares is said short ("vs main", a commit's short id), the editor's menu loses its arrow,
+   and find is left to the menu, whose first row it is. */
+.p-changes .tbar .short {
+  display: none;
+}
+@container util (max-width: 420px) {
+  .p-changes .tbar .long,
+  .p-changes .tbar .tb.pick ~ .tb.pick .i-down,
+  .p-changes .tbar .tfind {
+    display: none;
+  }
+  .p-changes .tbar .short {
+    display: inline;
+  }
+  /* Said short, it fits whole: it gives way no further. */
+  .p-changes .tbar .tb.pick {
+    flex: none;
+  }
+}
+/* At the narrowest, the count of files and each file's word (New, Edited) go: the names keep the room. */
+@container util (max-width: 340px) {
+  .p-changes .tfiles,
+  .p-changes .fh .tag {
+    display: none;
+  }
+}
+
+/* Changes: a file's row eases open, and a line can be picked to ask about. */
+.fd-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.24s var(--glide);
+}
+.fx.open > .fd-wrap {
+  grid-template-rows: 1fr;
+}
+.fx:not(.open) .fd {
+  display: block;
+}
+.fd.diff {
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fd.diff > div:first-child {
+  padding-top: 6px;
+}
+.fd.diff > div:last-child {
+  padding-bottom: 6px;
+}
+.diff {
+  user-select: text;
+}
+.dl {
+  min-width: 100%;
+  width: max-content;
+}
+button.dl {
+  font: inherit;
+  letter-spacing: 0;
+  border-radius: 0;
+  cursor: default;
+  transition: none;
+}
+button.dl:hover {
+  box-shadow: inset 2px 0 0 var(--line2);
+}
+button.dl.at,
+button.dl.at:hover {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.dl .sign {
+  width: 14px;
+  flex: none;
+  color: var(--t3);
+}
+/* Where a part of a file's changes begins: the code it sits in, and putting the part back. It stays at the pane's left
+   edge while long lines scroll. */
+.part {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 100cqw);
+  min-height: 26px;
+  margin-top: 4px;
+  padding: 0 6px 0 44px;
+  color: var(--t3);
+  background: var(--well);
+  user-select: none;
+}
+.part > .clip {
+  flex: 1;
+  min-width: 0;
+}
+.note {
+  position: sticky;
+  left: 34px;
+  width: min(420px, calc(100cqw - 48px));
+  user-select: none;
+  animation: pop 0.16s var(--glide);
+  transform-origin: top left;
+}
+.tag.gone {
+  background: var(--del-bg);
+  color: var(--del);
+}
+
+/* Changes: a file ticked off as viewed. The tick stands at the end of every file's head, so it is the one tool a
+   folded file keeps: a box that fills with the ink and takes a check, as a picked tile's does. */
+.fx:not(.open) .fh .tb.seen {
+  display: inline-flex;
+}
+.fh .seen {
+  padding: 0 6px;
+}
+.seen .tick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--line2);
+  color: transparent;
+}
+.seen[aria-checked="true"] .tick {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--island);
+}
+/* A viewed file's name, word and counts are dimmed, and still read; its tick is not. */
+.fx.viewed .ft,
+.fx.viewed .fh > :is(.tag, .add, .del) {
+  opacity: 0.6;
+}
+/* A file changed since it was ticked says so before its tick. */
+.fh .since {
+  flex: none;
+  font-size: 12px;
+  color: var(--t3);
+  white-space: nowrap;
+}
+.fh .since .short {
+  display: none;
+}
+/* How far along the review is, after the count of files in the top row. */
+.p-changes .tviewed::before {
+  content: "·";
+  margin-right: 6px;
+}
+
+/* Changes: a comment on a line. It is written in a box two lines tall that grows with its words up to six. */
+.note .field {
+  height: auto;
+  padding: 6px 10px;
+}
+.note textarea {
+  flex: 1;
+  min-height: 2lh;
+  max-height: 6lh;
+  field-sizing: content;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.note textarea::placeholder {
+  color: var(--t3);
+}
+.note .arow small {
+  white-space: nowrap;
+}
+.note .tb {
+  height: 24px;
+  font-size: 12px;
+}
+/* Kept, it is a flat card under its line: its words, which wrap and keep their lines, and its tools at its end. */
+.note.kept {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 2px;
+  margin-block: 4px 6px;
+  padding: 4px 4px 4px 10px;
+  box-shadow: 0 0 0 var(--hair) var(--line2);
+  animation: none;
+}
+.note.kept p {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px 3px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.note.kept small {
+  display: block;
+}
+/* A line with a comment keeps the accent at its edge, as the line being written on has it, and its number takes the
+   accent too. Side by side, the line on the right draws the edge over the rule between the columns. */
+button.dl.noted,
+button.dl.noted:hover {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.dl.noted .n {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.pair button.dl.now.noted,
+.pair button.dl.now.noted:hover {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Changes: the review so far, along the pane's foot under the list, which keeps the rest of the height. A long name
+   on Send is cut short before the bar runs past the pane. */
+.abar.review {
+  padding: 8px;
+}
+.review .btn.pri {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* The review's comments, listed from its count: each row leads to its comment, and drops it from its end. The row
+   answers the pointer as one, though it holds two buttons. */
+.menu.picks.review-list {
+  width: 340px;
+  max-height: 360px;
+}
+.review-list .rv {
+  display: flex;
+  align-items: flex-start;
+  border-radius: 8px;
+}
+.review-list .rv:hover {
+  background: var(--hover);
+}
+.review-list .mi {
+  flex: 1;
+  min-width: 0;
+}
+.review-list .mi:hover {
+  background: none;
+}
+.review-list .ib {
+  margin: 6px 4px 0 0;
+}
+/* Under a comment's file, its line and then its words, two lines of them at most. */
+.review-list .said {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+.review-list .said small {
+  display: inline;
+}
+.review-list .said small::after {
+  content: "·";
+  margin: 0 6px;
+}
+
+/* Changes, as the island narrows, gives up the review's words before a file's name: the count of files where the
+   count viewed says it too, a file's word where "changed since viewed" stands, said short, and the name of the tick
+   in an open file's head, where its tools are glyphs beside it. */
+@container util (max-width: 560px) {
+  .p-changes .tfiles:has(+ .tviewed) {
+    display: none;
+  }
+  .p-changes .tviewed::before {
+    content: none;
+  }
+  .fh:has(.since) .tag,
+  .fh .since .long,
+  .fx.open .fh .seen .lbl {
+    display: none;
+  }
+  .fh .since .short {
+    display: inline;
+  }
+}
+/* Narrower, every tick is its box alone, and the review's count its number. */
+@container util (max-width: 420px) {
+  .fh .seen .lbl,
+  .review .tb .lbl {
+    display: none;
+  }
+}
+/* At the narrowest, the count viewed and "changed" go with the count of files and each file's word. */
+@container util (max-width: 340px) {
+  .p-changes .tviewed,
+  .fh .since {
+    display: none;
+  }
+}
+
+/* Changes: the menu at the end of its top row, drawn like the list of what Changes shows beside it. One line to a
+   row, its key or its tick at its end, and a line above the first row of each kind of thing to do. Its width is set,
+   so a tick that comes or goes moves nothing. */
+.menu.picks.changes-menu {
+  width: 232px;
+}
+.changes-menu .mi {
+  gap: 9px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: default;
+}
+.changes-menu .mi small {
+  flex: none;
+  font-size: 11.5px;
+}
+.changes-menu .mi.rule {
+  position: relative;
+  margin-top: 9px;
+}
+.changes-menu .mi.rule::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -5px;
+  border-top: var(--hair) solid var(--line);
+}
+
+/* Changes: find's bar, a second row of tools that eases in under the first. The count stands at the end of the
+   words, inside their field. */
+.findbar {
+  overflow: hidden;
+  animation: findbar-in 0.2s var(--glide);
+}
+@keyframes findbar-in {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+}
+.findbar .field {
+  margin-right: 4px;
+}
+.findbar .field small {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* What find found, in a file's name and in its lines: washed in the accent, and filled with it where find is. */
+.p-changes mark {
+  background: var(--tint-line);
+  color: inherit;
+}
+.p-changes mark.at {
+  background: var(--accent);
+  color: light-dark(var(--ink), var(--island));
+}
+
+/* Changes: with word wrap a long line turns at the pane's edge, keeping its indent, instead of running past it. Side
+   by side, where a line is cut short to fit its column, the line find is on turns the same way, so what was found
+   is never out of sight. */
+.flist.wrap .dl {
+  width: 100%;
+  min-width: 0;
+}
+.flist.wrap .dl > span:last-child,
+.pair .dl .clip:has(mark.at) {
+  min-width: 0;
+  padding-right: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* So does a file's name cut short, in a row that grows to hold it. */
+.fh:has(.ft mark.at) {
+  height: auto;
+  min-height: 36px;
+}
+.fh:has(.ft mark.at) .ft {
+  height: auto;
+  min-height: 28px;
+  padding-block: 5px;
+  text-align: left;
+}
+.ft .clip:has(mark.at) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Changes: a file too large to show. Its row opens nothing, so it has no arrow, and its name starts where the other
+   names do; why stands after the name. */
+.fx.cut .ft {
+  padding-left: 30px;
+}
+.fx.cut .ft:hover {
+  background: none;
+}
+.fh .toobig {
+  flex: none;
+  font-size: 12px;
+  color: var(--t3);
+  white-space: nowrap;
+}
+.fh .toobig .short {
+  display: none;
+}
+/* A long file, until it is asked for: how many lines changed, and drawing them. */
+.fd .waits {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block: 4px;
+  padding-inline: 44px 10px;
+  font: 12.5px / 1.45 var(--sans);
+  letter-spacing: -0.003em;
+  color: var(--t3);
+  user-select: none;
+}
+@container util (max-width: 560px) {
+  .fx.cut .fh .tag,
+  .fh .toobig .long {
+    display: none;
+  }
+  .fh .toobig .short {
+    display: inline;
+  }
+}
+
+/* Terminal */
+.thost {
+  flex: 1;
+  min-height: 0;
+}
+.tscreen .xterm {
+  height: 100%;
+  padding: 10px 4px 6px 12px;
+}
+.tscreen .xterm-viewport {
+  background: transparent !important;
+}
+
+/* Web: the page keeps to the width of the screen size that is picked. */
+.view {
+  overflow: auto;
+}
+.frame {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  margin: 0 auto;
+  transition:
+    max-width var(--t-move) var(--glide),
+    border-radius var(--t-move) ease;
+}
+.address {
+  margin: 0 4px;
+}
+/* Opening the page in the person's own browser, at the end of the address; a long address fades out before it, as a
+   tab's name does under its ×, unless it is being typed in. */
+.address .ib {
+  margin-right: -5px;
+}
+.address.outward:not(:focus-within) input {
+  mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent calc(100% - 4px));
+}
+.finder {
+  margin: 0 4px 0 0;
+}
+
+/* The Web tab as a browser: the page fills its frame; under the bar, why what was typed didn't open, and the agent's
+   servers as suggestions while the bar is in use; over the page's room, why it couldn't load. */
+.view[hidden] {
+  display: none;
+}
+.p-web .view {
+  position: relative;
+}
+.address input {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.field.bad {
+  box-shadow: inset 0 0 0 1px var(--del);
+}
+.wnote {
+  flex: none;
+  padding: 7px 14px;
+  border-bottom: var(--hair) solid var(--line);
+  color: var(--del);
+  font-size: 12px;
+}
+.wports {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: var(--hair) solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wports button {
+  flex: none;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 11px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  color: var(--ink);
+  font: 11px var(--mono);
+}
+.wports button:hover {
+  background: var(--hover);
+}
+.wproblem {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  background: var(--island);
+  color: var(--t2);
+  font-size: 12.5px;
+}
+.wmsg {
+  flex: 1;
+  padding: 14px;
+  color: var(--t2);
+  font-size: 12.5px;
+}
+/* Pairing an iPhone: the code it scans in a well of its own, dark on white in either theme, or what stands in for it
+   (a wait, a refusal, the tick once a phone is in). The well keeps its height, so the sheet doesn't jump between
+   them. Under it, where the phone will look for this computer and what it may then do here. */
+dialog.sheet.pairing {
+  width: 420px;
+}
+.pairing-in .ch {
+  align-items: flex-start;
+}
+.pairing-in .ch p {
+  margin-top: 3px;
+  color: var(--t2);
+  font-size: 12.5px;
+}
+.pairing-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 328px;
+  padding: 20px;
+  border-radius: var(--sheet-inner-r);
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line);
+  text-align: center;
+}
+.pairing-stage p {
+  max-width: 300px;
+  color: var(--t2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.pairing-stage small b {
+  color: var(--t2);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.pairing-code {
+  width: 256px;
+  height: 256px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 var(--hair) var(--line);
+}
+.pairing-stage .pairing-done {
+  background: var(--add-bg);
+  color: var(--add);
+}
+.pairing-in .kv {
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: baseline;
+}
+/* Each address whole on its line, as many to a line as fit. */
+.pairing-at {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--t2);
+}
+.pairing-at span {
+  white-space: nowrap;
+}
+/* Importing cookies, in two steps: the browsers on this Mac, a row each, then the sites of the one chosen, each ticked
+   to come over. */
+dialog.sheet.cookies {
+  width: 480px;
+}
+.cookies-in .ch {
+  align-items: flex-start;
+}
+.cookies-in .ch .ib {
+  margin: 1px -4px 0 -6px;
+}
+.cookies-in .ch p {
+  margin-top: 3px;
+  color: var(--t2);
+  font-size: 12.5px;
+}
+.cookies-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-align: left;
+}
+.cookies-source:hover,
+.cookies-source:focus-visible {
+  background: var(--hover);
+}
+.cookies-source > .ic {
+  color: var(--t3);
+}
+.cookies-source.blocked:hover {
+  background: none;
+}
+.cookies-source.blocked b {
+  color: var(--t2);
+}
+.cookies-source b {
+  font-weight: 550;
+  font-size: 13px;
+}
+.cookies-source small {
+  display: block;
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.cookies-wait {
+  padding: 10px;
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.cookies-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 calc(var(--sheet-pad) * -0.5);
+  padding: 0 calc(var(--sheet-pad) * 0.5);
+}
+.cookies-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  cursor: default;
+}
+.cookies-row:hover {
+  background: var(--hover);
+}
+.cookies-row input {
+  accent-color: var(--accent);
+}
+.cookies-row small {
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.cookies-row.all {
+  border-bottom: var(--hair) solid var(--line);
+  border-radius: 7px 7px 0 0;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+.cookies-note {
+  color: var(--t3);
+  font-size: 12px;
+}
+.cookies-note.bad {
+  color: var(--del);
+}
+
+/* A dev server's chip in the reply box's line: its port, after a green light. */
+.chip.devport {
+  gap: 5px;
+  background: none;
+  padding: 0 6px;
+}
+.chip.devport:hover {
+  background: var(--hover);
+}
+
+/* Files: the tree, and under it the file being read. The tree has the tab's height until a file is picked; then the
+   two share it by the tree's share (`--tree`), which the line between them is dragged to set. */
+.fsplit {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.files.tree {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+}
+.fsplit.reading > .files.tree {
+  flex-grow: var(--tree);
+}
+.fview {
+  flex: calc(1 - var(--tree)) 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* The line is a hair, taken hold of a little above and below it; a grip shows on it while the pointer is there, the
+   keyboard has it or it is dragged. */
+.fdrag {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: var(--hair);
+  background: var(--line);
+  cursor: row-resize;
+  outline: none;
+}
+.fdrag::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.fdrag::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 3px;
+  margin: -1.5px 0 0 -20px;
+  border-radius: 2px;
+  background: var(--off);
+  opacity: 0;
+  transition: opacity var(--t-fade) ease;
+}
+.fdrag:hover::after,
+.fdrag:focus-visible::after,
+.sharing > .fdrag::after {
+  opacity: 1;
+}
+/* The file's head: the line above it is the one that is dragged, and its tools are glyphs set close. */
+.fview > .dhead {
+  border-top: 0;
+  padding-right: 6px;
+}
+.fview > .dhead .ib ~ .ib {
+  margin-left: -6px;
+}
+/* Its size and when it last changed stay whole beside its path, which is cut short for them, until the tab is too
+   narrow for both. */
+.fview > .dhead .meta {
+  flex: none;
+  color: var(--t3);
+}
+@container util (max-width: 420px) {
+  .fview > .dhead .meta {
+    display: none;
+  }
+}
+.tree .f {
+  width: 100%;
+}
+.tree .none {
+  padding: 8px 9px;
+  color: var(--t3);
+}
+.diff.reads {
+  overflow: auto;
+}
+/* Code coloured by what each word is, as the Swift app's code view had it. */
+.tk.keyword {
+  color: var(--accent-ink);
+}
+.tk.string {
+  color: var(--ok);
+}
+.tk.number {
+  color: var(--warn);
+}
+.tk.comment {
+  color: var(--t3);
+}
+.tk.function {
+  color: var(--info);
+}
+.tk.type {
+  color: var(--code-type);
+}
+/* A Markdown file rendered: its headings, paragraphs and lists in the reading sizes, its code on the code ground. */
+.md-view {
+  overflow: auto;
+  padding: 14px 18px;
+  color: var(--t2);
+  font-size: 13.5px;
+  line-height: 1.6;
+  user-select: text;
+}
+.md-view :is(h1, h2, h3, h4, h5, h6) {
+  margin: 16px 0 6px;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.md-view > :first-child {
+  margin-top: 0;
+}
+.md-view h1 {
+  margin-bottom: 8px;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+.md-view h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.md-view :is(h3, h4, h5, h6) {
+  font-size: 14px;
+}
+.md-view p {
+  margin: 0 0 10px;
+}
+.md-view .md-item {
+  display: flex;
+  gap: 8px;
+  padding-left: 6px;
+  margin-bottom: 2px;
+}
+.md-view .md-item .mark:empty::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.md-view code,
+.md-view pre {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.md-view code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--ink);
+}
+.md-view pre {
+  margin: 6px 0;
+  padding: 10px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--code);
+  color: var(--code-fg);
+}
+.md-view blockquote {
+  margin: 6px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--line2);
+}
+.md-view hr {
+  margin: 10px 0;
+  border: 0;
+  border-top: var(--hair) solid var(--line);
+}
+.md-view a {
+  color: var(--accent-ink);
+}
+/* Find a file's field has the row but for the tools after it; what is typed is cleared at its end. */
+.finder .ib {
+  margin-right: -5px;
+}
+/* A row's size and when it last changed, at its end. */
+.tree .f .sz,
+.tree .f .age {
+  flex: none;
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+.tree .f .sz:empty,
+.tree .f .age:empty {
+  display: none;
+}
+.tree .f .sz {
+  min-width: 44px;
+}
+.tree .f .age {
+  min-width: 36px;
+}
+.tree .none {
+  white-space: normal;
+}
+.tree .more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  font-size: 11.5px;
+  color: var(--t3);
+}
+.tree .skel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding-right: 9px;
+}
+.tree .skel i {
+  height: 9px;
+  border-radius: 4px;
+  background: var(--well);
+}
+.diff .said {
+  padding: 14px;
+  font: 12.5px / 1.5 var(--sans);
+  color: var(--t2);
+  white-space: normal;
+}
+.fimg {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  overflow: auto;
+}
+.fimg img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 7px;
+  box-shadow: 0 0 0 var(--hair) var(--line);
+}
+
+/* Pull request, Issues and Screen */
+.list.padded {
+  flex: none;
+  padding: 0 14px;
+}
+.arow.under {
+  padding: 0 14px 0 41px;
+}
+.scroll > .items {
+  flex: none;
+  overflow: visible;
+  padding-top: 0;
+}
+button.item {
+  width: 100%;
+}
+.item .lead {
+  margin-top: 2px;
+}
+.pane > .view {
+  flex: 1 1 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- The other screens ------------------------------------------------------------------------------------ */
+
+/* A page with a title on the ground above its islands. */
+.bar .crumb {
+  font-size: 15px;
+  font-weight: 600;
+}
+.bar .chip {
+  margin-left: 6px;
+}
+:root.in-shell .bar {
+  -webkit-app-region: drag;
+}
+:root.in-shell .bar :is(button, .field, .seg) {
+  -webkit-app-region: no-drag;
+}
+.list .quiet,
+p.quiet,
+.items .none {
+  color: var(--t3);
+}
+.items .none {
+  padding: 14px 10px;
+}
+
+/* Needs you */
+.inbox {
+  flex: none;
+  width: clamp(300px, 34%, 400px);
+}
+/* Its head holds a name, a count and a choice of machine. Under the window's corner that is more than fits, so
+   the list is that much wider while the sidebar, whose room it takes, is hidden. */
+.side-closed .stage .inbox {
+  width: 440px;
+}
+.inbox .items {
+  overflow-y: auto;
+}
+.detail {
+  overflow-y: auto;
+  user-select: text;
+  cursor: auto;
+  animation: arrive 0.16s ease;
+}
+.detail .kv dd {
+  margin: 0;
+}
+.detail .composer {
+  max-width: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.detail :is(.acts, .answers, .composer, .foot) {
+  user-select: none;
+  cursor: default;
+}
+/* On its own, outside a card, the list of answers is a box of its own. */
+.detail .answers {
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  overflow: hidden;
+}
+.detail .answers .answer:first-child {
+  border-top: 0;
+}
+.say.quote p::before {
+  content: "\201C";
+}
+.say.quote p::after {
+  content: "\201D";
+}
+
+/* All agents, side by side. The grid scrolls when there are more than fit. */
+.agrid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  grid-auto-rows: minmax(280px, 1fr);
+  gap: var(--gap);
+  overflow-y: auto;
+  scrollbar-width: none;
+  animation: arrive 0.18s ease;
+}
+.agrid > div {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.agrid .isle {
+  flex: 1;
+}
+/* The card that has the keyboard, ringed inside its edge in a neutral tone: coral is for what needs you. */
+.agrid .isle:focus-within {
+  outline: 1.5px solid var(--off);
+  outline-offset: -1.5px;
+}
+.pbody {
+  overflow-y: auto;
+  user-select: text;
+  cursor: auto;
+}
+.pbody .ask {
+  flex: none;
+}
+.ih.sm h2 {
+  min-width: 4ch;
+}
+.ih.sm .state {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* A board. The layer holds the cards and is what slides and zooms; the ground's dots follow it. */
+.canvas {
+  cursor: grab;
+  touch-action: none;
+}
+/* Shift and a drag over the ground draw a box: the cards it reaches are picked as it grows. */
+.layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.card {
+  cursor: default;
+  transition: box-shadow var(--t-fade) ease;
+}
+.card.held {
+  z-index: 2;
+  box-shadow: var(--sh-pop);
+}
+.card .pbody {
+  flex: none;
+  max-height: 240px;
+}
+:root.in-shell .card .ih {
+  -webkit-app-region: no-drag;
+}
+.float {
+  cursor: default;
+}
+.float.title {
+  left: 16px;
+  top: 16px;
+  bottom: auto;
+  transform: none;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.float.title b {
+  font-weight: 600;
+}
+/* A card picked with Shift held, the one a line is being drawn from, and every card while an issue is carried over
+   the board: each says so on the card itself. */
+.card.picked {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.card.from {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.card .takes {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--island) 86%, transparent);
+  color: var(--t2);
+  font-weight: 550;
+  text-align: center;
+}
+.card.aim .takes {
+  background: color-mix(in oklab, var(--accent) 14%, var(--island));
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--accent-ink);
+}
+.canvas.aim {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.float.hint {
+  top: 16px;
+  bottom: auto;
+  padding: 8px 14px;
+  font-weight: 550;
+  pointer-events: none;
+}
+/* What is picked or being drawn, and what can be done about it: a bar just above the board's own. */
+.float.picks {
+  bottom: 64px;
+  gap: 6px;
+  padding: 5px 6px 5px 14px;
+  max-width: calc(100% - 32px);
+}
+.float.picks .says {
+  font-weight: 550;
+  white-space: nowrap;
+}
+/* A reply box keeps everything on one row at any width: what names the model and the permissions shortens first,
+   so the send button is never pushed past the box's edge. */
+.box .tools .pick {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* Asked for with the mouse's other button: on a card of a team, the team's colour and saving it; on an agent or a
+   board, opening, ending and deleting it. */
+.menu.ctx {
+  position: fixed;
+  right: auto;
+  z-index: 90;
+  width: 232px;
+  padding: 6px;
+  animation: none;
+}
+.menu.ctx .mi.danger {
+  color: var(--del);
+}
+.menu.ctx .mi .now {
+  flex: none;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t3);
+}
+.menu.ctx .sep {
+  height: var(--hair);
+  margin: 4px 4px;
+  border: 0;
+  background: var(--line);
+}
+.menu.ctx .field input {
+  width: 100%;
+}
+.ctx .swatches {
+  display: flex;
+  gap: 6px;
+  padding: 2px 10px 8px;
+}
+.ctx .swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--team);
+  cursor: pointer;
+}
+.ctx .swatch[aria-checked="true"] {
+  box-shadow:
+    0 0 0 2px var(--island),
+    0 0 0 4px var(--team);
+}
+
+/* A board has no head: what it says of itself (that credits run low) floats at the top left of its ground, in a row
+   that stands for one, so it moves aside for the window's corner as a head's contents do. */
+.canvas > .empty {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Machines, Profiles and Teams: one island, as All agents is: its head, the choice of which part to show, and the parts under them as
+   cards, scrolling inside it as far from its edge as every list in an island keeps its rows. */
+.isle.machines {
+  flex: 1;
+  min-width: 0;
+}
+.cbody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: 6px;
+  animation: arrive 0.18s ease;
+}
+/* A machine's note under its head: why it isn't reached, what its agents lack, what adding one does. */
+.machine-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--t2);
+}
+.machine-note.bad {
+  color: var(--del);
+}
+.machine-note + .kv {
+  margin-top: 10px;
+}
+.isle.machines .ch .field {
+  max-width: 240px;
+}
+/* A part is a card in the island, its edge drawn inside it, as round as an island is. */
+.isle.machines .isle {
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 var(--hair) var(--line);
+}
+.grid3 {
+  flex: none;
+  /* Cards a column wide however few there are: one machine is a card, not the whole page. */
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+/* A machine's agents, six rows at most: more scroll inside the card, so one computer's card never grows past the
+   others'. Widened by the rows' hover inset so the scrolling edge doesn't clip it. */
+.machine-agents {
+  max-height: calc(6 * 38px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+.list .who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 28px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color var(--t-fade) ease;
+}
+.list .who:hover {
+  background: var(--hover);
+}
+.list .who:active {
+  background: var(--press);
+}
+
+/* The page when nothing is picked is a conversation with no agent yet: a word on starting one, in the middle of
+   where its messages will be. */
+.home-start {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.home-start .empty {
+  flex: none;
+  padding-bottom: 0;
+}
+
+/* The sheet over the window, and the dimmed window behind it. Its corners are concentric with what sits in them, as
+   the window's are: the header's tile and the buttons at its foot are a padding inside the sheet, so their corner is
+   the sheet's less that padding. */
+dialog.sheet {
+  --sheet-pad: 18px;
+  --sheet-inner-r: 10px;
+  --sheet-r: calc(var(--sheet-pad) + var(--sheet-inner-r));
+  width: 560px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sheet-r);
+  background: var(--island);
+  color: var(--ink);
+  box-shadow: var(--sh-pop);
+  overflow-y: auto;
+}
+dialog.sheet[open] {
+  animation: sheet-in 0.24s var(--glide);
+}
+dialog.sheet::backdrop {
+  background: rgba(16, 18, 22, 0.36);
+  animation: arrive 0.18s ease;
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.sheet-in {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: var(--sheet-pad);
+}
+.sheet .ch .tile,
+.sheet .foot .btn {
+  border-radius: calc(var(--sheet-r) - var(--sheet-pad));
+}
+.sheet .ch {
+  margin: 0;
+}
+.sheet h6 {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+}
+.sheet .group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sheet .group.tight {
+  gap: 2px;
+}
+.sheet .group.tight h6 {
+  margin-bottom: 4px;
+}
+/* A sheet's fields stand apart by their own room, with no line between them. */
+.sheet .list.form li {
+  border-top: 0;
+}
+.sheet .foot {
+  margin-top: 6px;
+  /* Its buttons stand in the sheet's corner, however many lines the words beside them take. */
+  align-items: flex-end;
+}
+.check.wide {
+  height: auto;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.check.wide .ic {
+  margin-top: 2px;
+}
+button.chip.on,
+button.chip.on:hover {
+  background: var(--btn);
+  color: var(--btn-fg);
+}
+
+/* An agent's head where it is one of several gives up the words of its state, then its machine, as it narrows. */
+.agrid .isle,
+.card {
+  container: pane / inline-size;
+}
+@container pane (max-width: 440px) {
+  .ih.sm .state {
+    font-size: 0;
+    gap: 0;
+  }
+}
+/* All agents: one island, its head, the choice of which agents to show, and under them the tiles that stand by how
+   each agent is doing, scrolling inside it. */
+.everyone {
+  flex: 1;
+  min-width: 0;
+}
+.everyone .finder {
+  flex: 0 1 200px;
+  min-width: 120px;
+}
+.agroups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* As far from the island's edge as every list in an island keeps its rows (.items). */
+  padding: 6px;
+  scrollbar-width: none;
+  animation: arrive 0.18s ease;
+}
+/* A group's name starts where the words in its tiles do. */
+.agroup h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 6px 12px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t3);
+}
+.agroup h2 em {
+  font-style: normal;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.atiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: var(--gap);
+}
+/* A tile's edge is drawn inside it, as its rings are, so nothing of it shows past its own box. */
+.atile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border-radius: 12px;
+  background: var(--island);
+  box-shadow:
+    inset 0 0 0 var(--hair) var(--line),
+    0 1px 2px light-dark(rgba(16, 18, 22, 0.06), transparent);
+  transition: box-shadow var(--t-fade) ease;
+}
+.atile:hover {
+  box-shadow:
+    inset 0 0 0 var(--hair) var(--line2),
+    0 2px 4px light-dark(rgba(16, 18, 22, 0.05), transparent),
+    0 12px 30px light-dark(rgba(16, 18, 22, 0.09), rgba(0, 0, 0, 0.5));
+}
+/* A tile's ring is drawn inside its edge: nothing of a tile shows beyond its own box, as where the floating sidebar's
+   edge lies over the first column. */
+.atile.hot {
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1.5px;
+}
+.atile.picked {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.atile .open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 12px 10px;
+  border-radius: inherit;
+  text-align: left;
+}
+.atile .top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 22px;
+}
+.atile .top b {
+  flex: 0 1 auto;
+  font-weight: 600;
+  color: var(--ink);
+}
+.atile .line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.9em;
+  line-height: 1.45;
+  color: var(--t2);
+}
+.atile.hot .line {
+  color: var(--accent-ink);
+}
+.atile .foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--t3);
+}
+/* The tick that picks a tile: there once the pointer or the keyboard is on the tile, and while it is picked. */
+.atile .pick,
+.agroup h2 .pick {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--line2);
+  color: transparent;
+  opacity: 0;
+  transition: opacity var(--t-fade) ease;
+}
+.atile:hover .pick,
+.atile .pick:focus-visible,
+.atile .pick[aria-checked="true"] {
+  opacity: 1;
+}
+/* A section's own tick, beside its name and count: under the pointer over the section, and while any of it is picked. */
+.agroup h2 .pick {
+  position: static;
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+}
+.agroup:hover h2 .pick,
+.agroup h2 .pick:focus-visible,
+.agroup h2 .pick[aria-checked="true"],
+.agroup h2 .pick[aria-checked="mixed"] {
+  opacity: 1;
+}
+.agroup h2 .pick[aria-checked="mixed"] {
+  color: var(--ink);
+}
+.atile .pick[aria-checked="true"],
+.agroup h2 .pick[aria-checked="true"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--island);
+}
+/* An ended agent's tile opens nothing; what can be done with it stands at the end of its foot, in the foot's height, so
+   the tile stands as high as the others. */
+.atile.ended .open {
+  cursor: default;
+}
+.atile .acts {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  margin: -6px -4px -6px 0;
+}
+.bar .finder {
+  flex: none;
+  width: 200px;
+}
+
+/* ---- Choosing, starting and finding ----------------------------------------------------------------------- */
+
+kbd {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--well);
+  color: var(--t3);
+  font: 500 11px / 1.4 var(--sans);
+}
+/* A sidebar row's shortcut at its end, shown while the pointer is on the row or the keyboard is: there when it is looked
+   for, and not a column of key caps the rest of the time. */
+.row kbd.keys {
+  margin-left: auto;
+  display: none;
+}
+/* A row's shortcut takes no room until the pointer or the keyboard is on the row: then it shows at the end, after
+   the row's count, which moves aside for it. */
+.row:hover kbd.keys,
+.row:focus-visible kbd.keys {
+  display: inline-flex;
+}
+.row:has(> em) kbd.keys {
+  margin-left: 0;
+}
+.row > em {
+  margin-left: auto;
+}
+/* The utility island with no tab open: its tools in its middle, each with its key, always shown. */
+.launch {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.launch ul {
+  width: min(260px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.launch .row kbd.keys {
+  display: inline-flex;
+  opacity: 1;
+  background: none;
+  padding: 0;
+}
+.launch .row:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.launch .row:disabled:hover {
+  background: none;
+}
+/* A button's shortcut, always on it, in the button's own colour. */
+.btn kbd.keys {
+  margin: 0 -3px 0 2px;
+  padding: 0 5px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: inherit;
+  opacity: 0.85;
+}
+.tip kbd {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+/* A picker's chip, and its list drawn above everything, under the chip. */
+.chip.pick {
+  max-width: 240px;
+}
+.chip.pick.open {
+  background: var(--press);
+  color: var(--ink);
+}
+.menu.picks {
+  position: fixed;
+  inset: auto;
+  left: 0;
+  top: 0;
+  margin: 0;
+  border: 0;
+  width: max-content;
+  min-width: 200px;
+  max-width: 340px;
+  max-height: 320px;
+  overflow-y: auto;
+  color: var(--ink);
+  transform-origin: top left;
+}
+.menu.picks.acts {
+  min-width: 0;
+}
+/* A long list's search: the whole top of the list, flush with its edges, a line under it; the list scrolls under it. */
+.menu.picks .picks-search {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: 40px;
+  margin: -6px -6px 4px;
+  padding: 0 14px;
+  border-radius: 12px 12px 0 0;
+  background: var(--island);
+  box-shadow: inset 0 calc(-1 * var(--hair)) 0 var(--line);
+}
+.menu.picks .picks-search input[type="text"] {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 13px;
+}
+.menu.picks .picks-none {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.menu.picks[hidden],
+.menu.picks:not(:popover-open) {
+  display: none;
+}
+.picks .mi {
+  align-items: center;
+}
+.picks .mi[aria-selected="true"] b {
+  font-weight: 650;
+}
+
+/* What Changes shows: a few rows, or the page one of them opened in their place, drawn like the branch menu's. It is
+   as wide for a page as for its rows, so it stays where it is as one opens; a page's rows scroll under its head. */
+.menu.picks.compare-menu {
+  width: 300px;
+  max-height: 440px;
+  overflow: hidden;
+}
+.compare-menu > .field {
+  flex: none;
+  margin: 2px 2px 6px;
+}
+.compare-menu .rows {
+  min-height: 0;
+  overflow-y: auto;
+}
+/* A row is one line. Its own words stay whole and its hint is cut short; a commit or a branch, whose words are its
+   name (`.clip`), is cut short itself and keeps its hint whole. */
+.compare-menu .mi {
+  gap: 9px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: default;
+}
+.compare-menu .mi .grow:not(.clip) {
+  flex: 1 0 auto;
+}
+.compare-menu .mi small {
+  flex: none;
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.compare-menu .mi small.clip {
+  flex: 0 1 auto;
+}
+/* The rows' box clips what spills out of it (so it can scroll), so the keyboard's ring is drawn inside the row. */
+.compare-menu .mi:focus-visible {
+  outline-offset: -2px;
+}
+/* Among the branches the lit row is the one the keys are on, which the pointer's moving puts them on: one that merely
+   scrolled under a resting pointer stays unlit, so the row Return takes is never in doubt. */
+.compare-menu .mi.at {
+  background: var(--hover);
+}
+.compare-menu div.mi:hover:not(.at) {
+  background: none;
+}
+/* What can't be shown yet: its name dimmed and plainly not for pressing, its hint left to be read, since it says why. */
+.compare-menu .mi[aria-disabled="true"]:hover {
+  background: none;
+}
+.compare-menu .mi[aria-disabled="true"] .grow {
+  opacity: 0.4;
+}
+/* A line above the rows that open a page. */
+.compare-menu .mi.rule {
+  position: relative;
+  margin-top: 9px;
+}
+.compare-menu .mi.rule::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -5px;
+  border-top: var(--hair) solid var(--line);
+}
+
+/* The branch menu: a search over branches and actions, the branches by where they are, and beside a branch what
+   can be done with it. */
+.menu.picks.branches {
+  width: 340px;
+  max-width: none;
+  max-height: 460px;
+  padding: 6px;
+  overflow: hidden;
+}
+.menu.picks.branches:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+.branches > .field {
+  flex: none;
+  margin: 2px 2px 6px;
+}
+.branches .rows {
+  min-height: 0;
+  overflow-y: auto;
+}
+.branches .mi,
+.branch-acts .mi {
+  gap: 9px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+  cursor: default;
+}
+.branches .mi.at,
+.branch-acts .mi.at {
+  background: var(--hover);
+}
+.branches .mi.off,
+.branch-acts .mi:disabled {
+  opacity: 0.45;
+}
+.branches .mi small,
+.branch-acts .mi small {
+  flex: none;
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.branches .mi[aria-current] .mono {
+  font-weight: 600;
+}
+.branches .none {
+  padding: 14px 10px;
+  color: var(--t3);
+}
+.menu.picks.branch-acts {
+  width: max-content;
+  min-width: 240px;
+  max-width: 380px;
+  padding: 6px;
+  animation: none;
+}
+/* A line above the first of each kind of thing to do. */
+.branch-acts .mi.rule {
+  position: relative;
+  margin-top: 9px;
+}
+.branch-acts .mi.rule::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -5px;
+  border-top: var(--hair) solid var(--line);
+}
+.branch-acts .mi.danger {
+  color: var(--del);
+}
+:is(.branches, .naming) .rename {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+:is(.branches, .naming) .rename label {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+:is(.branches, .naming) .rename .field {
+  flex: none;
+}
+:is(.branches, .naming) .rename small {
+  min-height: 16px;
+  color: var(--t3);
+}
+:is(.branches, .naming) .rename .foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Files: the path of a new file or folder, asked for by the tool that makes it. */
+.menu.picks.naming {
+  width: 320px;
+  max-width: none;
+  padding: 6px;
+  overflow: hidden;
+}
+
+/* Files: a text file being edited, its text where it was read, and Save under it. */
+.fedit {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.fedit textarea {
+  flex: 1;
+  min-height: 120px;
+  padding: 8px 12px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--ink);
+  font: 11.5px / 1.7 var(--mono);
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+.fedit textarea:focus-visible {
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+}
+.fedit .foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: var(--hair) solid var(--line);
+}
+.fedit .foot small {
+  color: var(--t3);
+}
+
+/* An agent's name typed in a conversation's head, where it is shown and in the same ink and weight: a new agent's
+   before it is made (left empty, its placeholder says what the page is), and any agent's while it is renamed. */
+.ih .head-name {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.ih .head-name::placeholder {
+  color: var(--t3);
+  opacity: 1;
+}
+/* New agent: a conversation with no agent yet. Its first message's box is the reply box, taller, with how and where
+   the agent runs in its row. Where the reply box's row shortens, these wrap onto more lines beside the send button,
+   which stays at the box's corner. The folder takes the room its line has left, up to a width a path reads well in. */
+.box.task textarea {
+  min-height: 66px;
+}
+.box.task .tools {
+  align-items: flex-end;
+}
+.task-tools {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 4px;
+}
+.task-tools .field.folder {
+  flex: 1 1 130px;
+  max-width: 260px;
+  height: 30px;
+  border-radius: calc(var(--outer-r) - var(--inset));
+}
+/* What is seldom changed, and what stands in the way of starting, in a quiet row under the box. */
+.draft-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 10px 6px 0 14px;
+  font-size: 12px;
+  color: var(--t3);
+}
+.draft-more small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.draft-more small.bad {
+  flex-basis: 100%;
+  color: var(--del);
+}
+.list.rows.form li {
+  min-height: 42px;
+  gap: 12px;
+}
+.list.rows.form li:first-child {
+  border-top: 0;
+}
+.list.rows.form .k {
+  width: 86px;
+}
+.list.rows.form .field {
+  max-width: 260px;
+}
+/* A new agent's branch: typed as git shows it, and ringed with the reason under it when the server wouldn't take it. */
+.list.rows.form .field.mono input {
+  font-family: var(--mono);
+}
+.list.rows.form .field.bad {
+  box-shadow: inset 0 0 0 1px var(--del);
+}
+.list.rows.form small.bad {
+  color: var(--del);
+}
+.sheet .tile {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+/* A folder typed as a path. What the name being typed could become is written on after it in a quieter ink, by a
+   line laid exactly over the field's own; the folders it could be are listed under the field. */
+.list.rows.form .field.folder {
+  flex: 1;
+  max-width: none;
+  padding-right: 3px;
+}
+.field.folder .type {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.field.folder .onward {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.field.folder .onward i {
+  font-style: normal;
+  visibility: hidden;
+}
+.menu.picks.folders {
+  min-width: 0;
+  max-width: none;
+  max-height: 232px;
+  padding: 5px;
+  animation: none;
+}
+.folders .mi {
+  gap: 9px;
+  padding: 6px 9px;
+  font-size: 12.5px;
+  cursor: default;
+}
+.folders .mi.at {
+  background: var(--hover);
+}
+.folders .mi .in,
+.folders .mi small {
+  color: var(--t3);
+}
+.folders .mi small {
+  flex: none;
+  font-size: 11.5px;
+}
+
+/* Search: a list under one line to type in, near the top of the window. */
+dialog.sheet.find {
+  width: 600px;
+  margin-top: 13vh;
+  border-radius: 14px;
+  overflow: hidden;
+}
+dialog.sheet.find[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(500px, 72vh);
+}
+.find-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 14px;
+  border-bottom: var(--hair) solid var(--line);
+}
+.find-top .ic {
+  color: var(--t3);
+}
+.find-top input[type="text"] {
+  flex: 1;
+  font-size: 15px;
+}
+.find-top input::placeholder {
+  color: var(--t3);
+  opacity: 1;
+}
+.find-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px;
+  overflow-y: auto;
+  scroll-padding: 6px;
+}
+.find-list h3 {
+  padding: 10px 10px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+}
+.find-list .mi {
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  transition: none;
+}
+.find-list .mi :is(b, small) {
+  display: inline;
+}
+.find-list .mi b {
+  font-weight: 500;
+}
+/* The one row the keyboard is on is the one that is lit; the pointer moves it rather than lighting a second. */
+.find-list .mi:hover {
+  background: none;
+}
+.find-list .mi.on {
+  background: var(--well);
+}
+.find-list .none {
+  padding: 22px 10px;
+  text-align: center;
+}
+
+/* ---- The shelves ------------------------------------------------------------------------------------------ */
+
+.shelf {
+  width: clamp(300px, 34%, 400px);
+}
+.shelf .items {
+  overflow-y: auto;
+}
+.shelf .cap.first {
+  padding-top: 6px;
+}
+.detail.tight {
+  gap: 0;
+  padding-top: 18px;
+}
+.detail.tight > h6:first-child {
+  margin-top: 0;
+}
+.detail .lede {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.detail .list.rows b {
+  font-weight: 600;
+}
+.list.rows .acts {
+  padding: 4px 0;
+}
+/* Its actions at the right, the main one last, as everywhere else. */
+.read .arow {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.btn.danger {
+  color: var(--del);
+}
+/* A tool that asks once more before what can't be got back says its question in red. */
+.tb.danger {
+  color: var(--del);
+}
+.list.rows .who {
+  margin-left: -6px;
+}
+/* A line a task goes down: dashes moving toward the one it went to, and a chip on it that says which. */
+@keyframes wire-going {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+/* What waits to reach a card's agent: a count small enough to leave its name room. */
+.card .chip.waiting {
+  gap: 4px;
+  padding: 0 6px;
+  background: var(--tint);
+  color: var(--accent-ink);
+}
+.node {
+  cursor: grab;
+  transition: box-shadow var(--t-fade) ease;
+}
+.node.held {
+  z-index: 2;
+  box-shadow: var(--sh-pop);
+  cursor: grabbing;
+}
+.node .rt {
+  align-self: flex-start;
+}
+.finder.after {
+  margin: 0 0 0 4px;
+}
+
+/* ---- Changing things in place ----------------------------------------------------------------------------- */
+
+.field input[type="password"] {
+  flex: 1;
+  width: 100%;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.list.rows.form .field.wide {
+  flex: 1;
+  max-width: none;
+}
+.read.editing textarea {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  font-size: 13px;
+  line-height: 1.6;
+  field-sizing: content;
+  /* Its height follows what is typed, never its width: a long word wraps instead of widening it and what holds it. */
+  contain: inline-size;
+  overflow-wrap: anywhere;
+}
+.read .quiet {
+  color: var(--t3);
+}
+.btn em {
+  font-style: normal;
+  font-weight: 450;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+.btn.on {
+  background: var(--well);
+  color: var(--ink);
+}
+
+/* A change side by side: what was on the left, what is now on the right. */
+.fd.diff.beside {
+  overflow-x: hidden;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pair .dl {
+  min-width: 0;
+  width: auto;
+  overflow: hidden;
+}
+.pair .dl.now {
+  box-shadow: inset 1px 0 0 var(--line);
+}
+.pair .dl.none {
+  background: var(--sunk);
+}
+.pair button.dl.now:hover,
+.pair button.dl.now.at {
+  box-shadow:
+    inset 1px 0 0 var(--line),
+    inset 3px 0 0 var(--line2);
+}
+.pair button.dl.now.at {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Drawing a team's line: the cards wait to be picked, and the one picked first is ringed. */
+.node.aim {
+  cursor: default;
+  box-shadow:
+    0 0 0 1.5px var(--line2),
+    var(--sh-card);
+}
+.node.aim:hover,
+.node.from {
+  box-shadow:
+    0 0 0 1.5px var(--accent),
+    var(--sh-card);
+}
+.float.title.hint {
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+/* A line keeps its indent where it is cut short to fit its column. */
+.pair .dl .clip {
+  white-space: pre;
+}
+
+/* The window until it is signed in: the mark, its name, a line and a button, at its centre on the ground. Like a title
+   bar, all of it moves the window, except the button, which comes after it. */
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100vh;
+  padding: 24px;
+  text-align: center;
+  background: var(--ground);
+}
+:root.in-shell .sign-in {
+  -webkit-app-region: drag;
+}
+:root.in-shell .sign-in .btn {
+  -webkit-app-region: no-drag;
+}
+.sign-in h1 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.sign-in p {
+  max-width: 340px;
+  color: var(--t2);
+}
+.sign-in .btn {
+  margin-top: 8px;
+  min-width: 140px;
+}
+.sign-in .problem {
+  color: var(--del);
+}
+.sign-in .server {
+  position: fixed;
+  bottom: 16px;
+  color: var(--t3);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+/* A live terminal whose link ended: why, over its screen's foot, and a way to open it again. */
+.tscreen {
+  position: relative;
+}
+.tnote {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 8px;
+  background: var(--island);
+  box-shadow: var(--sh-pop);
+  color: var(--ink);
+}
+.tnote p {
+  flex: 1;
+}
+
+/* Linking another app from Machines: its code's field and buttons, in a row in the section's head. */
+.row-gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.row-gap .field {
+  width: 220px;
+}
+
+/* A worktree's conflicts in Info: said in the colour of a change taken away, so they are not passed over. */
+.list.rows li.warn .k,
+.list.rows li.warn .grow {
+  color: var(--del);
+}
+
+/* Resolve conflicts: the merge's conflicts down the side, the one picked beside them with its two sides next to each
+   other, the lines a side added or changed since both began marked as an addition is. */
+.isles.merge {
+  min-height: 0;
+}
+.merge .quiet {
+  color: var(--t2);
+  line-height: 1.5;
+}
+.merge .bad {
+  color: var(--del);
+}
+
+/* What `@` or `/` finds, listed over the reply box, the one Return takes marked. */
+.composer {
+  position: relative;
+  container: composer / inline-size;
+}
+/* A chip's short words show only in a narrow reply box; there they stand in for the long ones. */
+.composer .short {
+  display: none;
+}
+@container composer (max-width: 520px) {
+  .composer .long {
+    display: none;
+  }
+  .composer .short {
+    display: inline;
+  }
+}
+/* The name of the choices a command opened over the reply box (`/model`), above them. */
+.suggest-head {
+  margin: 4px 10px 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+}
+.menu.suggest .ic.unseen {
+  visibility: hidden;
+}
+.menu.suggest {
+  top: auto;
+  bottom: calc(100% - 6px);
+  left: 26px;
+  right: auto;
+  width: min(460px, calc(100% - 52px));
+  max-height: 300px;
+  overflow-y: auto;
+  transform-origin: bottom left;
+}
+.menu.suggest .mi.on {
+  background: var(--hover);
+}
+.menu.suggest .mi small {
+  display: block;
+  color: var(--t3);
+}
+
+/* A message with what can be done to it in a row of small glyphs under it: left under a reply, right under the
+   person's bubble. The row's room is kept while it is hidden, so nothing moves when it shows, and it reaches a little
+   into the gap after the message, so the room is small. It shows while the pointer or the keyboard is on the message,
+   and always under the reply the conversation ends with. */
+.msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.msg.is-mine {
+  align-items: flex-end;
+}
+.msg-acts {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  margin: 0 -3px -6px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.msg:hover > .msg-acts,
+.msg:focus-within > .msg-acts,
+.msg.ends > .msg-acts {
+  opacity: 1;
+}
+.msg-acts .ib[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.msg-acts .ib[aria-disabled="true"]:hover {
+  background: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg-acts {
+    transition: none;
+  }
+}
+
+/* A message waiting for the turn to end: drawn as the person's own, in outline, with what can be done to it. */
+.queued {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 80%;
+  padding: 7px 6px 7px 13px;
+  border-radius: 14px 14px 4px 14px;
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  color: var(--t2);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.queued small {
+  display: block;
+  color: var(--t3);
+  font-size: 11.5px;
+}
+
+/* The conversation in the runtime's own terminal, in the chat's place, under a line that says so. */
+.tscreen.runtime {
+  margin: 0 14px 14px;
+}
+.talk > .held {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px 8px;
+  font-size: 12.5px;
+  color: var(--t2);
+}
+
+/* Settings → Permissions: a switch that only matters while the one above it is on sits under it. */
+.settings li.under {
+  padding-left: 22px;
+}
+dialog.sheet.ask {
+  width: 460px;
+}
+/* A question's words line up with its title, a paragraph apart: the sheet keeps the room around them. */
+dialog.sheet.ask .detail {
+  padding: 0;
+  gap: 10px;
+}
+
+/* A line that holds something up, with what to do about it: New agent waiting for a runtime's sign-in, and an agent's
+   chat when its runtime refused for want of one. */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+}
+.banner.warn {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--tint-line);
+}
+.banner .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.banner small {
+  color: var(--t2);
+}
+/* What an agent's machine said about its folder, over its conversation. */
+.talk > .folder-notice {
+  margin: 0 14px 8px;
+  align-items: flex-start;
+}
+.folder-notice .grow > b {
+  font-weight: 600;
+}
+
+/* ---- A sheet that is a composer: a message to an agent, Add a machine ------------------------------------- */
+
+/* The sheet is the box written in, as an agent's reply box is: a quiet title, the words, and one row of what shapes
+   them ending in the send button. What is seldom changed waits in a strip under it. Corners are concentric: a
+   button's is the sheet's less the room round it. */
+dialog.sheet.compose {
+  --outer-r: 18px;
+  --inset: 8px;
+  width: 720px;
+  border-radius: var(--outer-r);
+  overflow: visible;
+}
+.compose-in {
+  gap: 0;
+  padding: 0;
+}
+.compose-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px var(--inset) 0 18px;
+}
+.compose-head h1,
+.compose-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--t2);
+}
+.compose-name {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+.compose-name::placeholder {
+  color: var(--t3);
+  opacity: 1;
+}
+.compose-text,
+.compose-line {
+  display: block;
+  width: 100%;
+  padding: 4px 18px 12px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 23px;
+}
+.compose-text {
+  min-height: 104px;
+  max-height: 300px;
+  resize: none;
+  field-sizing: content;
+  /* Its height follows what is typed, never its width: a long word wraps instead of widening it and what holds it. */
+  contain: inline-size;
+  overflow-wrap: anywhere;
+}
+input.compose-line {
+  height: 50px;
+  padding: 4px 18px 12px;
+}
+/* A labelled field first in the row lines its label up with the words above it. */
+.compose-tools > .kv-in:first-child {
+  margin-left: 6px;
+}
+.compose-line.mono {
+  font-family: var(--mono);
+  font-size: 14px;
+}
+:is(.compose-text, .compose-line)::placeholder {
+  color: var(--t3);
+  opacity: 1;
+}
+.compose-tools {
+  margin: 0;
+  padding: 0 var(--inset) var(--inset) 12px;
+  gap: 6px;
+}
+.compose-tools .pick {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.compose .send {
+  border-radius: calc(var(--outer-r) - var(--inset));
+}
+.compose .send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* Small labelled fields in a row: the label before its field, not a column of labels. */
+.kv-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.kv-in .field {
+  width: 170px;
+  flex: none;
+}
+.kv-in .field.mono input {
+  font-family: var(--mono);
+}
+.kv-in .field.bad {
+  box-shadow: inset 0 0 0 1px var(--del);
+}
+.compose-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 18px 12px;
+  border-top: var(--hair) solid var(--line);
+  background: var(--sunk);
+  border-radius: 0 0 var(--outer-r) var(--outer-r);
+  font-size: 12px;
+  color: var(--t3);
+}
+.compose-more small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--t3);
+}
+.compose-more small.bad {
+  flex-basis: 100%;
+  color: var(--del);
+}
+.compose-more .field {
+  background: var(--island);
+}
+
+/* A step's details: the files it touched, each a link into Files where it can be one; how long a command ran. */
+.step-paths {
+  display: inline-flex;
+  gap: 6px;
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--t3);
+}
+.step-paths button {
+  color: var(--t2);
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 2px;
+}
+.step-paths button:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+.steps .took {
+  flex: none;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+/* What a turn spent, quieter than a notice, under its turn. */
+.spent {
+  align-self: flex-end;
+  font-size: 11.5px;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+
+.notice.earlier {
+  align-self: center;
+}
+
+/* A choice to make with care (Bypass permissions): its name in red in a list, and on its chip once chosen. */
+.picks .mi b.danger,
+.pick.danger {
+  color: var(--del);
+}
+
+/* Files attached to a message, as square thumbnails, their names on rest: in the reply box above its words, each
+   with a remove button in its corner on rest; in the sent message above its words. A picture fills its square;
+   anything else shows its glyph and its kind. */
+.attached {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 2px;
+  padding: 0;
+  list-style: none;
+}
+.attached li {
+  position: relative;
+}
+.attached li .ib {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--island);
+  box-shadow:
+    0 0 0 var(--hair) var(--line2),
+    var(--sh);
+  opacity: 0;
+  transition: opacity var(--t-fade) ease;
+}
+.attached li:hover .ib,
+.attached li .ib:focus-visible {
+  opacity: 1;
+}
+.attached-chip {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  color: var(--t3);
+}
+.attached-chip small {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.attached-chip.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A PDF's first page shows from its top; a text's first lines, too small to read, look like its page. */
+.attached-chip.picture img[src^="data:"] {
+  object-position: top;
+}
+.attached-chip .text-thumb {
+  align-self: stretch;
+  flex: 1;
+  padding: 6px 6px 0;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 4.5px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--t2);
+  background: var(--island);
+}
+.attached.sent {
+  margin-bottom: 8px;
+}
+.mine.only-files .attached.sent {
+  margin-bottom: 0;
+}
+.mine p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* The model menu: the latest models, Effort and More models as rows that open a list beside it, fast mode. */
+.menu.model-menu {
+  width: 280px;
+  overflow: visible;
+}
+.menu.model-menu hr {
+  margin: 4px 10px;
+  border: 0;
+  border-top: var(--hair) solid var(--line);
+}
+.menu.model-menu .mi .now {
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.menu.model-menu .mi.on {
+  background: var(--hover);
+}
+/* The list beside: part of the menu (inside it, so a press in it doesn't close it), fixed to the window like the menu
+   and placed by the row it opened from. */
+.menu.model-beside {
+  position: fixed;
+  right: auto;
+  width: 220px;
+  max-height: 420px;
+  overflow-y: auto;
+  color: var(--ink);
+}
+.menu.model-beside .mi {
+  align-items: center;
+}
+
+/* The Web tab's menu: rows with a note under each, then More settings, a row that opens its ticks beside the menu as
+   the model menu's rows do. */
+.menu.picks.web-menu {
+  width: 280px;
+  max-height: none;
+  overflow: visible;
+}
+.menu.web-menu hr {
+  margin: 4px 10px;
+  border: 0;
+  border-top: var(--hair) solid var(--line);
+}
+.menu.web-menu .mi.on {
+  background: var(--hover);
+}
+/* A tab too narrow for all of its top row keeps the room for the address: picking an element, mentioning the page and
+   opening it outside are rows of the menu then, and the address goes without its glyph. The pick button stays while an
+   element is being picked, so that it shows and can be ended there. */
+.menu.web-menu .narrow {
+  display: none;
+}
+@container util (max-width: 340px) {
+  .p-web .tbar > .ib.roomy:not(.on),
+  .p-web .address > .ic,
+  .p-web .address > .ib {
+    display: none;
+  }
+  .menu.web-menu .mi.narrow {
+    display: flex;
+  }
+  .menu.web-menu hr.narrow {
+    display: block;
+  }
+}
+.menu.web-beside {
+  position: fixed;
+  right: auto;
+  width: max-content;
+  min-width: 220px;
+  max-width: 340px;
+  color: var(--ink);
+}
+.menu.web-beside .mi {
+  align-items: center;
+}
+/* An unticked setting keeps its tick's room, so the rows' names don't move as they are ticked. */
+.menu.web-beside .ic.off {
+  visibility: hidden;
+}
+.model-chip .quiet {
+  color: var(--t3);
+}
+.model-chip .fast-mark {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.model-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+}
+.model-section b {
+  display: block;
+  font-weight: 550;
+}
+.model-section small {
+  display: block;
+  color: var(--t3);
+}
+
+/* In a reply box and a composing sheet the send button and the pickers are drawn bare: only the glyph, the words and
+   the chevron, a ground showing only under the pointer or while a list is open. */
+:is(.box .tools, .compose-tools) .chip.pick:not(.on) {
+  background: transparent;
+}
+:is(.box .tools, .compose-tools) .chip.pick:not(.on):hover,
+:is(.box .tools, .compose-tools) .chip.pick.open {
+  background: var(--press);
+  color: var(--ink);
+}
+:is(.box .tools, .compose-tools) .send {
+  background: transparent;
+  color: var(--ink);
+}
+:is(.box .tools, .compose-tools) .send:hover:not(:disabled) {
+  background: var(--press);
+}
+:is(.box .tools, .compose-tools) .send:disabled {
+  color: var(--t3);
+  opacity: 1;
+}
+
+/* ---- The top bar ------------------------------------------------------------------------------------------ */
+
+/* Across the page beside the sidebar's top, as tall as it, on the window's ground: where the agent works and its
+   repository's git. */
+.topbar {
+  height: var(--bar);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 8px 0 2px;
+  transition: padding-left 0.32s var(--glide);
+}
+.topbar > .chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: 4px;
+}
+.topbar .tb-project {
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.topbar button.tb-project:hover {
+  background: var(--hover);
+}
+.topbar .tb-none {
+  background: transparent;
+  color: var(--t3);
+}
+.topbar .chip.pick.on-branch {
+  background: transparent;
+}
+.topbar .chip.pick.on-branch:hover,
+.topbar .chip.pick.on-branch.open {
+  background: var(--press);
+}
+.tb-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 6px;
+  background: var(--line2);
+  flex: none;
+}
+.topbar .btn.sm {
+  flex: none;
+}
+/* A count of commits or files waiting, at a button's upper corner. It starts where the glyph's ink ends and grows away
+   from it, so no count, however long, lies over the glyph. */
+.tb-counted {
+  display: inline-flex;
+  align-items: flex-start;
+  flex: none;
+}
+.tb-count {
+  position: relative;
+  margin: 1px 0 0 -6px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3.5px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: #fff;
+  font: normal 600 9.5px / 14px var(--sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+.ib.open {
+  background: var(--press);
+}
+/* The lists that open from the bar. */
+.menu.tb-pop {
+  padding: 6px;
+}
+.menu.tb-commit {
+  width: 300px;
+}
+.menu.tb-commit textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 64px;
+  font: inherit;
+}
+.tb-pop-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tb-pop-foot small {
+  margin-right: auto;
+  color: var(--t3);
+}
+.tb-empty {
+  margin: 0;
+  padding: 10px 8px;
+  color: var(--t3);
+  font-size: 12.5px;
+}
+/* Wider and taller than a list of names: each worktree says what it holds, and the step that asks before one goes
+   has three buttons at its foot. */
+.menu.tb-trees {
+  width: 400px;
+  max-width: 400px;
+  max-height: 520px;
+}
+.tb-list {
+  max-height: 340px;
+  overflow: auto;
+}
+.tb-tree {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 8px;
+  color: var(--t3);
+}
+.tb-tree:hover {
+  background: var(--hover);
+}
+.tb-tree-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.tb-tree-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tb-tree-name b {
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 13px;
+}
+.tb-tree-text small {
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.tb-tag {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--t3);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--well);
+}
+/* A row's actions show under the pointer or the keyboard, so the list reads as names and places. */
+.tb-tree-acts {
+  display: flex;
+  gap: 2px;
+  flex: none;
+  opacity: 0;
+  transition: opacity var(--t-fade) ease;
+}
+.tb-tree:hover .tb-tree-acts,
+.tb-tree:focus-within .tb-tree-acts {
+  opacity: 1;
+}
+/* Under the list, past a hairline: what is made, and what is cleared away. */
+.tb-foot {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: var(--hair) solid var(--line);
+}
+.tb-foot .mi small {
+  color: var(--t3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+/* What a worktree holds, a few words a fact, a dot between them; one that could be lost with it stands out. */
+.tb-tree-facts {
+  display: block;
+}
+.tb-tree-facts span + span::before {
+  content: " · ";
+}
+.tb-tree-facts .warn,
+.tb-sure .warn {
+  color: var(--warn);
+}
+/* The step that asks once more before a worktree goes, in the list's place. */
+.tb-sure {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px;
+}
+.tb-sure .tb-pop-foot {
+  flex-wrap: wrap;
+}
+.menu .tb-sure-ask {
+  padding: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tb-sure-what {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--t3);
+}
+.tb-sure-what b {
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 13px;
+}
+.tb-sure-facts,
+.tb-sure-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tb-sure-facts,
+.tb-sure-lede {
+  margin: 0;
+  color: var(--t2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.tb-sure-facts li + li {
+  margin-top: 2px;
+}
+.tb-sure-facts b {
+  color: var(--ink);
+  font-weight: 500;
+}
+/* Something to know before it goes, set apart; one that keeps it from going says so in red. The corner is the
+   menu's less the room around the note. */
+.tb-sure-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--well);
+  color: var(--t2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.tb-sure-note.stop {
+  background: var(--del-bg);
+  color: var(--del);
+}
+.tb-sure-note b {
+  font-weight: 500;
+}
+.tb-sure-note small {
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.tb-sure-note .field {
+  flex: none;
+  width: 100%;
+}
+.tb-sure-files li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.tb-sure-files li .clip {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink);
+}
+.tb-sure-files li small {
+  flex: none;
+  color: var(--t3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+/* Every finished one, by its branch: a longer list scrolls, and one that went is struck through. */
+.tb-sure-files.all {
+  max-height: 200px;
+  overflow: auto;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--well);
+}
+.tb-sure-files.all li .clip {
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.tb-sure-files.all li.gone .clip {
+  color: var(--t3);
+  text-decoration: line-through;
+}
+.tb-whos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tb-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px 0 4px;
+  border-radius: 6px;
+  background: var(--hover);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tb-who:hover {
+  background: var(--press);
+}
+.tb-make {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+}
+.tb-make small {
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.tb-make small.bad {
+  color: var(--del);
+}
+
+/* ---- How full the context is ------------------------------------------------------------------------------ */
+
+.chip.ctx-meter {
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--t3);
+}
+.ctx-meter .ctx-ring {
+  fill: none;
+  stroke: var(--line2);
+  stroke-width: 2.5;
+}
+.ctx-meter .ctx-fill {
+  fill: none;
+  stroke: var(--t2);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ctx-meter.full .ctx-fill {
+  stroke: var(--accent);
+}
+.menu.ctx-menu {
+  width: 320px;
+  padding: 12px;
+  max-height: 70vh;
+  overflow: auto;
+}
+.ctx-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.ctx-head span {
+  color: var(--t3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ctx-bar {
+  display: flex;
+  height: 8px;
+  margin: 10px 0 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line2);
+}
+.ctx-bar i {
+  height: 100%;
+}
+.ctx-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ctx-rows li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 0;
+  font-size: 12.5px;
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
+}
+.ctx-rows li.quiet {
+  color: var(--t3);
+}
+.ctx-rows li > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.ctx-rows li > i.free {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line2);
+}
+.ctx-rows li > i.buffer {
+  background: var(--line2);
+}
+.ctx-rows li small {
+  width: 32px;
+  text-align: right;
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.ctx-group {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: var(--hair) solid var(--line);
+}
+/* A group folded to its title, its count and its tokens; opened, its rows under it. */
+.ctx-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: calc(100% + 8px);
+  min-height: 26px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.ctx-group-head:hover {
+  background: var(--hover);
+  color: var(--t2);
+}
+.ctx-group-head small {
+  margin-right: 6px;
+  font-weight: 450;
+}
+.ctx-group.open > .ctx-rows {
+  padding-left: 22px;
+}
+/* Each part the coding agent names in its own colour, the same in the meter's list and the Context window sheet. */
+.ctx-hue-1 {
+  background: var(--team-3);
+}
+.ctx-hue-2 {
+  background: var(--team-1);
+}
+.ctx-hue-3 {
+  background: var(--team-5);
+}
+.ctx-hue-4 {
+  background: var(--team-6);
+}
+.ctx-hue-5 {
+  background: var(--team-4);
+}
+.ctx-hue-6 {
+  background: var(--team-2);
+}
+.ctx-hue-7 {
+  background: var(--accent);
+}
+.ctx-hue-8 {
+  background: var(--info);
+}
+.ctx-hue-9 {
+  background: var(--warn);
+}
+/* What is kept back for compacting sits at the bar's end, quieter than what is in use. */
+.ctx-bar i.ctx-buffer,
+.ctx-rows li > i.buffer {
+  background: repeating-linear-gradient(135deg, var(--off) 0 1.5px, transparent 1.5px 4px);
+}
+.ctx-bar i.ctx-buffer {
+  margin-left: auto;
+}
+.ctx-bar i + i {
+  box-shadow: inset 1px 0 0 var(--island);
+}
+/* In the Context window sheet the bar is taller and the rows have more room. */
+.ctx-sheet .ctx-bar {
+  height: 12px;
+  margin: 0 0 12px;
+  border-radius: 6px;
+  background: var(--well);
+}
+.ctx-sheet .ctx-rows li {
+  padding: 5px 0;
+  font-size: 13px;
+}
+.ctx-sheet .ctx-rows li > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.ctx-sheet .ctx-rows li small {
+  width: 40px;
+  font-size: 12px;
+}
+.ctx-sheet .ctx-group {
+  margin-top: 10px;
+  padding-top: 8px;
+}
+.ctx-sheet .ctx-group-head {
+  min-height: 30px;
+  font-size: 12.5px;
+}
+.ctx-wait {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--t3);
+}
+
+/* ---- Pull request ----------------------------------------------------------------------------------------- */
+
+/* Its top row stays, with the bar at its foot: what is between them scrolls. */
+.p-pr {
+  overflow: hidden;
+}
+.p-pr .tbar .pr-number,
+.p-pr .tbar .tb.pick {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pr-state {
+  --state: var(--ok);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin-left: 4px;
+  padding: 0 9px 0 6px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+  color: var(--state);
+  background: color-mix(in oklab, var(--state) 13%, transparent);
+}
+.pr-state.is-draft {
+  --state: var(--t2);
+}
+.pr-state.is-closed {
+  --state: var(--del);
+}
+.pr-state.is-merged {
+  --state: light-dark(#7a5ae0, #a58cff);
+}
+.pr-quiet,
+.is-quiet {
+  margin: 0;
+  padding: 16px;
+  color: var(--t3);
+  font-size: 12.5px;
+}
+.pr {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pr-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 16px;
+  transition: opacity 0.12s;
+}
+/* Another one was asked for: the one before waits, dimmed, until it comes. */
+.pr.is-stale .pr-body {
+  opacity: 0.45;
+}
+.pr-head {
+  padding: 14px 16px 0;
+  user-select: text;
+}
+.pr-head h3 {
+  margin: 0 0 5px;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.pr-meta {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--t3);
+  overflow-wrap: anywhere;
+}
+.pr-meta .mono {
+  color: var(--t2);
+}
+.pr-section {
+  padding: 16px 16px 0;
+}
+.pr-section h6 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t2);
+}
+.pr-section h6 small {
+  font-weight: 450;
+  color: var(--t3);
+}
+.pr-about {
+  padding-top: 8px;
+}
+.pr-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  margin-left: -6px;
+  padding: 0 8px 0 4px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t2);
+}
+.pr-fold:hover,
+.pr-more:hover {
+  background: var(--hover);
+}
+.pr-about .md-view {
+  overflow: visible;
+  padding: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.pr-about .md-view :is(h1, h2, h3, h4, h5, h6) {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.pr-about .md-view > :first-child {
+  margin-top: 0;
+}
+.pr-about .md-view > :last-child {
+  margin-bottom: 0;
+}
+/* A row is lit under the pointer from edge to edge of the text, so it stands out by as much as its corners' round. */
+.pr-rows {
+  list-style: none;
+  margin: 0 -8px;
+  padding: 0;
+}
+.pr-rows li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 3px 0 8px;
+  border-radius: 7px;
+  font-size: 12.5px;
+}
+.pr-rows li:hover {
+  background: var(--hover);
+}
+.pr-rows li.pr-rest:hover {
+  background: none;
+}
+.pr-rows small {
+  flex: 0 1 auto;
+  font-size: 12px;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+/* The name gives way last: what follows it is cut first. */
+.pr-name {
+  flex: 0 1 auto;
+}
+.pr-rows small.clip {
+  flex-shrink: 4;
+}
+.pr-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+}
+.pr-mark::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.pr-mark.is-pass {
+  color: var(--ok);
+}
+.pr-mark.is-fail {
+  color: var(--del);
+}
+.pr-mark.is-running::before {
+  content: "";
+  background: #d9a441;
+  animation: st-blink 1.4s ease-in-out infinite;
+}
+.pr-mark.is-queued::before {
+  content: "";
+  box-shadow: inset 0 0 0 1.5px #d9a441;
+}
+.pr-mark.is-skipped::before {
+  content: "";
+  box-shadow: inset 0 0 0 1.5px var(--line2);
+}
+.pr-more {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--t3);
+}
+/* Under the names of the rows above it. */
+.pr-rest .pr-more {
+  margin-left: 16px;
+}
+.pr-none {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--t3);
+}
+.pr-remarks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pr-remarks li {
+  padding: 8px 0;
+  border-top: var(--hair) solid var(--line);
+}
+.pr-remarks li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.pr-remark-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  font-size: 12.5px;
+}
+.pr-remark-head small {
+  color: var(--t3);
+  white-space: nowrap;
+}
+.pr-remarks p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--t2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.pr-remarks p.cut {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+.pr-remarks .pr-more {
+  margin: 2px 0 0 -8px;
+}
+.pr-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--well);
+  white-space: nowrap;
+}
+.pr-tag.bad {
+  color: var(--del);
+}
+.pr-tag.ok {
+  color: var(--ok);
+}
+/* What stands between it and merging, then the way to merge: in a narrow pane the words take a line of their own. */
+.pr-foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 9px 10px 9px 16px;
+  border-top: var(--hair) solid var(--line);
+}
+.pr-foot small {
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.pr-foot small.bad {
+  color: var(--del);
+}
+.pr-do {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ---- Issues ----------------------------------------------------------------------------------------------- */
+
+.p-issues {
+  overflow: auto;
+}
+.is-connect {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.is-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--r);
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line);
+}
+.is-card .field {
+  flex: none;
+  width: 100%;
+}
+button.link {
+  padding: 0;
+  font-size: 12px;
+  color: var(--info);
+}
+button.link:hover {
+  text-decoration: underline;
+}
+/* The board: the tab's top row as every tab has one (which tracker, which workspace or board, read again), the
+   filters in a row of their own under it, and the list, which alone scrolls. */
+.is-board {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.p-issues .tbar {
+  gap: 6px;
+}
+/* The workspace or board picked: the row's one picker. */
+.p-issues .tbar .tb.pick {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 240px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.is-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-bottom: var(--hair) solid var(--line);
+}
+.is-find {
+  flex: 1;
+  height: 26px;
+}
+.is-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+}
+.is-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 6px 12px;
+}
+.is-hint {
+  margin: 10px 8px 0;
+  font-size: 11.5px;
+  color: var(--t3);
+}
+.is-list[aria-busy="true"] {
+  opacity: 0.7;
+}
+.is-summary {
+  margin: 6px 8px 4px;
+  font-size: 11.5px;
+  color: var(--t3);
+}
+.is-group ul {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+}
+.is-group-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px 0 4px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.is-group-head:hover {
+  background: var(--hover);
+}
+.is-group-head b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.is-group-head small {
+  color: var(--t3);
+}
+.is-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: inset 0 0 0 1.5px var(--t3);
+}
+.is-dot.k-todo {
+  box-shadow: inset 0 0 0 1.5px var(--t2);
+}
+.is-dot.k-doing {
+  background: #d9a441;
+  box-shadow: none;
+}
+.is-dot.k-review {
+  background: var(--info);
+  box-shadow: none;
+}
+.is-dot.k-done {
+  background: var(--ok);
+  box-shadow: none;
+}
+.is-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px 4px 26px;
+  border-radius: 7px;
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.is-row:hover,
+.is-issue.open .is-row {
+  background: var(--hover);
+}
+.is-key {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--t3);
+}
+.is-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.is-pri {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--t3);
+}
+.is-who {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--t2);
+  background: var(--well);
+}
+.is-detail {
+  margin: 2px 0 8px 26px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--sunk);
+}
+.is-desc {
+  margin: 0 0 10px;
+  max-height: 14em;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--t2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.is-detail .is-quiet {
+  padding: 0 0 10px;
+}
+/* The state, priority and assignee in words, which the row itself has only as marks. */
+.is-about {
+  margin: 0 0 8px;
+  color: var(--t3);
+  font-size: 12px;
+}
+.is-detail .md-view {
+  max-height: 14em;
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.is-detail-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- An issue given to an agent ---------------------------------------------------------------------------- */
+
+/* An issue dragged from the Issues tab: the conversation is covered, its reply box too, by a zone for each action.
+   Four are quadrants; fewer stand in one row, more in two. The one under the pointer is washed in the accent, as
+   the half of a pane an agent is dragged over is. */
+.issue-drop {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: color-mix(in oklab, var(--island) 88%, transparent);
+  backdrop-filter: blur(10px);
+  animation: arrive 0.14s ease;
+}
+.issue-drop-what {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12.5px;
+  color: var(--t3);
+  white-space: nowrap;
+}
+.issue-drop-what > span:first-child {
+  flex: none;
+  color: var(--t2);
+}
+.issue-drop-what b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.issue-zones {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.issue-zones-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+}
+.issue-zone {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container: zone / size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  text-align: center;
+  color: var(--t2);
+  transition:
+    background 0.12s ease,
+    box-shadow 0.12s ease;
+}
+/* The zone itself is what the pointer is over, never a word in it: leaving a word would read as leaving the zone. */
+.issue-zone > * {
+  pointer-events: none;
+}
+.issue-zone b {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.issue-zone small {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 34ch;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--t3);
+  text-wrap: balance;
+}
+.issue-zone.over {
+  background: color-mix(in oklab, var(--accent) 12%, var(--island));
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+.issue-zone.over .ic {
+  color: var(--accent);
+}
+/* A small zone keeps its glyph and name, and lets go of what it does. */
+@container zone (max-height: 120px) {
+  .issue-zone small {
+    display: none;
+  }
+}
+@container zone (max-width: 140px) {
+  .issue-zone small {
+    display: none;
+  }
+}
+
+/* An issue given, in the message that gave it: a card that is the whole bubble, what it was given for over its key
+   and title, where it is from under them; what was sent with it is folded at its foot. */
+.mine.gave {
+  padding: 0;
+  background: none;
+}
+.issue-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 380px;
+  max-width: 100%;
+  padding: 9px 12px 10px 14px;
+  border-radius: 10px;
+  background: var(--island);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: left;
+}
+.mine.gave .issue-card {
+  border-radius: 14px 14px 4px 14px;
+  background: var(--well);
+  box-shadow: none;
+}
+.mine:not(.gave) .issue-card {
+  margin-bottom: 8px;
+}
+.issue-card header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 22px;
+  font-size: 12px;
+  color: var(--t2);
+}
+.issue-card header b {
+  font-weight: 600;
+}
+.issue-card header .ib {
+  margin-right: -4px;
+}
+.issue-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 1px 0 0;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.issue-card-title .mono {
+  margin-right: 7px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--t3);
+}
+.issue-card > small {
+  font-size: 12px;
+  color: var(--t3);
+}
+.issue-card-more {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin: 4px 0 -2px -4px;
+  padding: 0 7px 0 2px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--t3);
+}
+.issue-card-more:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.issue-card dl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 2px;
+}
+.issue-card dt {
+  margin-bottom: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+}
+.issue-card dd {
+  max-height: 12em;
+  margin: 0;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--t2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Connections: GitHub, Linear and Jira ------------------------------------------------------------------ */
+
+.cx-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cx-field label {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--t2);
+}
+.cx-field .field {
+  flex: none;
+  height: 34px;
+  padding: 0 11px;
+  background: var(--island);
+}
+.cx-field .field:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.cx-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+}
+.cx-field input::placeholder {
+  color: var(--t3);
+}
+.cx-field small {
+  font-size: 11.5px;
+  color: var(--t3);
+}
+.cx-wrong {
+  margin: 0;
+  font-size: 12px;
+  color: var(--del);
+}
+.cx-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cx-foot .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.is-which {
+  align-self: flex-start;
+}
+.is-which button .ic {
+  color: var(--ok);
+}
+.cx-list .cx-row {
+  display: block;
+}
+.cx-row-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cx-row.open {
+  padding-bottom: 14px;
+}
+.cx-row .cx-form {
+  margin: 12px 0 0 18px;
+  max-width: 460px;
+}
+.cx-light {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--t3);
+}
+.cx-light.on {
+  background: var(--ok);
+  box-shadow: none;
+}
+
+/* The tabs that don't fit, under the › after the row. */
+.menu.tabs-more {
+  width: 220px;
+  padding: 6px;
+}
+.menu.tabs-more .mi.on {
+  background: var(--press);
+}
+
+/* The + button's menu floats above everything, placed by the + (`placeBy`), so no island's edge cuts it. */
+.menu.addmenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+
+/* The › turns a quarter to point down at its list while the list is open. */
+.tabs-more-btn .ic {
+  transition: transform 0.18s var(--glide);
+}
+.tabs-more-btn[aria-expanded="true"] .ic {
+  transform: rotate(90deg);
+}
+
+/* ---- Dictation -------------------------------------------------------------------------------------------- */
+
+/* Listening, the button is the voice: four rounded bars, each as tall as its band of the sound is loud, easing
+   between frames, on the accent. */
+.ib.dictate.listening {
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.dictate-bars {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 18px;
+}
+.dictate-bars i {
+  --level: 0;
+  width: 3px;
+  height: calc(4px + var(--level) * 14px);
+  border-radius: 2px;
+  background: currentColor;
+  transition: height 90ms ease-out;
+}
+/* Before the first sound, the bars breathe, so the button says it listens. */
+.dictate-bars i:nth-child(1) {
+  animation: dictate-idle 1.2s ease-in-out infinite;
+}
+.dictate-bars i:nth-child(2) {
+  animation: dictate-idle 1.2s ease-in-out 0.15s infinite;
+}
+.dictate-bars i:nth-child(3) {
+  animation: dictate-idle 1.2s ease-in-out 0.3s infinite;
+}
+.dictate-bars i:nth-child(4) {
+  animation: dictate-idle 1.2s ease-in-out 0.45s infinite;
+}
+@keyframes dictate-idle {
+  50% {
+    translate: 0 -1px;
+  }
+}
+/* And the box glows with the voice, a ring of the accent as wide as the sound is loud. */
+.box:has(.dictate.listening) {
+  --voice: 0;
+  box-shadow:
+    0 0 0 var(--hair) color-mix(in oklab, var(--accent) 55%, var(--line2)),
+    0 0 0 calc(1px + var(--voice) * 5px) color-mix(in oklab, var(--accent) 22%, transparent),
+    0 2px 10px rgba(31, 27, 24, 0.06);
+  transition: box-shadow 90ms ease-out;
+}
+/* The words as they are heard. A field draws its text in one colour, so while dictating its own text is clear (the
+   caret, the selection and the typing stay its own) and `.dictated` draws the same text over it, line for line, in
+   the field's own type: the draft as it is, and the words not settled yet in grey. */
+.box-text {
+  position: relative;
+}
+.box-text.dictating textarea {
+  color: transparent;
+  caret-color: var(--ink);
+}
+.dictated {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  font-size: 14px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dictated .unsettled {
+  color: var(--off);
+}
+/* A command or a mention in what is typed: in the look's colour, on its tint, which reaches past the word without
+   moving it, so the box's own text under it stays where it is. */
+.marked .mark {
+  color: var(--accent-ink);
+  background: var(--tint);
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--tint);
+}
+/* A word comes in softly as it is heard, and a phrase darkens into the draft's colour as it settles. */
+.dictated .unsettled span {
+  animation: dictated-word 0.18s ease-out backwards;
+}
+.dictated .settled {
+  animation: dictated-settle 0.4s ease-out;
+}
+@keyframes dictated-word {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dictated-settle {
+  from {
+    color: var(--off);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dictate-bars i {
+    animation: none;
+    transition: none;
+  }
+  .dictated .unsettled span,
+  .dictated .settled {
+    animation: none;
+  }
+}
+
+/* A count of what needs the person, on a soft wash of its tone. */
+.row > em.is-you {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+
+/* ---- A visual the agent showed --------------------------------------------------------------------------- */
+
+.widget {
+  margin: 0;
+}
+.widget iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: normal;
+}
+
+/* ---- A reply's Markdown ----------------------------------------------------------------------------------- */
+
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose > :last-child {
+  margin-bottom: 0;
+}
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote,
+.prose .prose-code,
+.prose .prose-table {
+  margin: 0 0 10px;
+}
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  margin: 18px 0 8px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.prose h1 {
+  font-size: 18px;
+}
+.prose h2 {
+  font-size: 16px;
+}
+.prose h3,
+.prose h4 {
+  font-size: 14px;
+}
+.prose ul,
+.prose ol {
+  padding-left: 22px;
+}
+.prose ul {
+  list-style: disc;
+}
+.prose ol {
+  list-style: decimal;
+}
+.prose li + li {
+  margin-top: 3px;
+}
+.prose li > p {
+  margin: 0;
+}
+.prose li::marker {
+  color: var(--t3);
+}
+.prose ul.contains-task-list {
+  list-style: none;
+  padding-left: 4px;
+}
+.prose .task-list-item input {
+  margin: 0 7px 0 0;
+  accent-color: var(--accent);
+  vertical-align: -1px;
+}
+.prose strong {
+  font-weight: 600;
+}
+.prose a {
+  color: var(--info);
+  text-decoration: none;
+  cursor: pointer;
+}
+.prose a:hover {
+  text-decoration: underline;
+}
+.prose blockquote {
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--line2);
+  color: var(--t2);
+}
+.prose hr {
+  border: 0;
+  border-top: var(--hair) solid var(--line);
+  margin: 14px 0;
+}
+.prose-code {
+  position: relative;
+  border-radius: 10px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line);
+}
+.prose-code pre {
+  margin: 0;
+  padding: 30px 12px 10px;
+  overflow-x: auto;
+  font: 12.5px / 1.55 var(--mono);
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.prose-code pre > div {
+  display: block;
+  white-space: pre;
+}
+/* A block's bar: its language at the left, Copy and Run at the right, over the top of the code. */
+.prose-bar {
+  position: absolute;
+  top: 6px;
+  left: 12px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+.prose-bar > * {
+  pointer-events: auto;
+}
+.prose-lang {
+  font-size: 10.5px;
+  color: var(--t3);
+}
+.prose-act {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--t3);
+  background: var(--sunk);
+  opacity: 0;
+  transition: opacity var(--t-fade) ease;
+}
+.prose-code:hover .prose-act,
+.prose-act:focus-visible,
+.prose-act.done {
+  opacity: 1;
+}
+.prose-act:hover {
+  background: var(--press);
+  color: var(--ink);
+}
+.prose-act.done {
+  color: var(--ok);
+}
+.prose-table {
+  overflow-x: auto;
+}
+.prose table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.prose th,
+.prose td {
+  padding: 5px 10px;
+  border-bottom: var(--hair) solid var(--line);
+  text-align: left;
+}
+.prose th {
+  font-weight: 600;
+  color: var(--t2);
+}
+.prose-quiet {
+  color: var(--t3);
+}
+
+/* An edit step opens to the lines it changed. */
+.steps li.opens {
+  cursor: pointer;
+}
+.steps li.opens:hover {
+  background: var(--hover);
+}
+.steps li.step-diff:last-child {
+  border-radius: 0 0 10px 10px;
+}
+.steps li.step-diff {
+  display: block;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  white-space: normal;
+  background: var(--sunk);
+}
+.step-diff-file + .step-diff-file {
+  border-top: var(--hair) solid var(--line);
+}
+.step-diff-file > small {
+  display: block;
+  padding: 8px 12px 0;
+  color: var(--t3);
+}
+.step-diff pre {
+  /* Each line as wide as the widest, so a line's colour runs the block's whole width. */
+  display: grid;
+  grid-template-columns: minmax(100%, max-content);
+  margin: 0;
+  padding: 8px 0;
+  max-height: 360px;
+  overflow: auto;
+  font: 12px / 1.6 var(--mono);
+}
+.step-diff .quiet {
+  display: block;
+  padding: 10px 12px;
+}
+.step-diff .dl {
+  min-width: max-content;
+  padding: 0 14px 0 8px;
+  white-space: pre;
+}
+.step-diff .dl.add {
+  background: var(--add-bg);
+  color: var(--add);
+}
+.step-diff .dl.del {
+  background: color-mix(in oklab, var(--del) 12%, transparent);
+  color: var(--del);
+}
+.step-diff .dl.same {
+  color: var(--t3);
+}
+.step-diff .dm {
+  display: inline-block;
+  width: 14px;
+  opacity: 0.7;
+}
+
+/* ---- Its reasoning, subagents, plan and the pictures it read ---------------------------------------------- */
+
+.thought-head,
+.subagent-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 8px 2px 4px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.thought-head:hover,
+.subagent-head:not(:disabled):hover {
+  background: var(--hover);
+  color: var(--t2);
+}
+.subagent-head small {
+  color: var(--t3);
+}
+.thought.open > .prose {
+  margin: 4px 0 4px 22px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+  font-size: 13px;
+  color: var(--t2);
+}
+.subagent {
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 var(--hair) var(--line);
+  padding: 3px;
+}
+.subagent-head {
+  color: var(--t2);
+}
+.subagent-head:disabled {
+  cursor: default;
+}
+.subagent-task {
+  min-width: 0;
+  color: var(--ink);
+  font-weight: 500;
+}
+.subagent-type {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--well);
+}
+.subagent.is-done .subagent-head > .ic {
+  color: var(--ok);
+}
+.subagent.is-failed .subagent-head > .ic,
+.subagent.is-stopped .subagent-head > .ic {
+  color: var(--del);
+}
+.subagent-head > .wmark,
+.subagent-head > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.subagent.open > .prose {
+  margin: 4px 10px 8px 26px;
+  font-size: 13px;
+  color: var(--t2);
+}
+.info-subagents {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 12px 8px;
+}
+.steps li.step-pictures {
+  display: flex;
+  gap: 6px;
+  padding: 2px 10px 8px 34px;
+}
+.step-picture {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  background: var(--sunk);
+}
+.step-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A run of steps: one quiet line of what they did, opened to each. */
+.stepgroup-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--t3);
+}
+.stepgroup-head:hover {
+  color: var(--t2);
+}
+.stepgroup-head > .ic {
+  flex: none;
+}
+.stepgroup.open > .steps {
+  margin-top: 6px;
+}
+
+/* Its plan, at the foot of the conversation: a plain list in a quiet card. */
+.plan {
+  list-style: none;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plan li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--t3);
+}
+.plan li.is-in_progress {
+  color: var(--ink);
+}
+.plan-mark {
+  flex: none;
+  position: relative;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+}
+.is-pending .plan-mark {
+  border: 1.5px dashed var(--t3);
+}
+.is-in_progress .plan-mark {
+  border: 1.5px solid var(--line2);
+  border-top-color: var(--t2);
+  border-right-color: var(--t2);
+  animation: plan-turn 1.4s linear infinite;
+}
+@keyframes plan-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+.is-completed .plan-mark {
+  background: var(--t3);
+}
+.is-completed .plan-mark::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  width: 3.5px;
+  height: 6.5px;
+  border: solid var(--island);
+  border-width: 0 1.75px 1.75px 0;
+  rotate: 45deg;
+}
+
+/* The files a turn changed, at its end. */
+.changed .add {
+  color: var(--add);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.changed .del {
+  color: var(--del);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-in_progress .plan-mark {
+    animation: none;
+  }
+}
+
+/* A step's row: its words, the command or files under them, how it ended at the right. Rows grow with what they say
+   rather than cut it off. */
+.steps li:not(.step-diff):not(.step-pictures) {
+  height: auto;
+  min-height: 34px;
+  padding: 7px 11px;
+  align-items: center;
+  white-space: normal;
+}
+.step-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.step-label {
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+.step-code {
+  font-size: 11.5px;
+  color: var(--t3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.step-text .step-paths {
+  font-size: 11.5px;
+}
+.step-meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.steps li.step-pictures {
+  height: auto;
+  overflow: visible;
+  padding: 2px 11px 10px 40px;
+}
+
+/* A run of steps' line: the words, their counts, and the pictures read at the far end. */
+.stepline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.stepline .stepgroup-head {
+  min-width: 0;
+}
+.stepgroup-head .add,
+.stepgroup-head .del {
+  flex: none;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.stepgroup-head .add {
+  color: var(--add);
+}
+.stepgroup-head .del {
+  color: var(--del);
+}
+.stepgroup-head .clock {
+  flex: none;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+/* With nothing to open it is only a line of words, drawn as the others, not faded as a control that can't be used. */
+.stepgroup-head:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.stepline-pictures {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+.stepline-pictures .step-picture {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+.working {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.working > .steps,
+.working > .thinking-now {
+  margin-left: 22px;
+}
+.thinking-now {
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+  font-size: 13px;
+  color: var(--t3);
+  max-height: 260px;
+  overflow: auto;
+}
+.notice.subagents-working {
+  align-self: flex-start;
+  margin: -4px 0 0;
+}
+
+/* The files a turn changed: a chip each, Undo at its end. */
+.changed {
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  overflow: hidden;
+}
+.changed > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  color: var(--t2);
+  border-bottom: var(--hair) solid var(--line);
+}
+.changed > header b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.changed > header .add {
+  color: var(--add);
+}
+.changed > header .del {
+  color: var(--del);
+}
+/* About six files in view; past that the list scrolls inside the card. */
+.changed-list {
+  max-height: 252px;
+  overflow-y: auto;
+}
+.chipfile + .chipfile {
+  border-top: var(--hair) solid var(--line);
+}
+.chipfile-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px 0 4px;
+}
+.chipfile-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.chipfile-name:hover {
+  background: var(--hover);
+}
+.chipfile-name .ic {
+  flex: none;
+  color: var(--t3);
+}
+.chipfile-undo {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--t2);
+}
+.chipfile-undo:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+.chipfile.undone .chipfile-name {
+  color: var(--t3);
+  text-decoration: line-through;
+}
+.chipfile .step-diff {
+  background: var(--sunk);
+  border-top: var(--hair) solid var(--line);
+}
+
+.say,
+.prose,
+.prose-code,
+.prose-table {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Scrolled up in a conversation: a round button over its foot, just above the reply box, back to the latest. */
+.to-end {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(var(--reply, 0px) + 12px);
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--island);
+  color: var(--t2);
+  box-shadow:
+    0 0 0 var(--hair) var(--line2),
+    0 4px 14px rgba(0, 0, 0, 0.12);
+  animation: arrive 0.16s ease;
+}
+/* Its hover stays opaque, so the words it floats over never show through. */
+.to-end:hover {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--island), var(--ink) 7%);
+}
+/* While the agent is still answering below, the mark at work stands beside the arrow, and the button widens to a
+   pill round the two. */
+.to-end.is-working {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  padding: 0 8px 0 10px;
+  border-radius: 16px;
+}
+/* Something arrived below since the person scrolled away: the button takes the accent, as the "New" line does. */
+.to-end.is-new {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 14px color-mix(in oklab, var(--accent) 35%, transparent);
+}
+.to-end.is-new:hover {
+  background: color-mix(in oklab, var(--accent), #000 10%);
+  color: #fff;
+}
+
+/* Agents side by side, each pane laid at its place in one space; a split changing glides them there (AgentScreen). */
+.panes {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+/* An ended agent's page, open alone, fills the space. */
+.panes > .isles:not(.agent-pane) {
+  height: 100%;
+}
+.panes > .agent-pane {
+  position: absolute;
+}
+
+/* Agents' panes changing places: one opened beside another, or one closed. The screen keeps a picture of each pane as
+   it was and as it is, and moves from the one to the other by itself, so nothing is laid out or painted again while
+   they move. A picture is never stretched: it keeps its own size, held at its pane's top left corner, and the pane's
+   moving edge cuts it while the old one fades into the new. A pane that is new fades in where it is, and one closed
+   fades out. The rest of the page is the same before and after, and is shown as it is. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.pane) {
+  animation-duration: 0.2s;
+  animation-timing-function: var(--glide);
+}
+::view-transition-old(.pane),
+::view-transition-new(.pane) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  animation-duration: 0.2s;
+  animation-timing-function: var(--glide);
+}
+::view-transition-group(root) {
+  animation: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* An agent dragged over a pane: the half it would open in, washed in the accent and outlined, gliding to the side
+   nearest the pointer. */
+.drop-edge {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 70%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    inset 0.18s var(--glide),
+    opacity 0.14s ease;
+}
+.drop-edge.still {
+  transition: none;
+}
+.drop-edge:not([data-edge=""]) {
+  opacity: 1;
+}
+.drop-edge[data-edge="left"] {
+  inset: 0 50% 0 0;
+}
+.drop-edge[data-edge="right"] {
+  inset: 0 0 0 50%;
+}
+.drop-edge[data-edge="top"] {
+  inset: 0 0 50% 0;
+}
+.drop-edge[data-edge="bottom"] {
+  inset: 50% 0 0 0;
+}
+
+/* Where what came since the person last looked begins: a soft wavy line of the accent, "New" in its middle. */
+.new-since {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0;
+  font-size: 12.5px;
+  color: var(--t3);
+}
+.new-since::before,
+.new-since::after {
+  content: "";
+  flex: 1;
+  height: 6px;
+  background:
+    radial-gradient(circle at 50% 120%, transparent 2.2px, var(--accent) 2.7px, var(--accent) 3.3px, transparent 3.8px)
+    0 0 / 8px 6px repeat-x;
+  opacity: 0.7;
+}
+
+/* Words picked in the conversation: Quote, over them. */
+.quote-bar {
+  position: fixed;
+  z-index: 60;
+  translate: -50% -100%;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--island);
+  box-shadow:
+    0 0 0 var(--hair) var(--line2),
+    var(--sh);
+  animation: arrive 0.12s ease;
+}
+.quote-bar button {
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.quote-bar button:hover {
+  background: color-mix(in oklab, var(--island), var(--ink) 7%);
+}
+/* Quoting: the words, and a field to add to them, under the words. */
+.quote-sheet {
+  position: fixed;
+  z-index: 60;
+  width: 380px;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: end;
+  gap: 8px 2px;
+  padding: 12px 12px 10px 14px;
+  border-radius: 14px;
+  background: var(--island);
+  box-shadow:
+    0 0 0 var(--hair) var(--line2),
+    var(--sh);
+  animation: arrive 0.12s ease;
+}
+.quote-sheet blockquote {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--line2);
+  color: var(--t2);
+  font-size: 13px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.quote-sheet .box-text {
+  min-width: 0;
+}
+.quote-sheet textarea {
+  width: 100%;
+  display: block;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: none;
+  /* The type the words heard are drawn over it in (`.dictated`), line for line. */
+  font: 14px / 22px var(--sans);
+  color: var(--ink);
+  field-sizing: content;
+  max-height: 132px;
+  padding: 0;
+}
+.quote-sheet textarea::placeholder {
+  color: var(--t3);
+}
+.quote-add {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--t2);
+}
+.quote-add:hover {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--island), var(--ink) 7%);
+}
+/* The quotes waiting in the reply box, each on its own line over the field. */
+.composer .quoted {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.composer .quoted li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 4px 4px 10px;
+  border-radius: 10px;
+  background: var(--well);
+  color: var(--t2);
+  font-size: 13px;
+}
+.composer .quoted q {
+  flex: 1;
+  min-width: 0;
+}
+.quote-note {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+  font-size: 11.5px;
+  color: var(--t2);
+}
+
+/* ---- What a command said back, side questions, and the sheets of Murmello's own commands ------------------ */
+
+/* A command's output: a quiet card under the person's command, its command in the code face over it. Not a reply:
+   no bubble, no voice of its own, its text selectable. */
+.cmd-out {
+  flex: none;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  overflow: hidden;
+  user-select: text;
+}
+.cmd-out > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px 0 14px;
+  border-bottom: var(--hair) solid var(--line);
+}
+.cmd-out > header code {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--t2);
+}
+.cmd-body {
+  padding: 10px 14px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--t2);
+}
+.cmd-body pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Laid out with spaces: the code face keeps its columns, and a line too wide for the card scrolls sideways. */
+.cmd-body.fixed pre {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow-x: auto;
+}
+.cmd-body .prose {
+  color: var(--ink);
+}
+/* Folded: a dozen lines, fading out over Show all. */
+.cmd-out.folded .cmd-body {
+  max-height: calc(12 * 1.5em + 22px);
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+.cmd-more {
+  display: block;
+  width: 100%;
+  height: 32px;
+  padding: 0 14px;
+  text-align: left;
+  border-top: var(--hair) solid var(--line);
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--t2);
+}
+.cmd-more:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+/* What follows a command's name, in the menu and in Help. */
+.cmd-hint {
+  margin-left: 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--t3);
+}
+
+/* A side question (`/btw`): at the foot of the conversation and apart from it, a dashed card rather than a message. */
+.asides {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 8px 12px 14px;
+  border-radius: 12px;
+  border: var(--hair) dashed var(--line2);
+  background: var(--sunk);
+  user-select: text;
+}
+.aside > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 12px;
+}
+.aside > header b {
+  font-weight: 600;
+  color: var(--t2);
+}
+.aside > header small {
+  color: var(--t3);
+}
+.aside-q {
+  margin: 0;
+  padding-right: 6px;
+  font-size: 13.5px;
+  font-weight: 550;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.aside > .prose {
+  padding-right: 6px;
+  font-size: 13.5px;
+}
+.aside-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--t3);
+}
+
+/* The sheets of Murmello's own commands: Context window, MCP servers, Background tasks, a panel, Commands. */
+dialog.sheet.cmd-sheet {
+  width: 660px;
+}
+.cmd-sheet .cmd-head {
+  align-items: flex-start;
+}
+.cmd-sheet .cmd-head small {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+.cmd-sheet .said {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cmd-sheet .said b {
+  font-weight: 550;
+  color: var(--ink);
+}
+.cmd-sheet .said small {
+  color: var(--t3);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.cmd-sheet code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+.cmd-quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--t3);
+}
+.cmd-rows li {
+  gap: 10px;
+  padding: 6px 0;
+}
+.cmd-rows li:first-child {
+  border-top: 0;
+}
+.cmd-value {
+  flex: none;
+  max-width: 50%;
+  font-size: 12.5px;
+  color: var(--t2);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cmd-value.good {
+  color: var(--ok);
+}
+.cmd-value.warn {
+  color: var(--warn);
+}
+.cmd-value.bad {
+  color: var(--del);
+}
+/* A row that says how full something is: its words, then a thin bar under them in its tone. */
+.cmd-rows li.metered {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.cmd-line,
+.cmd-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.cmd-line > .ic {
+  color: var(--ok);
+}
+.cmd-pick {
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+.cmd-pick:hover {
+  background: var(--hover);
+}
+.cmd-meter {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--well);
+  overflow: hidden;
+}
+.cmd-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--t3);
+}
+.cmd-meter.good i {
+  background: var(--ok);
+}
+.cmd-meter.warn i {
+  background: var(--warn);
+}
+.cmd-meter.bad i {
+  background: var(--del);
+}
+
+/* MCP servers: a table of each server, how it is reached, how it is, and what can be done to it. */
+.cmd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.cmd-table th {
+  padding: 0 8px 6px 0;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t3);
+  border-bottom: var(--hair) solid var(--line);
+}
+.cmd-table td {
+  padding: 8px 8px 8px 0;
+  vertical-align: middle;
+  border-bottom: var(--hair) solid var(--line);
+}
+.cmd-table tr:last-child td {
+  border-bottom: 0;
+}
+.mcp-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 200px;
+}
+.mcp-name .tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--well);
+  color: var(--t2);
+}
+.mcp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mcp-chips .chip {
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 11.5px;
+}
+.mcp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+.mcp-status.good .ic {
+  color: var(--ok);
+}
+.mcp-status.warn b {
+  color: var(--warn);
+}
+.mcp-status.bad {
+  color: var(--del);
+}
+.mcp-status.said {
+  align-items: flex-start;
+}
+.cmd-acts {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Background tasks: a row each, its output folded under it in the code face. */
+.cmd-rows li.task-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.task-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.task-gap {
+  width: 26px;
+  flex: none;
+}
+.task-line .mono {
+  font-size: 12.5px;
+}
+.task-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 12px;
+  color: var(--t3);
+  font-variant-numeric: tabular-nums;
+}
+.task-status.running {
+  color: var(--t2);
+}
+.task-status.failed {
+  color: var(--del);
+}
+.task-out {
+  margin: 0 0 0 34px;
+  padding: 8px 10px;
+  max-height: 200px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--code);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre;
+  user-select: text;
+}
+
+/* Every Web tab's page, in a layer of its own over the window's content (`page-view.ts`): each laid over its tab's
+   room while that is on screen, cut to what clips the room, and hidden otherwise. Under what floats over the content;
+   hidden while something is dragged in the window, so the places it can drop on show. */
+.web-pages {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+/* biome-ignore lint/correctness/noUnknownTypeSelector: Electron's own element for a page shown in the app */
+.web-pages webview {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease;
+}
+/* A new page is unseen until it has drawn its first load, then fades in (`page-view.ts`). */
+/* biome-ignore lint/correctness/noUnknownTypeSelector: Electron's own element for a page shown in the app */
+.web-pages webview.unpainted {
+  opacity: 0;
+}
+/* biome-ignore lint/correctness/noUnknownTypeSelector: Electron's own element for a page shown in the app */
+.web-pages webview.shown {
+  visibility: visible;
+  pointer-events: auto;
+}
+/* biome-ignore lint/correctness/noUnknownTypeSelector: Electron's own element for a page shown in the app */
+.web-pages.dragging webview.shown {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Elements picked on a page, in the reply box over its words and in the message sent: a chip each, the pointer and
+   the element's opening tag; in the box a remove button in its corner on rest. Resting on a chip shows its card. */
+.composer .elements,
+.elements.sent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.elements.sent {
+  margin-bottom: 8px;
+  white-space: normal;
+}
+/* In the reply box, three rows of them and half of a fourth show; more scroll, inside room for each remove button. */
+.composer .elements {
+  max-height: 136px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: -6px;
+  padding: 6px 6px 0 0;
+}
+.mine.only-files .elements.sent:last-child {
+  margin-bottom: 0;
+}
+.element {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.element-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 300px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  color: var(--t2);
+  font: inherit;
+  font-size: 12.5px;
+}
+.element-chip:hover,
+.element-chip.open {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--well), var(--ink) 6%);
+}
+.element-chip .ic {
+  color: var(--t3);
+}
+.element-chip .mono {
+  font-size: 12px;
+}
+.element > .ib {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--island);
+  box-shadow:
+    0 0 0 var(--hair) var(--line2),
+    var(--sh);
+  opacity: 0;
+  transition: opacity var(--t-fade) ease;
+}
+.element:hover > .ib,
+.element > .ib:focus-visible {
+  opacity: 1;
+}
+/* The card: what goes with the message of the element, its screenshot first; Show more opens its selector, page,
+   size and HTML under the rest. */
+.menu.element-card {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  width: 340px;
+  max-width: calc(100vw - 16px);
+  padding: 12px 14px 10px;
+  gap: 10px;
+  overflow-y: auto;
+  color: var(--ink);
+  white-space: normal;
+  text-align: left;
+  transform-origin: bottom left;
+}
+.menu.element-card:not(:popover-open) {
+  display: none;
+}
+.element-card header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--t3);
+}
+.element-card img {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  object-position: top left;
+  border-radius: 8px;
+  background: var(--sunk);
+  box-shadow: 0 0 0 var(--hair) var(--line2);
+}
+.element-card dl {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.element-card dl > div {
+  display: contents;
+}
+.element-card dt {
+  color: var(--t3);
+}
+.element-card dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.element-card dd.mono {
+  font-size: 12px;
+}
+.element-card dd.words {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.element-card dd.html {
+  max-height: 160px;
+  overflow: auto;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--well);
+  white-space: pre-wrap;
+}
+.element-more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--t3);
+  font: inherit;
+  font-size: 13px;
+}
+.element-more:hover {
+  color: var(--ink);
+  background: var(--hover);
+}

@@ -1,0 +1,129 @@
+/* The islands look: one ground, panels that float on it with a gap between them. Neutral greys, each theme tuned on
+   its own: in light the ground is the darker tone and the islands are white; in dark the ground is a near black with
+   no tint of blue, and the islands lift off it. Coral is the one accent. Outlines are hairlines.
+
+   Every colour is written once as its light and its dark value, and the page's colour scheme picks between them. The
+   scheme follows the system until the person pins one in Settings, which sets `data-theme` on the root. */
+:root {
+  color-scheme: light dark;
+
+  --ground: light-dark(#edeef0, #090909);
+  --island: light-dark(#ffffff, #111111);
+  --sunk: light-dark(#f6f7f8, #0d0d0d);
+  --ink: light-dark(#1a1b1e, #ededed);
+  --t2: light-dark(rgba(26, 27, 30, 0.74), rgba(237, 237, 237, 0.76));
+  --t3: light-dark(rgba(26, 27, 30, 0.64), rgba(237, 237, 237, 0.6));
+  --off: light-dark(rgba(26, 27, 30, 0.38), rgba(237, 237, 237, 0.34));
+  --line: light-dark(rgba(26, 27, 30, 0.08), rgba(237, 237, 237, 0.08));
+  --line2: light-dark(rgba(26, 27, 30, 0.16), rgba(237, 237, 237, 0.16));
+  --hover: light-dark(rgba(26, 27, 30, 0.05), rgba(237, 237, 237, 0.06));
+  --press: light-dark(rgba(26, 27, 30, 0.085), rgba(237, 237, 237, 0.1));
+  --well: light-dark(rgba(26, 27, 30, 0.055), rgba(237, 237, 237, 0.075));
+  --dots: light-dark(rgba(26, 27, 30, 0.14), rgba(237, 237, 237, 0.11));
+  /* An outline: one device pixel where a screen has two to the point, as fine as a line is drawn; a whole point
+     elsewhere, where half of one would not show. */
+  --hair: 1px;
+
+  --accent: #e0603a;
+  --accent-ink: light-dark(color-mix(in oklab, var(--accent) 74%, #000), color-mix(in oklab, var(--accent) 70%, #fff));
+  --tint: light-dark(color-mix(in oklab, var(--accent) 9%, #ffffff), color-mix(in oklab, var(--accent) 13%, #111111));
+  --tint-line: color-mix(in oklab, var(--accent) 36%, transparent);
+  --ok: light-dark(#2e7d6b, #4fb096);
+  --warn: light-dark(#8a5a00, #f2c46b);
+  --info: light-dark(#2f5fa8, #8ab4f8);
+  --add: light-dark(#23705f, #4fb096);
+  --add-bg: light-dark(#e6f4ec, #13241c);
+  --del: light-dark(#b4372d, #ff7b72);
+  --del-bg: light-dark(#fcecea, #2a1615);
+
+  --btn: light-dark(#1a1b1e, #ededed);
+  --btn-fg: light-dark(#ffffff, #111111);
+  /* A block of code (a command waiting for approval, a side of a conflict, code in a page) is a shade of the panel it
+     sits on, in either theme. */
+  --code: var(--well);
+  --code-fg: var(--ink);
+  /* A type's name in coloured code; code's other colours are the app's own (keyword the accent, string ok, …). */
+  --code-type: light-dark(#7a5ae0, #a58cff);
+
+  /* A terminal's screen is the panel it sits on, and its sixteen colours are tuned to read on that panel in each
+     theme: in light, "white" is a grey, so text a program writes in white still shows. Each is a plain colour, as the
+     emulator takes them. */
+  --term: var(--island);
+  --term-fg: var(--ink);
+  --term-cursor: var(--accent);
+  --term-select: rgba(224, 96, 58, 0.26);
+  --term-black: light-dark(#1a1b1e, #2a2a2a);
+  --term-red: light-dark(#b4372d, #f28b82);
+  --term-green: light-dark(#23705f, #7ccdb4);
+  --term-yellow: light-dark(#8a5a00, #e9c46a);
+  --term-blue: light-dark(#2f5fa8, #8ab4f8);
+  --term-magenta: light-dark(#8a3fb8, #c9a7f5);
+  --term-cyan: light-dark(#18788a, #7fd1e0);
+  --term-white: light-dark(#7b7e85, #e6e7ea);
+  --term-bright-black: light-dark(#5c5f66, #6e6e6e);
+  --term-bright-red: light-dark(#d0473b, #f6a9a2);
+  --term-bright-green: light-dark(#2b8a74, #9bdcc8);
+  --term-bright-yellow: light-dark(#a36d00, #f0d48f);
+  --term-bright-blue: light-dark(#3d74c7, #a9c8fa);
+  --term-bright-magenta: light-dark(#a057d1, #d8bef8);
+  --term-bright-cyan: light-dark(#1f8fa3, #a1dee9);
+  --term-bright-white: light-dark(#9a9da3, #ffffff);
+
+  /* Light lifts an island with a soft shadow; dark draws its edge and lets the ground do the rest. */
+  --sh:
+    0 0 0 var(--hair) var(--line), 0 1px 2px light-dark(rgba(16, 18, 22, 0.05), rgba(0, 0, 0, 0.3)),
+    0 8px 24px light-dark(rgba(16, 18, 22, 0.04), transparent);
+  --sh-chip: 0 0 0 var(--hair) var(--line), 0 1px 2px light-dark(rgba(16, 18, 22, 0.06), transparent);
+  --sh-card:
+    0 0 0 var(--hair) light-dark(rgba(26, 27, 30, 0.08), rgba(237, 237, 237, 0.16)),
+    0 2px 4px light-dark(rgba(16, 18, 22, 0.05), transparent),
+    0 12px 30px light-dark(rgba(16, 18, 22, 0.09), rgba(0, 0, 0, 0.5));
+  --sh-pop:
+    0 0 0 var(--hair) light-dark(rgba(26, 27, 30, 0.08), rgba(237, 237, 237, 0.16)),
+    0 18px 50px light-dark(rgba(16, 18, 22, 0.22), rgba(0, 0, 0, 0.65));
+
+  /* The colours a board's teams wear: each set of agents joined by lines has one. None is the accent, which says
+     that an agent needs you. */
+  --team-1: light-dark(#3b76e0, #6ea3ff);
+  --team-2: light-dark(#2f9460, #4cc38a);
+  --team-3: light-dark(#7a5ae0, #a58cff);
+  --team-4: light-dark(#b97f00, #efb440);
+  --team-5: light-dark(#1090a0, #3fc4d0);
+  --team-6: light-dark(#cf3f97, #f27ab9);
+
+  /* The resting pods of the mark at work: sand, darker on light and lighter on dark, as the Mac's pods. */
+  --pod-top: light-dark(#d8c6a8, #efe6d8);
+  --pod-left: light-dark(#bfa683, #dccbb4);
+  --pod-right: light-dark(#a88e6b, #c8b399);
+
+  /* The window's own corner on macOS 26 and later (AppKit's, read off a window of the shell's style), and the gap
+     everything keeps from its edge. A corner inside another is the outer one less the gap between them, so the islands'
+     corners and the sidebar's corner buttons run parallel to the window's. */
+  --window-r: 16px;
+  --gap: 6px;
+  --r: calc(var(--window-r) - var(--gap));
+  /* The band along the window's top: its corner, the sidebar's top and the page's top bar, all as tall as each
+     other. The shell sets the macOS buttons on its middle (`BAR` in `shell/main.ts`, the same number). */
+  --bar: 36px;
+  --sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Motion: one curve for things that move across the window, one short ease for things that fade or tint. */
+  --glide: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --t-move: 0.32s;
+  --t-fade: 0.14s;
+}
+
+@media (min-resolution: 2dppx) {
+  :root {
+    --hair: 0.5px;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

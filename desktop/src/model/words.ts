@@ -1,0 +1,103 @@
+/** What the engine's refusals say to the person, by their codes (the contract's `refusals`): a code with no words of its
+ *  own is said in general words. */
+const said: Record<string, string> = {
+  engine_unreachable:
+    'Murmello can’t reach its engine on this machine. It starts again on its own; try again in a moment.',
+  unauthorized: 'This app isn’t let in by the engine any more. Quit Murmello and open it again.',
+  invalid_request: 'That wasn’t something Murmello could do. Try again.',
+  route_not_found: 'The engine on that machine is older than this app, and can’t do that yet. Update Murmello there.',
+  machine_host_invalid: 'Type the machine as SSH reaches it: a name, an alias from your SSH config, or user@host.',
+  machine_exists: 'That machine is added already.',
+  machine_name_invalid: 'Give it a name.',
+  machine_not_found: 'That machine isn’t here anymore.',
+  pairing_ssh_off: 'No SSH server answers on this computer, so a phone can’t reach it.',
+  pairing_unsupported: 'Pairing a phone isn’t there on Windows yet.',
+  pairing_failed: 'The pairing couldn’t be set up: ~/.ssh/authorized_keys couldn’t be written.',
+  agent_not_found: 'That agent is gone.',
+  agent_state_conflict: 'The agent changed state. Try again.',
+  agent_not_running: 'This agent isn’t running. Start it first.',
+  agent_not_ended: 'End this agent first.',
+  agent_busy: 'This agent is working on something. Try again when it has finished.',
+  agent_unavailable: 'This agent can’t be reached right now.',
+  runtime_missing: 'That coding agent isn’t installed on this machine.',
+  runtime_too_old: 'That coding agent is older than Murmello can drive. Update it, then try again.',
+  profile_not_found: 'That profile isn’t there anymore.',
+  profile_is_own: 'Those are your own settings: Murmello leaves them as they are.',
+  profile_is_workspace: 'That is the Workspace agent’s profile: it is renamed and deleted by no one.',
+  profile_in_use: 'An agent is on that profile, ended ones included. Delete those agents first.',
+  profile_failed: 'The profile couldn’t be made. Check the disk has room, then try again.',
+  sign_in_failed: 'Claude Code’s sign-in didn’t start. Try again in a moment.',
+  sign_in_not_started: 'That sign-in ended. Start it again.',
+  sign_out_failed: 'Claude Code didn’t sign it out. Try again in a moment.',
+  folder_not_found: 'That folder isn’t there anymore.',
+  not_a_repository: 'That folder isn’t a git repository.',
+  worktree_failed: 'The worktree couldn’t be made. Check the repository, then try again.',
+  terminal_not_found: 'That shell has closed.',
+  files_path_invalid: 'That isn’t a file or folder in this agent’s folder.',
+  file_not_found: 'That file or folder isn’t there anymore.',
+  files_not_a_folder: 'That’s a file, not a folder. Open it to see what’s in it.',
+  files_not_a_file: 'That’s a folder, not a file. Open it to see its files.',
+  files_exists: 'Something there already has that name. Pick another.',
+  files_changed: 'The file changed since you opened it. Open it again to see what’s there now.',
+  files_unavailable: 'This agent’s files couldn’t be read right now. Try again in a moment.',
+  file_too_large: 'That file is over 20 MB, too large to save here.',
+  attachment_too_large: 'That file is over 20 MB, too large to add.',
+  attachment_name_invalid: 'That file’s name can’t be used. Rename it, then add it again.',
+  git_failed: 'Git couldn’t do that. Try again in a moment.',
+  git_branch_not_found: 'That branch isn’t there anymore.',
+  git_commit_not_found: 'That commit isn’t there anymore.',
+  git_branch_in_use: 'That branch is checked out in another folder.',
+  git_changes_in_the_way: 'Changes that aren’t committed would be overwritten. Commit or discard them first.',
+  git_branch_exists: 'A branch already has that name.',
+  git_branch_name_invalid: 'Git doesn’t take a branch of that name.',
+  git_branch_current: 'The folder is on that branch. Switch to another first.',
+  git_uncommitted: 'Something isn’t committed. Commit or discard it first.',
+  git_worktree_in_use: 'An agent works in that worktree. End it first.',
+  git_conflicts: 'It stopped at a conflict, so nothing was changed.',
+  git_nothing_to_commit: 'Nothing changed, so there’s nothing to commit.',
+  git_commit_refused: 'Git refused the commit: a hook or a conflict stopped it.',
+  git_file_not_changed: 'That file didn’t change.',
+  git_hunk_changed: 'That part changed meanwhile. Look again, then try again.',
+  git_behind: 'The remote has commits this branch doesn’t. Pull first, then push.',
+  git_no_remote: 'This repository has no remote to reach.',
+  git_remote_refused:
+    'The remote didn’t accept who you are. Sign in to it with git on this computer (or `gh auth login`), then try again.',
+  git_merge_refused: 'GitHub didn’t merge it: a check, a review or a conflict is in the way.',
+  gh_missing:
+    'Opening a pull request needs the GitHub CLI. Install it with `brew install gh`, then sign in with `gh auth login`.',
+  gh_signed_out: 'The GitHub CLI isn’t signed in. Run `gh auth login`, then try again.',
+  no_worktree: 'This agent works in its folder itself, not in a worktree.',
+  worktree_dirty: 'The worktree has changes that aren’t committed yet. Commit them first.',
+  no_base: 'The branch this worktree lands on is gone.',
+  merge_failed: 'Landing the work failed. Try again in a moment.',
+  update_failed: 'Bringing in the base’s changes failed. Try again in a moment.',
+};
+
+/** The words for a refusal's code. */
+export function errorWords(code: string): string {
+  return said[code] ?? 'Something went wrong. Try again in a moment.';
+}
+
+/** What a conversation's refusal says (the contract's `refusedCodes`, and the codes `@murmello/client` sets): a message,
+ *  an answer, a mode or a model that didn't go through. */
+export function conversationWords(code: string): string {
+  switch (code) {
+    case 'agent_unavailable':
+    case 'agent_not_found':
+      return 'The agent isn’t running. Start it again to carry on.';
+    case 'mode_invalid':
+      return 'That mode couldn’t be set.';
+    case 'model_invalid':
+      return 'That model couldn’t be set.';
+    case 'approval_answered':
+      return 'That was answered already.';
+    case 'approval_unknown':
+      return 'That isn’t waiting for an answer any more.';
+    case 'protocol_unsupported':
+      return 'This app and the engine don’t speak the same version. Update Murmello.';
+    case 'forbidden':
+      return 'That isn’t allowed here.';
+    default:
+      return 'That didn’t go through. Try again.';
+  }
+}

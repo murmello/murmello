@@ -1,0 +1,332 @@
+/* The app's own pages' parts: Settings, the agent profiles, and the list of keys. */
+
+/* ---- Settings ---------------------------------------------------------------------------------------------- */
+
+/* Settings as a page: its tabs in the island's head, the form under them a readable width, scrolling in the body. */
+.settings #settings-page {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 10px 16px 24px;
+}
+.settings-tabs {
+  margin-left: 8px;
+}
+.settings .said {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.settings .said b {
+  font-weight: 550;
+  color: var(--ink);
+}
+.settings .said small {
+  color: var(--t2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.settings .list.rows li {
+  gap: 10px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.settings .switch {
+  cursor: default;
+}
+.settings .switch:disabled {
+  opacity: 0.5;
+}
+/* A heading in a tab starts a group of its own: apart from the rows above it, close to its own. */
+.settings #settings-page h6 {
+  margin-bottom: 4px;
+}
+.settings #settings-page .list + h6 {
+  margin-top: 18px;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+}
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--ink);
+}
+.stepper button:disabled {
+  color: var(--off);
+}
+.stepper .mono {
+  min-width: 56px;
+  text-align: center;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.keys-list kbd {
+  flex: none;
+}
+
+/* Settings' issue actions: each a row of its glyph, its name and its place among the others, its instructions under
+   them in a box that grows with what is written. */
+.settings .ia-about {
+  max-width: 62ch;
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--t2);
+}
+.settings .list.rows li.ia {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 12px;
+}
+.settings .list.rows li.ia:first-child {
+  border-top: 0;
+}
+.ia-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ia-head .field {
+  flex: 0 1 240px;
+}
+.ia-head .field:focus-within,
+.ia-prompt:focus {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.ia-head .field input {
+  font-weight: 550;
+}
+.ia-head .ib:disabled {
+  color: var(--off);
+}
+.ia-prompt {
+  width: 100%;
+  min-height: 64px;
+  max-height: 260px;
+  field-sizing: content;
+  padding: 8px 10px;
+  overflow-y: auto;
+  border-radius: 8px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.ia-prompt::placeholder {
+  color: var(--t3);
+}
+.ia-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ia-foot small {
+  font-size: 12px;
+  color: var(--t3);
+}
+
+/* Settings' hooks: a row of choices that wraps. */
+.list.rows.form li.wrap {
+  align-items: flex-start;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.list.rows.form li.wrap .k {
+  padding-top: 4px;
+}
+.checks {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---- Agent profiles --------------------------------------------------------------------------------------- */
+
+/* A profile's card, as a machine's is: its head, what it is signed in as and holds, and what to do with it at its
+   foot. */
+.profile .kv dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Its folder is a long path: one line of it, the whole in its tip. */
+.profile .kv dd.mono {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--t2);
+}
+/* A new profile's name and what it starts as, each a row under its label, as a card's own rows are. */
+.profile-new {
+  align-items: center;
+  row-gap: 9px;
+}
+.profile-new label {
+  cursor: default;
+}
+/* What to do with a profile, at the foot of its card however tall the row makes it: at the right, the main one last.
+   The row stands a gap in from the card's edge, and a button's corner is the card's less that gap. */
+.profile-foot {
+  --outer-r: var(--r);
+  --inset: var(--gap);
+  margin: auto calc(var(--inset) - 16px) calc(var(--inset) - 12px);
+  padding-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--inset);
+}
+.profile-foot .btn {
+  height: 28px;
+  border-radius: calc(var(--outer-r) - var(--inset));
+}
+/* A sign-in under way: what to do in the browser, where the code it ends with goes, and a way out. */
+.profile-signin {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--sunk);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--t2);
+}
+.profile-signin p {
+  margin: 0;
+}
+.profile-signin .row-gap {
+  flex-wrap: wrap;
+}
+.profile-signin .field {
+  width: auto;
+  flex: 1;
+  min-width: 120px;
+}
+.profile .machine-note + .profile-signin {
+  margin-top: 10px;
+}
+.profile .profile-signin + .kv {
+  margin-top: 12px;
+}
+
+/* A signed-out profile, said where an agent on it is made or written to: what it means, and Sign in at the right. */
+.signin-ask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--t2);
+}
+.signin-ask > .ic {
+  flex: none;
+  color: var(--accent);
+}
+/* Over an agent's reply box: a strip as round as the box at its top, whose foot the box stands on, so the two read
+   as one. Its button's corner is the strip's less the room round it, as the box's own buttons are. */
+.signin-line {
+  --outer-r: 16px;
+  --inset: 8px;
+  margin-bottom: calc(-1 * var(--outer-r));
+  padding: var(--inset) var(--inset) calc(var(--inset) + var(--outer-r)) 14px;
+  border-radius: var(--outer-r) var(--outer-r) 0 0;
+  background: var(--tint);
+  box-shadow: inset 0 0 0 var(--hair) var(--tint-line);
+}
+.signin-line + .box {
+  position: relative;
+}
+.signin-line .btn {
+  height: 28px;
+  border-radius: calc(var(--outer-r) - var(--inset));
+}
+/* The sign-in under way is the strip's own content there, not a panel inside it. */
+.signin-line .profile-signin {
+  padding: 4px 0 0;
+  background: none;
+}
+.signin-line .profile-signin .field {
+  background: var(--island);
+}
+/* Under a new agent's first message, a row of its own. */
+.draft-signin {
+  flex-basis: 100%;
+}
+.draft-signin .profile-signin {
+  padding: 0;
+  background: none;
+}
+
+/* A profile given to an agent to set up, as the message that asked shows it: drawn as an issue given is, with the
+   profile's folder on one line. */
+.setup-card-folder {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- The utility panel's button, and the panel uncovered beside it -------------------------------------------- */
+
+/* The button is drawn once, at its pane's top right corner over the islands, where the head of whichever island
+   ends there keeps room for it: it stands still while the panel opens and closes. 8px in from the top and the right,
+   as a head's last button is. */
+:where(.isles:has(> .panel-pin)) {
+  position: relative;
+}
+.panel-pin {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+}
+:root.in-shell .panel-pin {
+  -webkit-app-region: no-drag;
+}
+.panel-room {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+/* The conversation's head keeps the room only while the panel is hidden. It closes and opens in step with the
+   panel's column (and takes the head's 8px gap with it), so the head's other buttons are never under the button. */
+.talk > .ih > .panel-room {
+  width: 0;
+  margin-left: -8px;
+  transition:
+    width var(--t-move) var(--glide),
+    margin-left var(--t-move) var(--glide);
+}
+.util-closed > .talk > .ih > .panel-room {
+  width: 28px;
+  margin-left: 0;
+}
+/* The panel is uncovered where it stands, not slid in: its island keeps to the column's right edge, and the
+   conversation's island, drawn over it, draws back off it. Nothing of the panel's head moves under the button. */
+.ucol > .ustack {
+  align-self: flex-end;
+}
+.util-full .ucol > .ustack {
+  align-self: stretch;
+}
+.isles:has(> .ucol) > .talk {
+  z-index: 1;
+}
