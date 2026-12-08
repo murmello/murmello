@@ -426,10 +426,12 @@ export class Conversation {
   /** The reply and the reasoning streaming now, not yet logged. */
   streaming = '';
   thinking = '';
-  /** A turn is running. */
+  /** A turn is running and nothing in it waits for the person: something is being done. */
   working = false;
   /** What the running turn does now: its last tool call's title. */
   step?: string | undefined;
+  /** When the running turn began, as its own event says, so a wait for the person counts in it. Unset where its
+   *  start was not read. */
   turnStarted?: number | undefined;
   /** The approval that waits for the person, as the host's state says it. */
   approval: Approval | null = null;
@@ -1218,9 +1220,10 @@ export class Conversation {
         const agent = object(state, 'agent'),
           id = string(agent, 'id');
         if (id) this.agent = { id, name: string(agent, 'name') ?? '' };
-        this.setWorking(string(state, 'turn') === 'running');
+        const running = string(state, 'turn') === 'running';
         this.approval = parseApproval(state.approval);
-        if (this.approval) this.setWorking(false);
+        if (!running) this.turnStarted = undefined;
+        this.setWorking(running && !this.approval);
         const accepts = strings(state, 'accepts');
         this.steers = accepts.includes('steer');
         this.takesIds = accepts.includes('prompt.id');
@@ -1414,12 +1417,8 @@ export class Conversation {
   }
 
   private setWorking(on: boolean) {
-    if (on && !this.working) this.turnStarted = Date.now();
     const ended = this.working && !on;
-    if (!on) {
-      this.step = undefined;
-      this.turnStarted = undefined;
-    }
+    if (!on) this.step = undefined;
     this.working = on;
     // The turn is over: the next queued message goes.
     if (ended && !this.approval && !this.starting && this.waiting.length) this.deliver(this.waiting.shift()!);
@@ -1639,8 +1638,13 @@ export class Conversation {
         break;
       }
       case 'turn': {
-        if (event.state !== 'started') this.clearStream();
-        this.setWorking(event.state === 'started');
+        const started = event.state === 'started';
+        if (!started) this.clearStream();
+        // The start is the event's own time: read back from the log later, now is only when it was read.
+        const at = started ? Date.parse(string(event, 'at') ?? '') : NaN;
+        this.turnStarted = Number.isNaN(at) ? undefined : at;
+        // The state came before the log was read back: an approval it says is waiting leaves nothing being done.
+        this.setWorking(started && !this.approval);
         const usage = usageOf(object(event, 'usage'));
         if (event.state === 'ended' && usage) this.upsert({ id: n, kind: 'turn', usage });
         break;
