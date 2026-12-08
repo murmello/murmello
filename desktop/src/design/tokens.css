@@ -91,10 +91,9 @@
   --team-5: light-dark(#1090a0, #3fc4d0);
   --team-6: light-dark(#cf3f97, #f27ab9);
 
-  /* The resting pods of the mark at work: sand, darker on light and lighter on dark, as the Mac's pods. */
-  --pod-top: light-dark(#d8c6a8, #efe6d8);
-  --pod-left: light-dark(#bfa683, #dccbb4);
-  --pod-right: light-dark(#a88e6b, #c8b399);
+  /* The last of the mark's three heads, a grey that stands back on either ground; the front one is the ink, the one
+     between them the accent. */
+  --mark-back: light-dark(#c4c5c9, #4a4a4a);
 
   /* The window's own corner on macOS 26 and later (AppKit's, read off a window of the shell's style), and the gap
      everything keeps from its edge. A corner inside another is the outer one less the gap between them, so the islands'

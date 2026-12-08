@@ -688,37 +688,57 @@
 .notice.problem {
   color: var(--ink);
 }
-/* The pods mark at work (kit.tsx WorkingMark): each pod lifted 11.6 and set down in the first 55% of a 1.4 s beat. */
+/* The mark at work (kit.tsx WorkingMark): each head lifted 62 of the mark's own units and set down in the first 55% of
+   a 1.4 s beat; the front one's eyes shut and open once it has landed. */
 .wm {
   flex: none;
   overflow: visible;
 }
-.wm .sand0 {
-  fill: var(--pod-left);
+.wm .front {
+  fill: var(--ink);
 }
-.wm .sand1 {
-  fill: var(--pod-right);
+.wm .mid {
+  fill: var(--accent);
 }
-.wm .sand2 {
-  fill: var(--pod-top);
+.wm .back {
+  fill: var(--mark-back);
 }
-.wm .pod {
+.wm .head {
   animation: wm-lift 1.4s cubic-bezier(0.33, 0, 0.67, 1) infinite;
+}
+.wm .eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wm-blink 1.4s linear infinite;
 }
 @keyframes wm-lift {
   0% {
     transform: translateY(0);
   }
   22% {
-    transform: translateY(-11.6px);
+    transform: translateY(-62px);
   }
   55%,
   100% {
     transform: translateY(0);
   }
 }
+@keyframes wm-blink {
+  0%,
+  61% {
+    transform: scaleY(1);
+  }
+  66% {
+    transform: scaleY(0.1);
+  }
+  72%,
+  100% {
+    transform: scaleY(1);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .wm .pod {
+  .wm .head,
+  .wm .eye {
     animation: none;
   }
 }

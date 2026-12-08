@@ -11,82 +11,83 @@ export function Icon({ name, size, className }: { name: string; size?: 'sm' | 'l
   return <i className={cx('ic', `i-${name}`, size, className)} aria-hidden="true" />;
 }
 
-/** The pods mark at work, every app's (the Mac's KitWorkingMark, the phone's PodsMark, the web's WorkingMark): four
- *  isometric pods, the orange one at the back, each lifted 11.6 in turn (back, left, front, right, 0.18 s apart) on a
- *  1.4 s beat and still for its last 45%. Each mark starts its pods where the clock's beat is, so every mark on screen
- *  moves in step; still under Reduce Motion (`design/kit.css`). */
-const pods = [
-  { x: 0, y: -44.8, h: 24.8, delay: 0 },
-  { x: -34.6, y: 20, h: 20, delay: 0.18 },
-  { x: 34.6, y: 20, h: 20, delay: 0.54 },
-  { x: 0, y: 40, h: 20, delay: 0.36 },
-];
-/** A pod's top half-width and half-height. */
-const half = 27,
-  rise = 15.6;
-/** A pod's faces, left, right, then top, with its top diamond's centre at (x, y) and its sides `h` tall. */
-const podFaces = ({ x, y, h }: { x: number; y: number; h: number }) => [
-  `${x - half},${y} ${x},${y + rise} ${x},${y + rise + h} ${x - half},${y + h}`,
-  `${x + half},${y} ${x},${y + rise} ${x},${y + rise + h} ${x + half},${y + h}`,
-  `${x},${y - rise} ${x + half},${y} ${x},${y + rise} ${x - half},${y}`,
-];
-/** The orange pod's shading, each face a two-stop gradient where it stands: its sides top to bottom, its top corner to corner. */
-const hot = pods[0]!;
-const hotShades: [from: string, to: string, x1: number, y1: number, x2: number, y2: number][] = [
-  ['#FF8A4D', '#FF6A45', hot.x - half, hot.y, hot.x - half, hot.y + rise + hot.h],
-  ['#EA5E7A', '#D84A6E', hot.x + half, hot.y, hot.x + half, hot.y + rise + hot.h],
-  ['#FFD27A', '#FFB45E', hot.x - half, hot.y - rise, hot.x + half, hot.y + rise],
-];
+/** The mark at work, the app's own mark moving: its three heads, each lifted 62 in turn (back, middle, front, 0.18 s
+ *  apart) on a 1.4 s beat and still for its last 45%; the front one blinks once it has landed. A head behind is cut by
+ *  the one in front grown by the gap, and the cut moves with that head, so the gap between two never closes. Each mark
+ *  starts its heads where the clock's beat is, so every mark on screen moves in step; still under Reduce Motion
+ *  (`design/kit.css`). The heads are the icon's (`scripts/draw-icon.mjs`) with plain arcs for corners, a wider gap and
+ *  larger eyes, as the icon's smallest sizes have: at 14 to 16 wide nothing finer shows. */
+type Head = { cx: number; cy: number; a: number; delay: number };
+const back: Head = { cx: 336, cy: 688, a: 173, delay: 0 };
+const mid: Head = { cx: 444, cy: 580, a: 215, delay: 0.18 };
+const front: Head = { cx: 596, cy: 428, a: 262, delay: 0.36 };
+/** The gap between two heads, a corner's radius in parts of its head's half-size, and how far a head is lifted. */
+const GAP = 46,
+  CORNER = 0.52,
+  LIFT = 62;
+/** The square the resting mark fills, and a rectangle wider than anything the mark draws, for a mask to start from. */
+const BOX = { x: 154.5, y: 157.5, side: 712 };
+const ALL = { x: 0, y: -200, width: 1024, height: 1424 };
+const tenth = (value: number) => Math.round(value * 10) / 10;
+/** A head as a path: a square of half-size `a` about (cx, cy) with round corners; `more` grows it, corners and all. */
+function headPath({ cx, cy, a }: Head, more = 0): string {
+  const half = a + more;
+  const r = tenth(a * CORNER + more);
+  const side = tenth(2 * (half - r));
+  return `M${tenth(cx - half + r)} ${cy - half}h${side}a${r} ${r} 0 0 1 ${r} ${r}v${side}a${r} ${r} 0 0 1 ${-r} ${r}h${-side}a${r} ${r} 0 0 1 ${-r} ${-r}v${-side}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
+}
+/** The front head's eyes, two pills. In parts of the head's half-size: an eye's width and height, how far it is from
+ *  the middle, how far below it. */
+const EYE = { w: 0.295, h: 0.543, apart: 0.28, below: 0.08 };
+const eyes = [-1, 1].map((side) => ({
+  x: tenth(front.cx + side * EYE.apart * front.a - (EYE.w * front.a) / 2),
+  y: tenth(front.cy + EYE.below * front.a - (EYE.h * front.a) / 2),
+  width: tenth(EYE.w * front.a),
+  height: tenth(EYE.h * front.a),
+  rx: tenth((EYE.w * front.a) / 2),
+}));
 const BEAT = 1.4;
 
-/** `size` wide. It is laid out 137 units tall and draws 13 more above, so a lifted pod is never cut off. */
+/** `size` wide and as tall at rest; it draws a lift's height more above, so a lifted head is never cut off. */
 export function WorkingMark({ size = 16 }: { size?: number }) {
-  // The gradients' ids, which `url(#…)` names: only the characters an id may have there.
+  // The masks' ids, which `url(#…)` names: only the characters an id may have there.
   const id = `wm${useId().replace(/[^\w-]/g, '')}`;
   const into = useRef((Date.now() / 1000) % BEAT).current;
+  const starts = (head: Head) => ({ animationDelay: `${(head.delay - into).toFixed(3)}s` });
   return (
     <svg
       className="wm"
       width={size}
-      height={(size * 150) / 124}
-      viewBox="-62 -74 124 150"
-      style={{ marginTop: (-size * 13) / 124 }}
+      height={(size * (BOX.side + LIFT)) / BOX.side}
+      viewBox={`${BOX.x} ${BOX.y - LIFT} ${BOX.side} ${BOX.side + LIFT}`}
+      style={{ marginTop: (-size * LIFT) / BOX.side }}
       aria-hidden="true"
     >
       <defs>
-        {hotShades.map(([from, to, x1, y1, x2, y2], side) => (
-          <linearGradient
-            // biome-ignore lint/suspicious/noArrayIndexKey: two fixed shades, one per side, never reordered
-            key={side}
-            id={`${id}${side}`}
-            gradientUnits="userSpaceOnUse"
-            x1={x1}
-            y1={y1}
-            x2={x2}
-            y2={y2}
-          >
-            <stop offset="0" stopColor={from} />
-            <stop offset="1" stopColor={to} />
-          </linearGradient>
-        ))}
-      </defs>
-      {pods.map((pod, index) => (
-        <g
-          // biome-ignore lint/suspicious/noArrayIndexKey: the pods are fixed geometry, never reordered
-          key={index}
-          className="pod"
-          style={{ animationDelay: `${(pod.delay - into).toFixed(3)}s` }}
-        >
-          {podFaces(pod).map((points, side) => (
-            <polygon
-              // biome-ignore lint/suspicious/noArrayIndexKey: a pod's faces are fixed geometry, never reordered
-              key={side}
-              points={points}
-              {...(index === 0 ? { fill: `url(#${id}${side})` } : { className: `sand${side}` })}
-            />
+        <mask id={`${id}m`} maskUnits="userSpaceOnUse" {...ALL}>
+          <rect {...ALL} fill="#fff" />
+          <path className="head" style={starts(mid)} d={headPath(mid, GAP)} fill="#000" />
+        </mask>
+        <mask id={`${id}f`} maskUnits="userSpaceOnUse" {...ALL}>
+          <rect {...ALL} fill="#fff" />
+          <path className="head" style={starts(front)} d={headPath(front, GAP)} fill="#000" />
+        </mask>
+        <mask id={`${id}e`} maskUnits="userSpaceOnUse" {...ALL}>
+          <rect {...ALL} fill="#fff" />
+          {eyes.map((eye) => (
+            <rect key={eye.x} className="eye" style={starts(front)} {...eye} fill="#000" />
           ))}
-        </g>
-      ))}
+        </mask>
+      </defs>
+      <g mask={`url(#${id}m)`}>
+        <path className="head back" style={starts(back)} d={headPath(back)} />
+      </g>
+      <g mask={`url(#${id}f)`}>
+        <path className="head mid" style={starts(mid)} d={headPath(mid)} />
+      </g>
+      <g className="head" style={starts(front)}>
+        <path className="front" mask={`url(#${id}e)`} d={headPath(front)} />
+      </g>
     </svg>
   );
 }

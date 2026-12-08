@@ -910,7 +910,7 @@ const EntryView = memo(function EntryView({
   }
 });
 
-/** What the agent is doing while a turn runs, after the pods mark at work (the chat's at 16, a card's smaller, at 14),
+/** What the agent is doing while a turn runs, after the mark at work (the chat's at 16, a card's smaller, at 14),
  *  and the time on the turn, ticking each second. */
 function Working({
   conversation,
