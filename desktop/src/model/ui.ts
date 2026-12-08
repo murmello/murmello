@@ -14,7 +14,8 @@ export type Route =
   | { screen: 'needs-you' }
   | { screen: 'machines' }
   | { screen: 'settings' }
-  /** The profiles agents are made on. */
+  /** The profiles an agent can be made on. Nothing leads here for now: every agent is made on the person's own
+   *  settings, and the page waits for the kinds of agent that will each have a profile. */
   | { screen: 'profiles' };
 
 /** The kinds of tab. */
@@ -154,7 +155,7 @@ function kept(): Partial<UI> {
 function knownRoute(route: unknown): Route | null {
   const screen = (route as { screen?: unknown } | null)?.screen;
   if (screen === 'agent') return typeof (route as { agent?: unknown }).agent === 'string' ? (route as Route) : null;
-  return ['home', 'needs-you', 'machines', 'settings', 'profiles'].includes(screen as string) ? (route as Route) : null;
+  return ['home', 'needs-you', 'machines', 'settings'].includes(screen as string) ? (route as Route) : null;
 }
 
 export function initialUI(first: Route, saved: Partial<UI> = {}): UI {

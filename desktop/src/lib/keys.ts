@@ -20,7 +20,7 @@ const letters: Record<string, Command> = {
 /** The agent's page's keys, as the Mac app had them: a new shell in a Terminal tab of its own (⌘T), the tab in front
  *  closed (⌘W), the next or the last tab (⌃Tab, ⌃⇧Tab), the agent beside the others (⌘\), the utility
  *  island alone on the stage (⇧⌘↩), Files' search (⇧⌘F), a tool's tab (Changes ⇧⌘G, Web ⇧⌘B, Pull request ⇧⌘P,
- *  Issues ⇧⌘I, the Workspace agent ⇧⌘K); and from anywhere Needs you (⇧⌘Y), Agent profiles (⇧⌘L) and Machines (⇧⌘M). */
+ *  Issues ⇧⌘I, the Workspace agent ⇧⌘K); and from anywhere Needs you (⇧⌘Y) and Machines (⇧⌘M). */
 export type PageKey =
   | 'new-shell'
   | 'close-tab'
@@ -30,7 +30,6 @@ export type PageKey =
   | 'find-files'
   | 'machines'
   | 'needs-you'
-  | 'profiles'
   | 'show-changes'
   | 'show-web'
   | 'show-pr'
@@ -42,7 +41,6 @@ const shifted: Record<string, PageKey> = {
   f: 'find-files',
   m: 'machines',
   y: 'needs-you',
-  l: 'profiles',
   g: 'show-changes',
   b: 'show-web',
   p: 'show-pr',

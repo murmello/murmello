@@ -1,18 +1,11 @@
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { effortsNamed, ModelMenu } from '../agent/ModelMenu.tsx';
 import { SignInAsk } from '../agent/ProfileSignIn.tsx';
 import { cx, Empty, Icon } from '../kit.tsx';
 import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
-import {
-  accountWords,
-  noteProfile,
-  OWN_PROFILE,
-  PROFILE_RUNTIME,
-  type Profile,
-  profilesKept,
-} from '../model/profiles.ts';
+import { noteProfile, OWN_PROFILE, PROFILE_RUNTIME, type Profile, profilesKept } from '../model/profiles.ts';
 import { useStore } from '../model/store.ts';
 import type { Runtime, WorktreeAsk } from '../model/types.ts';
 import { go, rememberStart, setFirstDraft, ui } from '../model/ui.ts';
@@ -116,17 +109,15 @@ export function NewAgent() {
       current = false;
     };
   }, [source, folder, here, repository]);
-  // The profile it is made on: its machine's, as last read and read again as the machine is picked; the person's own
-  // until another is. An engine without profiles (an older one on another machine) offers none.
+  // An agent is made on the person's own settings, and no other profile is offered. Its machine's profiles are still
+  // read, as last read and again as the machine is picked: for whether those settings are signed in, and for the
+  // folders that are a profile's own. An engine without profiles (an older one on another machine) lists none.
   const listed = useKept<Profile[]>(profilesKept(machine), () => source.profiles.list(machine), { lasting: true });
-  // The Workspace agent's profile is the engine's to put an agent on: it isn't offered.
-  const profiles = useMemo(() => (listed.value ?? NO_PROFILES).filter((each) => !each.workspace), [listed.value]);
-  const [profile, setProfile] = useState(OWN_PROFILE);
+  const profiles = listed.value ?? NO_PROFILES;
   // A profile's own folder is no project: an agent last started there to set it up isn't where the next starts. Looked
   // at once for each machine, when its profiles are known, so a folder typed after that stays.
   const looked = useRef<string | null>(null);
   useEffect(() => {
-    if (looked.current !== machine) setProfile(OWN_PROFILE);
     if (!profiles.length || looked.current === machine) return;
     looked.current = machine;
     const settings = (each: string) => profiles.some((kept) => kept.directory === each);
@@ -134,7 +125,7 @@ export function NewAgent() {
       settings(now) ? ((ui.get().folders[machine] ?? []).find((each) => !settings(each)) ?? '~') : now,
     );
   }, [machine, profiles]);
-  const madeOn = runtime === PROFILE_RUNTIME ? profiles.find((each) => each.id === profile) : undefined;
+  const madeOn = runtime === PROFILE_RUNTIME ? profiles.find((each) => each.id === OWN_PROFILE) : undefined;
   const signedOut = madeOn?.account?.signedIn === false;
   // What signing it in here reads of it: kept in the sheet, and for the rest of the window.
   const alter = listed.change;
@@ -183,7 +174,6 @@ export function NewAgent() {
         worktree,
         ...(sandboxed && shown?.sandbox ? { sandbox: true } : {}),
         ...(model || effort ? { model: { ...(model ? { model } : {}), ...(effort ? { effort } : {}) } } : {}),
-        ...(madeOn && !madeOn.own ? { profile: madeOn.id } : {}),
       })
       .then(
         (agent) => {
@@ -279,19 +269,6 @@ export function NewAgent() {
                     note: each.installed ? `Version ${each.installed}` : 'Not installed',
                   }))}
                   onPick={pickRuntime}
-                />
-              ) : null}
-              {runtime === PROFILE_RUNTIME && profiles.length > 1 ? (
-                <Picker
-                  label="The profile it is made on"
-                  value={profile}
-                  icon="profiles"
-                  options={profiles.map((each) => ({
-                    id: each.id,
-                    name: each.own ? 'Your own' : each.name,
-                    note: accountWords(each),
-                  }))}
-                  onPick={setProfile}
                 />
               ) : null}
               {listedModels.length ? (

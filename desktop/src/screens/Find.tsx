@@ -79,7 +79,6 @@ export function everything(world: World, view: UI): Found[] {
   return [
     ...agents,
     place('go:needs-you', 'Needs you', 'inbox', () => go({ screen: 'needs-you' })),
-    place('go:profiles', 'Agent profiles', 'profiles', () => go({ screen: 'profiles' })),
     place('go:machines', 'Machines', 'machines', () => go({ screen: 'machines' })),
     command('do:new-agent', 'New agent', 'new', shortcut('N'), () => openNewAgent()),
     command('do:add-machine', 'Add a machine', 'machines', null, openAddMachine),

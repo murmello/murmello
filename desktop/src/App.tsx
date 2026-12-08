@@ -104,7 +104,7 @@ function pageKey(key: PageKey, source: Source): boolean {
   const state = ui.get();
   if (state.sheet) return false;
   // The pages kept apart from any agent, from anywhere.
-  if (key === 'machines' || key === 'needs-you' || key === 'profiles') {
+  if (key === 'machines' || key === 'needs-you') {
     go({ screen: key });
     return true;
   }

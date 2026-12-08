@@ -29,8 +29,8 @@ Claude Code is the first coding agent it drives. The engine takes one driver per
 - **Its work beside it.** Next to a conversation are the agent's changes, with their diffs, commits and pushes, its
   terminals, its files, a web view of what it builds, its pull request and the issues of your tracker.
 - **A Workspace agent.** A side chat that sees your agents and can direct them.
-- **Your own sign-in.** Agents run signed in as you are on your computer. A profile keeps settings and a sign-in of
-  its own, so work and personal accounts stay apart.
+- **Your own sign-in.** Agents run on the installation you already have, with its settings, signed in as you are on
+  your computer.
 - **As much freedom as you give it.** You choose what an agent may do without asking, and its shell commands can be
   confined to a sandbox.
 - **Other computers.** Add a machine over SSH and run agents there. They work on while your laptop sleeps.
