@@ -1953,6 +1953,13 @@ dialog.sheet.cookies {
   border-radius: 7px;
   box-shadow: 0 0 0 var(--hair) var(--line);
 }
+/* A drawing fills the room there is: it is sharp at any size. */
+.fimg img.vector {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--sunk);
+}
 
 /* Pull request, Issues and Screen */
 .list.padded {
@@ -5579,6 +5586,21 @@ button.link:hover {
 .prose a:hover {
   text-decoration: underline;
 }
+/* A code span that names one of the agent's files: pressed, it opens. Its quiet underline says it leads somewhere,
+   and it wraps with the words around it. */
+.prose-file {
+  display: inline;
+  cursor: pointer;
+}
+.prose-file code {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 42%, transparent);
+  text-underline-offset: 3px;
+}
+.prose-file:hover code {
+  color: var(--info);
+  text-decoration-color: currentColor;
+}
 .prose blockquote {
   padding: 2px 0 2px 12px;
   border-left: 2px solid var(--line2);
@@ -5825,6 +5847,76 @@ button.link:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* The pictures a reply names, under it, each as tall as the next so a row of them reads as one; one alone is given
+   more room. Pressed, a picture opens big. A picture that isn't there leaves no gap. */
+.reply-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.reply-pictures:empty {
+  display: none;
+}
+.reply-picture {
+  max-width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--sunk);
+  box-shadow: 0 0 0 var(--hair) var(--line);
+  cursor: zoom-in;
+}
+.reply-picture img {
+  display: block;
+  width: auto;
+  height: 132px;
+  max-width: 100%;
+  object-fit: contain;
+}
+.reply-pictures.one .reply-picture img {
+  height: 260px;
+}
+
+/* A picture shown big, over the window: the sheet is as large as the picture, up to the window. A drawing fills the
+   room there is, since it is sharp at any size; a photograph is never made larger than it is. */
+dialog.sheet.picture {
+  --sheet-pad: 10px;
+  width: auto;
+  max-width: calc(100% - 48px);
+  overflow: hidden;
+}
+.picture-in {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.picture-stage {
+  display: grid;
+  place-items: center;
+  min-width: 320px;
+  min-height: 200px;
+  padding: var(--sheet-pad) var(--sheet-pad) 0;
+}
+.picture-stage img {
+  display: block;
+  max-width: min(1280px, calc(100vw - 68px));
+  max-height: calc(100vh - 150px);
+  border-radius: var(--sheet-inner-r);
+  background: var(--sunk);
+  object-fit: contain;
+}
+.picture-stage img.vector {
+  width: min(860px, calc(100vw - 68px));
+  height: min(640px, calc(100vh - 150px));
+}
+.picture-in figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--sheet-pad) 8px 16px;
+  color: var(--t2);
+  font-size: 12px;
 }
 
 /* A run of steps: one quiet line of what they did, opened to each. */

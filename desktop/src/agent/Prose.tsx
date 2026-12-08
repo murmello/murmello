@@ -8,6 +8,7 @@ import { linesOf } from '../model/syntax.ts';
 import { openLink } from '../model/web-pages.ts';
 import { Tokens } from '../utility/Markdown.tsx';
 import { useSource } from '../world.tsx';
+import { FileCode, openFile, openWords, useFile } from './FileLinks.tsx';
 
 /** The agent whose words these are: a shell block's Run types into a new shell beside it. */
 const Speaker = createContext<string | null>(null);
@@ -58,20 +59,33 @@ function CodeBar({ language, text }: { language: string | null; text: string }) 
 const endingOf = (className: string | undefined) => /language-([\w+-]+)/.exec(className ?? '')?.[1] ?? 'txt';
 
 /** Code in a reply: inline as `code`, a fenced block in the colours its language takes, with its language named. */
-/** A link an agent wrote: only an address on the web opens, in a Web tab beside the agent or in the person's browser,
- *  as the Web tab's settings say (`openLink`). */
+/** A link an agent wrote. One to a file of its own opens it: a picture big, anything else in its Files tab. Of the
+ *  rest only an address on the web opens, in a Web tab beside the agent or in the person's browser, as the Web tab's
+ *  settings say (`openLink`). */
 function Link({ href, children }: { href?: string | undefined; children?: ReactNode }) {
   const agent = useContext(Speaker);
+  const file = useFile(agent, href ?? '', true);
   return (
     <a
       href={href}
+      {...(file ? { 'data-tip': openWords(file) } : {})}
       onClick={(event) => {
         event.preventDefault();
-        if (href) openLink(agent, href);
+        if (file && agent) openFile(agent, file);
+        else if (href) openLink(agent, href);
       }}
     >
       {children}
     </a>
+  );
+}
+
+/** A code span in a reply: one that names a file of the speaker's opens it. */
+function Span({ text, children }: { text: string; children?: ReactNode }) {
+  return (
+    <FileCode agent={useContext(Speaker)} text={text}>
+      {children}
+    </FileCode>
   );
 }
 
@@ -81,7 +95,7 @@ const parts: Components = {
   code: ({ className, children }) => {
     const text = String(children ?? '');
     // A fenced block ends with its line break; an inline span never holds one.
-    if (!className && !text.includes('\n')) return <code>{children}</code>;
+    if (!className && !text.includes('\n')) return <Span text={text}>{children}</Span>;
     const ending = endingOf(className);
     const lines = text.replace(/\n$/, '').split('\n');
     return (

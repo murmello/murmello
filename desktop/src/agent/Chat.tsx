@@ -20,6 +20,7 @@ import { splitAttachments } from '../model/attached.ts';
 import { splitElements } from '../model/elements.ts';
 import { issueLine, splitIssue } from '../model/given-issue.ts';
 import { logged, newAfter, stillNew } from '../model/new-since.ts';
+import { PICTURE, showPicture } from '../model/pictures.ts';
 import { setUpLine, splitSetUp } from '../model/profile-setup.ts';
 import { revealFile } from '../model/reveal.ts';
 import { sent } from '../model/sent.ts';
@@ -33,6 +34,7 @@ import { Asides } from './Asides.tsx';
 import { CommandOutput, CopyText } from './CommandOutput.tsx';
 import { AttachedChip } from './Composer.tsx';
 import { ElementChip } from './ElementChip.tsx';
+import { ReplyPictures, usePicture } from './FileLinks.tsx';
 import { IssueCard } from './IssueCard.tsx';
 import { NotConnected } from './NotConnected.tsx';
 import { ProfileSetUpCard } from './ProfileSetUpCard.tsx';
@@ -299,43 +301,18 @@ function StepRow({ step, agent }: { step: Step; agent: string }) {
   );
 }
 
-/** The pictures a step can show of what it read: the kinds the page draws as data. */
-const PICTURE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
-
-/** A picture the agent looked at, small, read from its folder as the Files tab reads it; a press shows it there. */
+/** A picture the agent looked at, small, read from its folder as the Files tab reads it; a press shows it big. */
 function Picture({ agent, path }: { agent: string; path: string }) {
-  const source = useSource();
   const place = useWorld((world) => agentIn(world, agent)?.place ?? '');
   const inside = inFolder(path, place);
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!inside) return;
-    let current = true;
-    source
-      .files(agent)
-      .preview(inside)
-      .then((read) => {
-        const content = read.content;
-        if (
-          current &&
-          content.kind === 'image' &&
-          /^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(content.contentType) &&
-          /^[A-Za-z0-9+/=]+$/.test(content.data)
-        )
-          setUrl(`data:${content.contentType};base64,${content.data}`);
-      })
-      .catch(() => undefined);
-    return () => {
-      current = false;
-    };
-  }, [agent, inside, source]);
+  const url = usePicture(agent, inside);
   if (!inside || !url) return null;
   return (
     <button
       type="button"
       className="step-picture"
-      data-tip={`Show ${inside} in Files`}
-      onClick={() => revealFile(agent, inside)}
+      data-tip={`Open ${inside}`}
+      onClick={() => showPicture(agent, inside)}
     >
       <img src={url} alt={inside.split('/').at(-1) ?? inside} />
     </button>
@@ -856,6 +833,7 @@ const EntryView = memo(function EntryView({
       const said = (
         <div className={cx('say', !acting && rise, entry.streaming && 'streaming')}>
           <Prose text={entry.text} agent={agent} streaming={entry.streaming} />
+          {entry.streaming ? null : <ReplyPictures agent={agent} text={entry.text} />}
         </div>
       );
       if (!acting) return said;

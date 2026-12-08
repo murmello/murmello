@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { Command } from '../shell/bridge.ts';
 import { AgentScreen } from './agent/AgentScreen.tsx';
 import { CommandSheets } from './agent/CommandSheets.tsx';
+import { PictureView } from './agent/PictureView.tsx';
 import { cx } from './kit.tsx';
 import { ContextMenus } from './lib/ContextMenu.tsx';
 import { installKeys, type PageKey } from './lib/keys.ts';
@@ -278,6 +279,7 @@ export function App() {
       <Find />
       <CommandSheets />
       <EndingAsks />
+      <PictureView />
       <ContextMenus />
       <Toasts />
     </div>

@@ -15,6 +15,7 @@ import { toast } from '../lib/toast.tsx';
 import { type AgentFiles, folderOf } from '../model/files.ts';
 import { type Row, Session, searchRows, words } from '../model/files-model.ts';
 import { filesView, setTreeShare, TREE, treeShare } from '../model/files-view.ts';
+import { isSvg, pictureUrl } from '../model/pictures.ts';
 import { revealed, takeRevealed } from '../model/reveal.ts';
 import { useStore } from '../model/store.ts';
 import { isMarkdown, linesOf } from '../model/syntax.ts';
@@ -241,7 +242,8 @@ type Editor = {
 };
 
 /** The file being read: its head (its path, its size and age, what can be done with it), then its text with its
- *  lines numbered (or being edited), its picture, or why there is no preview. */
+ *  lines numbered (or being edited), its picture, or why there is no preview. A drawing (an SVG) is shown as its
+ *  picture first, and as its code when asked. */
 function FileView({ agent, session, now, editor }: { agent: Agent; session: Session; now: Date; editor: Editor }) {
   const path = session.selected ?? '';
   const read = session.preview;
@@ -265,6 +267,12 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
     [read],
   );
   const { shown, more } = useShown(lines.length, lines);
+  // Its picture, where it is one: read once for each read of the file, since a drawing's is made from its text.
+  const picture = useMemo(() => (read.state === 'loaded' ? pictureUrl(read.value) : null), [read]);
+  const drawing = picture !== null && isSvg(path);
+  // The drawing shown as its code, by its path: the next file opened starts as its picture again.
+  const [codeOf, setCodeOf] = useState<string | null>(null);
+  const asCode = drawing && codeOf === path;
   // Only the lines shown are coloured, each in the light of those before it.
   const coloured = useMemo(() => linesOf(lines.slice(0, shown), path), [lines, shown, path]);
   let body: ReactNode;
@@ -272,7 +280,14 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
     body = <EditView editing={editing} files={editor.files} change={editor.change} done={editor.done} />;
   } else if (read.state === 'loaded') {
     const content = read.value.content;
-    if (content.kind === 'text' && isMarkdown(path)) {
+    if (picture && !asCode) {
+      // Only as an `<img>` of its own data (`pictureUrl`): never an address the file chose.
+      body = (
+        <div className="fimg">
+          <img className={cx(drawing && 'vector')} src={picture} alt={path.split('/').pop() ?? path} />
+        </div>
+      );
+    } else if (content.kind === 'text' && isMarkdown(path)) {
       body = <Markdown text={content.text} label={`The file ${path}`} />;
     } else if (content.kind === 'text') {
       body = (
@@ -288,17 +303,6 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
             </div>
           ))}
           {more}
-        </div>
-      );
-    } else if (
-      content.kind === 'image' &&
-      /^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(content.contentType) &&
-      /^[A-Za-z0-9+/=]+$/.test(content.data)
-    ) {
-      // Only a picture of a type named here, as data: never an SVG, which can hold a script, nor an address the file chose.
-      body = (
-        <div className="fimg">
-          <img src={`data:${content.contentType};base64,${content.data}`} alt={path.split('/').pop() ?? path} />
         </div>
       );
     } else {
@@ -317,6 +321,16 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
         <span className="mono clip">{path}</span>
         {read.state === 'loaded' ? <span className="meta">{words.previewLine(read.value, now)}</span> : null}
         <span className="grow" />
+        {drawing && !editing ? (
+          <IconButton
+            small
+            icon="eye"
+            label={asCode ? 'Show it as a picture' : 'Show its code'}
+            on={!asCode}
+            aria-pressed={!asCode}
+            onClick={() => setCodeOf(asCode ? null : path)}
+          />
+        ) : null}
         <IconButton
           small
           icon="edit"
