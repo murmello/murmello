@@ -346,14 +346,26 @@ export function createEngineSource(): Source {
       .map(runtimeOf);
 
   let watching: number | undefined;
-  /** This machine's coding agents read again; read again every few seconds while one looks for a newer release, so the
-   *  look's outcome shows as it comes. */
+  /** How many times the coding agents are read again for the models of one that hasn't said them: forty seconds, a
+   *  little longer than the engine waits for them itself. */
+  const MODEL_LOOKS = 20;
+  let modelLooks = 0;
+  /** Reads this machine's coding agents again in a moment while something is still to come: the outcome of a look for
+   *  a newer release, or the models of one the engine hasn't asked yet. It asks as it starts, which takes a few
+   *  seconds, so a window opened with its engine would otherwise offer no model until it is loaded again. */
+  function watchRuntimes(runtimes: Runtime[]) {
+    window.clearTimeout(watching);
+    const unsaid = runtimes.some((each) => each.installed && each.usable && !each.models.length);
+    if (!unsaid) modelLooks = 0;
+    if (runtimes.some((each) => each.update?.checking) || (unsaid && modelLooks++ < MODEL_LOOKS))
+      watching = window.setTimeout(readRuntimes, 2000);
+  }
+  /** This machine's coding agents read again. */
   async function readRuntimes() {
     const runtimes = runtimesOf(await call('GET', '/v1/runtimes', undefined, 'this').catch(() => null));
     if (!runtimes.length) return;
     world.set((state) => ({ ...state, runtimes }));
-    window.clearTimeout(watching);
-    if (runtimes.some((each) => each.update?.checking)) watching = window.setTimeout(readRuntimes, 2000);
+    watchRuntimes(runtimes);
   }
 
   /** A machine's records again, whole: those it no longer has are gone. */
@@ -370,7 +382,8 @@ export function createEngineSource(): Source {
       const days = number(engine, 'endedKeptDays');
       if (days) keptDays.set(machine, days);
       else keptDays.delete(machine);
-      if (machine === 'this')
+      if (machine === 'this') {
+        const listed = runtimesOf(runtimes);
         world.set((state) => ({
           ...state,
           engine: {
@@ -379,8 +392,11 @@ export function createEngineSource(): Source {
             version: string(engine, 'version') ?? null,
             ...(days ? { keptDays: days } : {}),
           },
-          runtimes: runtimesOf(runtimes),
+          runtimes: listed,
         }));
+        modelLooks = 0;
+        watchRuntimes(listed);
+      }
       showMachines();
       showAgents();
       // The agent open when the window loaded is shown before its record is known: its workspace is read now it is.
