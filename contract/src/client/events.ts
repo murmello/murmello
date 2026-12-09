@@ -1,4 +1,4 @@
-import { eventSilentSeconds } from '@murmello/contract';
+import { eventSilentSeconds } from '../engine-routes.ts';
 import type { EngineClient, Socket } from './engine.ts';
 import { number, record } from './json.ts';
 import type { EngineEvent } from './types.ts';

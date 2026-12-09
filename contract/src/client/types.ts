@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import type {
   agentRecord,
   approval,
@@ -22,8 +23,7 @@ import type {
   sendMessageRequest,
   terminalOutput,
   terminalRecord,
-} from '@murmello/contract';
-import type { z } from 'zod';
+} from '../index.ts';
 
 /** What the engine's routes take and answer: each the type of the contract's own schema. */
 

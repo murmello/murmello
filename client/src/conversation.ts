@@ -1,7 +1,16 @@
 import { type ConversationFeature, protocolVersion } from '@murmello/contract';
-import type { EngineClient, Socket } from './engine.ts';
-import { type Json, number, object, objects, record, string, strings } from './json.ts';
-import type { Approval } from './types.ts';
+import {
+  type Approval,
+  type EngineClient,
+  type Json,
+  number,
+  object,
+  objects,
+  record,
+  type Socket,
+  string,
+  strings,
+} from '@murmello/contract/client';
 
 /**
  * An agent's conversation (`GET /v1/agents/{id}/conversation`, the contract's protocol 1, specified at the top of
