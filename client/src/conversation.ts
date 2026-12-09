@@ -1222,7 +1222,11 @@ export class Conversation {
         if (id) this.agent = { id, name: string(agent, 'name') ?? '' };
         const running = string(state, 'turn') === 'running';
         this.approval = parseApproval(state.approval);
+        // The turn's start as its host says it, which holds however little of the log is read here. A host that
+        // doesn't say it leaves the start to the turn's own event.
+        const began = Date.parse(string(state, 'turnStartedAt') ?? '');
         if (!running) this.turnStarted = undefined;
+        else if (!Number.isNaN(began)) this.turnStarted = began;
         this.setWorking(running && !this.approval);
         const accepts = strings(state, 'accepts');
         this.steers = accepts.includes('steer');
