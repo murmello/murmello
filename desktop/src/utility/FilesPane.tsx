@@ -245,8 +245,29 @@ type Editor = {
  *  lines numbered (or being edited), its picture, or why there is no preview. A drawing (an SVG) is shown as its
  *  picture first, and as its code when asked. */
 function FileView({ agent, session, now, editor }: { agent: Agent; session: Session; now: Date; editor: Editor }) {
+  const source = useSource();
   const path = session.selected ?? '';
   const read = session.preview;
+  // The file in the computer's own viewer. One on another machine is brought here first: how much of it is here is
+  // kept by its path, so another file picked meanwhile doesn't show it as its own. Pressed again, the bringing stops.
+  const [arriving, setArriving] = useState<{ path: string; part: number } | null>(null);
+  const bringing = arriving?.path === path ? arriving.part : null;
+  const view = source.viewFile
+    ? () => {
+        if (bringing !== null) return source.endViewing?.();
+        if (agent.machine !== 'this') setArriving({ path, part: 0 });
+        const mine = (kept: { path: string; part: number } | null) => kept?.path === path;
+        void source
+          .viewFile?.(agent.id, path, (part) => setArriving((now) => (mine(now) ? { path, part } : now)))
+          .then(
+            (said) => {
+              if (said) toast(said);
+            },
+            (problem) => toast(problem instanceof Error ? problem.message : 'It didn’t open.', 6000),
+          )
+          .finally(() => setArriving((now) => (mine(now) ? null : now)));
+      }
+    : null;
   const text = read.state === 'loaded' && read.value.content.kind === 'text' ? read.value.content.text : null;
   const editing = editor.editing?.agent === agent.id && editor.editing.path === path ? editor.editing : null;
   const cannot =
@@ -307,8 +328,20 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
       );
     } else {
       body = (
-        <Empty icon="file" title={words.noPreview}>
-          {words.noPreviewDetail(content)}
+        <Empty
+          icon="file"
+          title={words.noPreview}
+          {...(view
+            ? {
+                actions: [
+                  bringing === null
+                    ? { words: words.view, run: view, icon: 'open', kind: 'pri' as const }
+                    : { words: words.stopBringing, run: view, icon: 'stop', kind: 'sec' as const },
+                ],
+              }
+            : {})}
+        >
+          {bringing === null ? words.noPreviewDetail(content) : words.bringing(bringing)}
         </Empty>
       );
     }
@@ -350,6 +383,15 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
             )
           }
         />
+        {view ? (
+          <IconButton
+            small
+            icon={bringing === null ? 'open' : 'stop'}
+            label={bringing === null ? words.viewThis : `${words.bringing(bringing)}. Press to stop.`}
+            on={bringing !== null}
+            onClick={view}
+          />
+        ) : null}
         <EditorMenu agent={agent} file={{ path }} label="Open this file in your editor" watch={path} glyph />
         <IconButton small icon="x" label="Close this file" onClick={() => session.deselect()} />
       </div>

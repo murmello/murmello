@@ -128,6 +128,13 @@ export interface Editor {
   name: string;
 }
 
+/** One of an agent's files, as `files.view` is asked for it. */
+export interface FileAsked {
+  machine: string;
+  agent: string;
+  path: string;
+}
+
 /** This machine's engine as the shell finds it: its loopback address (`http://127.0.0.1:<port>`), or null while it
  *  isn't running. */
 export interface EngineReach {
@@ -213,6 +220,19 @@ export interface ShellBridge {
     /** Opens a folder or a file in one of them: the editor's name and the path opened, or why not (`editor_missing`,
      *  `path_missing`, `open_failed`). */
     open(editor: string, path: string): Promise<Outcome<{ name: string; path: string }>>;
+  };
+  /** One of an agent's files in this computer's own viewer (`shell/viewer.ts`). */
+  files: {
+    /** Shows a file in the system's viewer (Quick Look on macOS): `viewer`. Where there is none, the file is shown in
+     *  its folder: `folder`. On `this` machine `path` is the file's whole path here, and the file itself is shown. On
+     *  another, `path` is its path in the agent's folder, and that machine's engine sends a copy to show, one at a
+     *  time: a new ask ends the one before. Refused with the engine's own code, or `machine_unreachable`,
+     *  `files_not_sent` (an engine from before it sent files), `file_not_kept`, `file_not_found`, `view_ended`. */
+    view(asked: FileAsked): Promise<Outcome<'viewer' | 'folder'>>;
+    /** Ends the copy arriving. */
+    end(): void;
+    /** How much of the copy arriving is here, from 0 to 1. Returns the call that stops listening. */
+    onArriving(listener: (arriving: FileAsked & { part: number }) => void): () => void;
   };
   /** This computer's folders, for choosing where an agent works (`shell/folders.ts`). */
   folders: {
@@ -333,6 +353,9 @@ export const channel = {
   pairingCopy: 'pairing:copy',
   pairingPaired: 'pairing:paired',
   pairingSharing: 'pairing:sharing',
+  filesView: 'files:view',
+  filesEnd: 'files:end',
+  filesArriving: 'files:arriving',
   editorList: 'editor:list',
   editorOpen: 'editor:open',
   showInFolder: 'show-in-folder',

@@ -10,6 +10,7 @@ import {
   commands,
   type DictationEvent,
   type Editor,
+  type FileAsked,
   type GitHubState,
   type IssueConnections,
   type IssueDetail,
@@ -84,6 +85,11 @@ const bridge: ShellBridge = {
     scopes: (tracker, text) => ipcRenderer.invoke(channel.issuesScopes, tracker, text) as Promise<Outcome<IssueScopes>>,
     list: (query) => ipcRenderer.invoke(channel.issuesList, query) as Promise<Outcome<IssueList>>,
     detail: (tracker, id) => ipcRenderer.invoke(channel.issuesDetail, tracker, id) as Promise<Outcome<IssueDetail>>,
+  },
+  files: {
+    view: (asked) => ipcRenderer.invoke(channel.filesView, asked) as Promise<Outcome<'viewer' | 'folder'>>,
+    end: () => ipcRenderer.send(channel.filesEnd),
+    onArriving: (listener) => listen<FileAsked & { part: number }>(channel.filesArriving, listener),
   },
   folders: {
     repository: (folder) => ipcRenderer.invoke(channel.foldersRepository, folder) as Promise<string | null>,

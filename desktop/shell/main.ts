@@ -6,7 +6,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -27,7 +27,7 @@ import {
   shell,
   systemPreferences,
 } from 'electron';
-import { type Appearance, type Command, channel, type Tracker, type WindowState } from './bridge.ts';
+import { type Appearance, type Command, channel, type Outcome, type Tracker, type WindowState } from './bridge.ts';
 import { Dictation } from './dictation.ts';
 import { findApp, installed, openIn } from './editors.ts';
 import { Engine, serveEngines } from './engine.ts';
@@ -37,6 +37,7 @@ import { Issues } from './issues.ts';
 import { Machines } from './machines.ts';
 import { installMenu, menuReaches } from './menu.ts';
 import { Pairing } from './pairing.ts';
+import { Copies } from './viewer.ts';
 import { capturePage, clearWebData, guardWebviews, pageTitle, webSession } from './web.ts';
 import { cookieSites, cookieSources, importCookies } from './web-cookies.ts';
 import { type Place, placeFile, placeOn } from './window-place.ts';
@@ -417,8 +418,40 @@ function serveDictation(): Dictation {
   return dictation;
 }
 
-function serve(machines: Machines, pairing: Pairing): void {
+function serve(machines: Machines, pairing: Pairing, copies: Copies): void {
   const home = app.getPath('home');
+  // One of an agent's files in the system's viewer: the file itself on this computer, a copy brought from another
+  // machine's engine. Only looked at there: the viewer runs nothing a file holds.
+  ipcMain.handle(channel.filesView, async (event, asked: unknown): Promise<Outcome<'viewer' | 'folder'>> => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    const { machine, agent, path: file } = (asked ?? {}) as Record<string, unknown>;
+    if (!fromInterface(event) || !window || typeof machine !== 'string' || typeof file !== 'string' || !file)
+      return { failed: 'files_path_invalid' };
+    let shown: string;
+    if (machine === 'this') {
+      shown = path.resolve(fromHome(file, home));
+      if (!statSync(shown, { throwIfNoEntry: false })?.isFile()) return { failed: 'file_not_found' };
+    } else {
+      const url = machines.list().find((each) => each.id === machine)?.url;
+      const token = url ? machines.tokenFor(url) : null;
+      if (!url || !token || typeof agent !== 'string') return { failed: 'machine_unreachable' };
+      const brought = await copies.bring({ url, token }, { machine, agent, path: file }, (part) => {
+        if (!event.sender.isDestroyed()) event.sender.send(channel.filesArriving, { machine, agent, path: file, part });
+      });
+      if ('failed' in brought) return brought;
+      shown = brought.done;
+    }
+    if (window.isDestroyed()) return { failed: 'view_ended' };
+    if (process.platform !== 'darwin') {
+      shell.showItemInFolder(shown);
+      return { done: 'folder' };
+    }
+    window.previewFile(shown);
+    return { done: 'viewer' };
+  });
+  ipcMain.on(channel.filesEnd, (event) => {
+    if (fromInterface(event)) copies.end();
+  });
   ipcMain.handle(channel.pairingStart, (event) =>
     fromInterface(event) ? pairing.start() : { failed: 'pairing_failed' },
   );
@@ -597,7 +630,8 @@ if (!app.requestSingleInstanceLock()) {
         for (const window of appWindows()) window.webContents.send(channel.pairingPaired);
       },
     );
-    serve(machines, pairing);
+    const copies = new Copies();
+    serve(machines, pairing, copies);
     serveWidgets();
     const dictation = serveDictation();
     const issues = new Issues(path.join(app.getPath('userData'), 'issues.sealed'));
@@ -610,6 +644,7 @@ if (!app.requestSingleInstanceLock()) {
       machines.stop();
       pairing.end();
       dictation.stop();
+      copies.clear();
     });
     // The window opens at once; the page says the engine is starting until it answers.
     void engine.start();

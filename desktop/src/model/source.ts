@@ -158,6 +158,12 @@ export interface Source {
   /** Open an agent's work in an editor: its folder, or one of its files by its path in it. The answer says what opened,
    *  in words; rejects with words. */
   openInEditor?(agent: string, editor: string, file?: { path: string }): Promise<string>;
+  /** Show one of an agent's files, by its path in its folder, in this computer's own viewer: the file itself where the
+   *  agent works here, else a copy its machine sends, of which `arriving` hears how much is here (0 to 1). The answer
+   *  is what to say of it, null for nothing to say or once it was ended; rejects with words. */
+  viewFile?(agent: string, path: string, arriving: (part: number) => void): Promise<string | null>;
+  /** End the copy arriving for `viewFile`. */
+  endViewing?(): void;
   /** Show the folder an agent works in, in Finder. */
   showFolder?(agent: string): void;
   /** Show a path on an agent's machine in Finder, where that machine is this one. */

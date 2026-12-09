@@ -1458,6 +1458,34 @@ export function createEngineSource(): Source {
       const folder = world.get().agents.find((each) => each.id === agent)?.place;
       if (folder && machineOfAgent(agent) === 'this') shell()?.showInFolder(folder);
     },
+    // A file opens in this computer's own viewer: the file itself where the agent works here, else a copy its
+    // machine's engine sends. A page with no shell around it has no viewer to offer.
+    ...(shell()?.files
+      ? {
+          async viewFile(agent: string, path: string, arriving: (part: number) => void) {
+            const app = shell();
+            const folder = world.get().agents.find((each) => each.id === agent)?.place;
+            if (!app || !folder) throw new Error('That agent is gone.');
+            const machine = machineOfAgent(agent);
+            const here = machine === 'this';
+            const stop = here
+              ? null
+              : app.files.onArriving((told) => {
+                  if (told.machine === machine && told.agent === agent && told.path === path) arriving(told.part);
+                });
+            try {
+              const outcome = await app.files.view({ machine, agent, path: here ? `${folder}/${path}` : path });
+              if ('done' in outcome)
+                return outcome.done === 'folder' && !here ? 'A copy of it is shown in its folder.' : null;
+              if (outcome.failed === 'view_ended') return null;
+              throw new Error(errorWords(outcome.failed));
+            } finally {
+              stop?.();
+            }
+          },
+          endViewing: () => shell()?.files.end(),
+        }
+      : {}),
     async rename(agent, name) {
       const said = object(await call('PUT', agentPath(agent, '/name'), { name }), 'agent');
       if (!said) return;

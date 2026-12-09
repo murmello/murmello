@@ -277,6 +277,11 @@ export const words = {
   emptyTitle: 'No files yet',
   emptyBody: 'This agent’s folder is empty. Files appear here as it works.',
   noPreview: 'No preview',
+  /** Opening the file in the computer's own viewer, and what is said while a copy of it comes from its machine. */
+  view: 'Open in Quick Look',
+  viewThis: 'Open this file in Quick Look',
+  stopBringing: 'Stop',
+  bringing: (part: number) => `Bringing it here… ${Math.round(part * 100)}%`,
   failedTitle: 'Couldn’t read its files',
   deletedTitle: 'Its files were deleted',
   tryAgain: 'Try again',
@@ -341,7 +346,7 @@ export const words = {
   /** Why there's no preview: too large says so, binary says nothing more, an unknown kind nothing. */
   noPreviewDetail(content: PreviewContent): string | undefined {
     return content.kind === 'none' && content.why === 'too-large'
-      ? 'It’s over 2 MB, too large to preview. Open it in your editor.'
+      ? 'It’s over 2 MB, too large to preview here.'
       : undefined;
   },
   /** The line beside a preview's path: an image's pixels and size, else its size and when it changed. */
