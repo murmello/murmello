@@ -72,6 +72,16 @@ export function unfitWords(
     : `${whose} engine is newer than this app understands: it ${said}, and the app knows ${needs}. Update Murmello.`;
 }
 
+/** Whether a file is the engine's program as this app calls it: it carries the usage of the commands. A build that
+ *  doesn't know `engine start` would do something else with those words, so one is never run. */
+function takesCommands(program: string): boolean {
+  try {
+    return readFileSync(program).includes('murmello engine start');
+  } catch {
+    return false;
+  }
+}
+
 /** Runs a program to its end: null when it succeeded, else what it said last, in a line. */
 export function ran(program: string, args: string[], env: NodeJS.ProcessEnv, within: number): Promise<string | null> {
   return new Promise((resolve) => {
@@ -167,7 +177,9 @@ export class Engine {
   async update(): Promise<Outcome> {
     while (this.busy) await this.busy;
     const work = (async () => {
-      const failed = this.options.release ? await this.install(this.options.release) : await this.command('restart');
+      const failed = this.options.release
+        ? await this.install(this.options.release)
+        : (this.unbuilt() ?? (await this.command('restart')));
       this.failures = 0;
       this.notBefore = 0;
       if (failed === null) await this.found();
@@ -248,6 +260,16 @@ export class Engine {
     return this.busy;
   }
 
+  /** Why a run from the sources has no engine to run: its build is missing, or doesn't take the commands this app
+   *  gives it. Null when it has one. */
+  private unbuilt(): string | null {
+    const build = this.options.command;
+    if (!existsSync(build)) return `its build is missing (${build}). Build it in engine/.`;
+    return takesCommands(build)
+      ? null
+      : `its build (${build}) doesn’t take this app’s commands. Build it again in engine/.`;
+  }
+
   /** `murmello engine <what>`: null when it was done, else why not. */
   private command(what: 'start' | 'restart'): Promise<string | null> {
     return ran(this.options.command, ['engine', what], this.options.environment, 60_000);
@@ -265,9 +287,10 @@ export class Engine {
       this.notBefore = Date.now() + Math.min(RETRY_AT_MOST, LOOK_EVERY * 2 ** Math.min(this.failures, 5));
       this.tell({ url: null, problem, needs: null });
     };
-    if (!existsSync(this.options.command)) {
-      if (!this.options.release)
-        return failed(`Murmello’s engine isn’t built: ${this.options.command} is missing. Build it in engine/.`);
+    if (!this.options.release) {
+      const why = this.unbuilt();
+      if (why !== null) return failed(`Murmello’s engine can’t start: ${why}`);
+    } else if (!existsSync(this.options.command)) {
       const why = await this.install(this.options.release);
       if (why !== null) return failed(`Murmello’s engine couldn’t be installed: ${why}`);
     }
