@@ -34,6 +34,8 @@ Claude Code is the first coding agent it drives. The engine takes one driver per
 - **As much freedom as you give it.** You choose what an agent may do without asking, and its shell commands can be
   confined to a sandbox.
 - **Other computers.** Add a machine over SSH and run agents there. They work on while your laptop sleeps.
+- **From your phone.** An iPhone app, in testing now, reaches the same machines over SSH: every agent, what needs
+  you, and its work, with nothing in between.
 - **Nothing lost by stopping.** An archived agent can be started again. It is removed after 30 days, unless its
   worktree still holds work that hasn't landed.
 - **From the command line.** `murmello` makes, messages, reads and waits for agents, and serves the same as an MCP
@@ -93,8 +95,13 @@ its data apart from an installed engine's, and never touches one.
 | `contract/` | The engine's API as this app was written against it, taken from the engine's repository. |
 | `docs/`     | How the parts fit: start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).              |
 
-The engine, its drivers and its command line are in
-[murmello-engine](https://github.com/murmello/murmello-engine).
+## The repositories
+
+| Repository                                                     | What it holds                                                            |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| murmello                                                       | The desktop app: this repository.                                        |
+| [murmello-engine](https://github.com/murmello/murmello-engine) | The engine, its drivers, its command line, and the API the apps use.     |
+| murmello-ios                                                   | The iPhone app. Its repository opens when the app is ready to be public. |
 
 ## Contributing
 
