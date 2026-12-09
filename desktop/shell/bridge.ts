@@ -139,8 +139,10 @@ export interface FileAsked {
  *  isn't running. */
 export interface EngineReach {
   url: string | null;
-  /** Why it isn't running, in words, when it isn't. */
+  /** Why it isn't running, or isn't used, in words. */
   problem: string | null;
+  /** `engine` when it runs but is too old for this app, which updating it (`machines.updateEngine`) mends. */
+  needs: 'engine' | null;
 }
 
 /** A machine whose engine the page reaches: this one, or one reached over SSH (`shell/machines.ts`). Its engine is at
@@ -158,10 +160,11 @@ export interface MachineView {
   state: 'connecting' | 'ready' | 'failed';
   /** Why it isn't reached, in words. */
   problem: string | null;
-  /** What the person can do when it refused the sign-in: `password`, sign in there once with their password
+  /** What the person can do about it. When it refused the sign-in: `password`, sign in there once with their password
    *  (`machines.signIn`); `key`, a machine that takes keys only, add this computer's key there by hand
-   *  (`machines.key`). Null for any other state. */
-  needs: 'password' | 'key' | null;
+   *  (`machines.key`). When its engine is too old for this app: `engine`, update it (`machines.updateEngine`). Null
+   *  for any other state. */
+  needs: 'password' | 'key' | 'engine' | null;
   /** What its agents need and it lacks: `Node.js`, `Claude Code`. */
   missing: string[];
 }
@@ -198,6 +201,10 @@ export interface ShellBridge {
     /** This computer's public key, as one line of `authorized_keys`, to add to a machine by hand. Refused
      *  `machine_key_failed`. */
     key(): Promise<Outcome<string>>;
+    /** Puts the engine's release this app carries in place of a machine's engine, this one's too, and has the
+     *  engine there run it; what its agents run goes on. Refused `engine_update_failed` (why is the machine's
+     *  problem) or `machine_not_found`. */
+    updateEngine(id: string): Promise<Outcome>;
   };
   /** Letting a phone in on this computer over its own SSH server (`shell/pairing.ts`). One pairing at a time. */
   pairing: {
@@ -348,6 +355,7 @@ export const channel = {
   machinesRetry: 'machines:retry',
   machinesSignIn: 'machines:sign-in',
   machinesKey: 'machines:key',
+  machinesUpdateEngine: 'machines:update-engine',
   pairingStart: 'pairing:start',
   pairingEnd: 'pairing:end',
   pairingCopy: 'pairing:copy',

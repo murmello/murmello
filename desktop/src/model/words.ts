@@ -15,6 +15,7 @@ const said: Record<string, string> = {
   machine_sign_in_failed:
     'The sign-in didn’t go through. Check that the machine is on and that SSH is turned on there.',
   machine_key_failed: 'This computer’s key couldn’t be made.',
+  engine_update_failed: 'The engine couldn’t be updated. The machine’s card says why.',
   pairing_ssh_off: 'No SSH server answers on this computer, so a phone can’t reach it.',
   pairing_unsupported: 'Pairing a phone isn’t there on Windows yet.',
   pairing_failed: 'The pairing couldn’t be set up: ~/.ssh/authorized_keys couldn’t be written.',

@@ -1,26 +1,31 @@
 /**
- * The machines the app reaches: this one, whose engine `engine.ts` keeps, and others reached over SSH.
+ * The machines the app reaches: this one, whose engine `engine.ts` finds, and others reached over SSH.
  *
  * Another machine is reached with the person's own SSH (their keys, their `~/.ssh/config`, a name on their private
  * network) and with a key of the app's own, which the person puts on a machine by signing in there once with their
- * password (`machine-key.ts`); the app keeps no password. Over SSH the shell looks at the engine there; when none
- * runs it copies this app's engine and drivers to `~/.murmello/runtime` (a machine of the same kind as this one:
- * the engine is built for it) and starts it in a process of its own, which outlives the connection, allowing the
- * person's other computers to start agents there (`MURMELLO_REMOTE`), since they added it to use it. Then it forwards a
- * port on this machine's loopback to the engine's, so the page reaches that engine as it reaches this one's, and the
- * shell adds to every request (`serveEngines`) the token that engine wrote for the person's other computers
- * (`remote.json`): what it allows is that machine's level, set there. Its owner's token (`engine.json`) is never read
- * here. Nothing listens on a network.
+ * password (`machine-key.ts`); the app keeps no password. Over SSH the shell asks the engine installed there what it
+ * is and whether it runs (`murmello engine status`), and starts it when it doesn't (`murmello engine start`): the
+ * engine's own command, as on this machine. Where no engine is installed, it sends the release this app carries and
+ * runs the release's installer there, which is how a person installs the engine by hand. The engine started this way
+ * allows the person's other computers to start agents there (`MURMELLO_REMOTE`), since they added the machine to use
+ * it. Its contract is checked before it is used; one too old is updated only at the person's word.
+ *
+ * Then the shell forwards a port on this machine's loopback to the engine's, so the page reaches that engine as it
+ * reaches this one's, and adds to every request (`serveEngines`) the token that engine wrote for the person's other
+ * computers (`remote.json`): what it allows is that machine's level, set there. Its owner's token (`engine.json`) is
+ * never read here. Nothing listens on a network.
  *
  * What the person names and adds is kept in `machines.json` in the app's data folder.
  */
 
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import path from 'node:path';
+import { type ContractVersion, engineFit } from '@murmello/contract/version';
 import type { MachineView, Outcome } from './bridge.ts';
-import type { Engine } from './engine.ts';
+import { type Engine, unfitWords } from './engine.ts';
 import { identityOptions, installKey, ownKey } from './machine-key.ts';
 
 interface Kept {
@@ -33,13 +38,15 @@ interface Kept {
 interface Probe {
   os: string;
   arch: string;
-  /** An engine runs there. */
-  alive: boolean;
-  /** Where it listens and the token it wrote for other computers; null when it wrote none (an older engine). */
-  engine: { url: string; token: string } | null;
-  sum: string;
-  dsum: string;
+  /** Its login shell finds Node.js. */
   node: boolean;
+  /** What the engine installed there says (`murmello engine status --json --remote`); null where none is. */
+  status: {
+    /** The engine running there: none while it is stopped. */
+    engine: { contract: ContractVersion | null } | null;
+    /** Where it listens and the token it wrote for other computers. */
+    remote: { url: string; token: string } | null;
+  } | null;
 }
 
 /** The SSH program: `MURMELLO_SSH`, else the system's. */
@@ -62,43 +69,27 @@ const SSH_OPTIONS = [
 const LOOK_EVERY = 15_000;
 const RETRY_AT_MOST = 60_000;
 
-/** Where the engine keeps its data on the machine (as `dirs::data_dir` places it), and the app's copy of it. */
-const PLACES = `
-if [ "$(uname -s)" = Darwin ]; then data="$HOME/Library/Application Support/Murmello/Engine"
-else data="\${XDG_DATA_HOME:-$HOME/.local/share}/Murmello/Engine"; fi
-runtime="$HOME/.murmello/runtime"
-`;
+/** The engine's command on a machine, where its installer puts it. */
+const COMMAND = '"$HOME/.murmello/bin/murmello"';
 
-/** Says, as one line of JSON: the machine's kind, whether an engine runs there and, from its `remote.json` when that
- *  engine wrote it, where it listens and the token for other computers; the copy of the app's engine and drivers it has
- *  (their SHA-256), and whether its login shell finds Node.js. Only the process is read from `engine.json`. */
-const PROBE = `${PLACES}
-alive=false; engine=null
-pid_in() { sed -n 's/.*"pid":\\([0-9][0-9]*\\).*/\\1/p' "$1"; }
-if [ -f "$data/engine.json" ]; then
-  pid=$(pid_in "$data/engine.json")
-  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-    alive=true
-    if [ -f "$data/remote.json" ] && [ "$(pid_in "$data/remote.json")" = "$pid" ]; then engine=$(cat "$data/remote.json"); fi
-  fi
-fi
-sum() { if [ -f "$1" ]; then (shasum -a 256 "$1" 2>/dev/null || sha256sum "$1") | cut -d' ' -f1; fi; }
+/** Says, as one line of JSON: the machine's kind, whether its login shell finds Node.js, and what the engine
+ *  installed there says of itself, with where it listens and its token for other computers when it runs. */
+const PROBE = `
+status=null
+if [ -x ${COMMAND} ]; then status=$(${COMMAND} engine status --json --remote 2>/dev/null) || true; fi
 has() { if "\${SHELL:-sh}" -lc "command -v $1" >/dev/null 2>&1; then echo true; else echo false; fi; }
-printf '{"os":"%s","arch":"%s","alive":%s,"engine":%s,"sum":"%s","dsum":"%s","node":%s}\\n' \\
-  "$(uname -s)" "$(uname -m)" "$alive" "$engine" "$(sum "$runtime/murmello-engine")" \\
-  "$(sum "$runtime/drivers/main.mjs")" "$(has node)"
+printf '{"os":"%s","arch":"%s","node":%s,"status":%s}\\n' "$(uname -s)" "$(uname -m)" "$(has node)" "\${status:-null}"
 `;
 
-/** Starts the app's copy of the engine in a process of its own, its output in its log, deaf to the hang-up the
- *  connection's end sends. (macOS's `nohup` refuses to start anything where SSH gives it no terminal.) */
-const START = `${PLACES}
-mkdir -p "$data" && cd "$HOME" || exit 1
-(trap '' HUP; MURMELLO_REMOTE=full exec "$runtime/murmello-engine") >> "$data/engine.log" 2>&1 < /dev/null &
-`;
+/** Starts the engine installed there, in the background: it outlives the connection. */
+const START = `MURMELLO_REMOTE=full ${COMMAND} engine start >/dev/null`;
 
-/** Puts what arrives on its input at a path under `~/.murmello/runtime`, whole or not at all. */
-const put = (relative: string, mode: string) => `${PLACES}
-mkdir -p "$(dirname "$runtime/${relative}")" && cat > "$runtime/${relative}.new" && chmod ${mode} "$runtime/${relative}.new" && mv -f "$runtime/${relative}.new" "$runtime/${relative}"
+/** Unpacks the release that arrives on its input and runs its installer, which also restarts a running engine onto
+ *  it. */
+const INSTALL = `
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+tar -xf - -C "$tmp" && sh "$tmp/install.sh" "$tmp" >/dev/null
 `;
 
 /** A host as the person types it for SSH: a name, an alias, `user@host`, an address. Never an option. */
@@ -186,12 +177,41 @@ async function answers(url: string, token: string): Promise<boolean> {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const sha256 = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
 
-/** What this app copies to a machine: its engine and its drivers, for a machine of this one's kind. */
-export interface Runtime {
-  engine: string;
-  drivers: string;
+/** A machine's kind as a release names its builds: `darwin-arm64`, `linux-x64`. */
+function targetOf(probe: Probe): string {
+  const arch = probe.arch === 'aarch64' ? 'arm64' : probe.arch === 'x86_64' ? 'x64' : probe.arch;
+  return `${probe.os.toLowerCase()}-${arch}`;
+}
+
+/** The release's files a machine of one kind needs, as one archive: its list, its installer and that kind's build.
+ *  Refused where this app carries no release, or none built for that kind. */
+function releaseFor(release: string, probe: Probe, host: string): Promise<Buffer> {
+  let file: string | undefined;
+  try {
+    const list = JSON.parse(readFileSync(path.join(release, 'release.json'), 'utf8')) as {
+      targets?: Record<string, { file?: string }>;
+    };
+    file = list.targets?.[targetOf(probe)]?.file;
+  } catch {
+    throw new Failure(
+      `Murmello’s engine isn’t installed on ${host}, and this app has no release of it to install: build one (engine/README.md), or install it there.`,
+    );
+  }
+  if (!file || path.basename(file) !== file)
+    throw new Failure(
+      `Murmello’s engine isn’t installed on ${host}, and this app has no build of it for ${probe.os} ${probe.arch}. Install it there.`,
+    );
+  const built = file;
+  return new Promise((resolve, reject) => {
+    execFile(
+      'tar',
+      ['-cf', '-', '-C', release, 'release.json', 'install.sh', built],
+      { encoding: 'buffer', maxBuffer: 1 << 28, env: { ...process.env, COPYFILE_DISABLE: '1' } },
+      (error, stdout) =>
+        error ? reject(new Failure(`The engine’s release couldn’t be read: ${error.message}`)) : resolve(stdout),
+    );
+  });
 }
 
 /** Another machine, reached over SSH: connected, or connecting again, until it is removed. */
@@ -212,7 +232,8 @@ class Remote {
     readonly id: string,
     public name: string,
     readonly host: string,
-    private readonly runtime: Runtime,
+    /** The engine's release this app carries, which may not be there. */
+    private readonly release: string,
     private readonly keyFile: string,
     private readonly changed: () => void,
   ) {}
@@ -282,38 +303,48 @@ class Remote {
     }
   }
 
-  /** The engine running on the machine: the one there, else the app's copy, put there first when it's missing or
-   *  another build, and started. */
+  /** The engine running on the machine: installed first where there is none, started where it is stopped, and used
+   *  only when the contract it speaks fits this app. */
   private async engine(): Promise<{ url: string; token: string }> {
     let probe = await this.probe();
     // The engine there fetches its own copy of each coding agent; what it can't do without is Node.js for the drivers.
     this.missing = probe.node ? [] : ['Node.js'];
-    if (probe.alive && probe.engine) return probe.engine;
-    // An engine from before `remote.json` is reached only with its owner's token, which this app never uses.
-    if (probe.alive)
-      throw new Failure(
-        `${this.host} runs an older Murmello engine, which this Mac doesn’t reach. Stop it there, then connect again.`,
-      );
-    const same =
-      (probe.os === 'Darwin' && process.platform === 'darwin') ||
-      (probe.os === 'Linux' && process.platform === 'linux');
-    const arch = probe.arch === 'aarch64' ? 'arm64' : probe.arch === 'x86_64' ? 'x64' : probe.arch;
-    if (!same || arch !== process.arch)
-      throw new Failure(
-        `Murmello’s engine can’t be installed on ${probe.os} ${probe.arch} yet, only on a machine like this one.`,
-      );
-    if (probe.sum !== sha256(this.runtime.engine))
-      await run(this.host, this.keyFile, put('murmello-engine', '755'), readFileSync(this.runtime.engine));
-    if (probe.dsum !== sha256(this.runtime.drivers))
-      await run(this.host, this.keyFile, put('drivers/main.mjs', '644'), readFileSync(this.runtime.drivers));
-    await run(this.host, this.keyFile, START);
-    const until = Date.now() + 20_000;
-    while (Date.now() < until) {
-      await wait(1_000);
+    if (!probe.status) {
+      await this.install(probe);
       probe = await this.probe();
-      if (probe.alive && probe.engine) return probe.engine;
+      if (!probe.status) throw new Failure(`Murmello’s engine couldn’t be installed on ${this.host}.`);
     }
-    throw new Failure(`The engine on ${this.host} didn’t start. Its log is in Murmello’s folder there.`);
+    if (!probe.status.engine) {
+      await run(this.host, this.keyFile, START);
+      probe = await this.probe();
+    }
+    const status = probe.status;
+    if (!status?.engine || !status.remote)
+      throw new Failure(`The engine on ${this.host} didn’t start. Its log is ~/.murmello/data/engine.log there.`);
+    const speaks = status.engine.contract ?? undefined;
+    const fit = engineFit(speaks);
+    if (fit !== 'fits')
+      throw new Failure(unfitWords(`${this.host}’s`, speaks, fit), fit === 'engine_too_old' ? 'engine' : null);
+    return status.remote;
+  }
+
+  /** Sends the release this app carries and runs its installer there. */
+  private async install(probe: Probe): Promise<void> {
+    await run(this.host, this.keyFile, INSTALL, await releaseFor(this.release, probe, this.host));
+  }
+
+  /** Puts the release this app carries in place of the machine's engine, at the person's word, then connects again:
+   *  the installer restarts a running engine onto it, and what its agents run goes on. */
+  async update(): Promise<Outcome> {
+    try {
+      await this.install(await this.probe());
+    } catch (error) {
+      const why = error instanceof Failure ? error : new Failure(`Couldn’t reach ${this.host}: ${String(error)}`);
+      this.set('failed', why.message, why.needs ?? 'engine');
+      return { failed: 'engine_update_failed' };
+    }
+    void this.connect();
+    return { done: null };
   }
 
   private async probe(): Promise<Probe> {
@@ -375,7 +406,9 @@ export class Machines {
   constructor(
     private readonly file: string,
     private readonly here: Engine,
-    private readonly runtime: Runtime,
+    /** The engine's release this app carries (`release.json`, its archives, `install.sh`), which a run from the
+     *  sources has only once one is built. */
+    private readonly release: string,
     private readonly hereName: string,
     /** Where the app's own SSH key is kept (`machine-key.ts`). */
     private readonly keyFile: string,
@@ -405,7 +438,7 @@ export class Machines {
         url: reach.url,
         state: reach.url ? 'ready' : reach.problem ? 'failed' : 'connecting',
         problem: reach.problem,
-        needs: null,
+        needs: reach.needs,
         missing: [],
       },
       ...[...this.remotes.values()].map((remote) => remote.view()),
@@ -476,6 +509,13 @@ export class Machines {
     void remote?.connect();
   }
 
+  /** Updates a machine's engine to the release this app carries: this machine's, or one reached over SSH. */
+  async updateEngine(id: unknown): Promise<Outcome> {
+    if (id === 'this') return this.here.update();
+    const remote = typeof id === 'string' ? this.remotes.get(id) : undefined;
+    return remote ? remote.update() : { failed: 'machine_not_found' };
+  }
+
   /** This computer's public key, as the line a machine's `authorized_keys` takes: made first where there is none. */
   async key(): Promise<Outcome<string>> {
     try {
@@ -504,7 +544,7 @@ export class Machines {
   }
 
   private remote(id: string, name: string, host: string): Remote {
-    return new Remote(id, name, host, this.runtime, this.keyFile, () => this.tell());
+    return new Remote(id, name, host, this.release, this.keyFile, () => this.tell());
   }
 
   private tell(): void {

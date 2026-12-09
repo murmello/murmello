@@ -43,6 +43,21 @@ async function copyKey(machine: Machine): Promise<void> {
   );
 }
 
+/** Updating a machine's engine to the one this app carries, when the one there is too old for it. What its agents
+ *  run goes on through the engine's restart. */
+function UpdateEngine({ machine }: { machine: Machine }) {
+  const [busy, setBusy] = useState(false);
+  const update = () => {
+    setBusy(true);
+    void asked(shell()?.machines.updateEngine(machine.id)).finally(() => setBusy(false));
+  };
+  return (
+    <Button kind="sec" small disabled={busy} onClick={update}>
+      {busy ? 'Updating…' : 'Update its engine'}
+    </Button>
+  );
+}
+
 /** Signing in to a machine once: the person's password there adds this computer's key to it, and from then on the
  *  key is enough. The password is held only while it is typed and sent. */
 function SignIn({ machine }: { machine: Machine }) {
@@ -260,6 +275,7 @@ function MachineCard({ machine }: { machine: Machine }) {
               Copy the key
             </Button>
           ) : null}
+          {machine.needs === 'engine' ? <UpdateEngine machine={machine} /> : null}
           {here ? null : (
             <Button kind="quiet" small onClick={() => void shell()?.machines.retry(machine.id)}>
               Try again

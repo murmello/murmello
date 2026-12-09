@@ -609,9 +609,10 @@ export interface Machine {
   host: string | null;
   state: 'connecting' | 'ready' | 'failed';
   problem: string | null;
-  /** What the person can do when it refused the sign-in: sign in there once with their `password`, or, where it
-   *  takes keys only, add this computer's `key` there by hand. */
-  needs: 'password' | 'key' | null;
+  /** What the person can do about it. When it refused the sign-in: sign in there once with their `password`, or,
+   *  where it takes keys only, add this computer's `key` there by hand. When its `engine` is too old for this app:
+   *  update it. */
+  needs: 'password' | 'key' | 'engine' | null;
   /** What its agents need and it lacks. */
   missing: string[];
   /** Its engine's version, while it is reached. */

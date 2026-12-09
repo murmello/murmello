@@ -42,6 +42,7 @@ const bridge: ShellBridge = {
     retry: (id) => ipcRenderer.invoke(channel.machinesRetry, id) as Promise<void>,
     signIn: (id, password) => ipcRenderer.invoke(channel.machinesSignIn, id, password) as Promise<Outcome>,
     key: () => ipcRenderer.invoke(channel.machinesKey) as Promise<Outcome<string>>,
+    updateEngine: (id) => ipcRenderer.invoke(channel.machinesUpdateEngine, id) as Promise<Outcome>,
   },
   pairing: {
     start: () => ipcRenderer.invoke(channel.pairingStart) as Promise<Outcome<PairingView>>,

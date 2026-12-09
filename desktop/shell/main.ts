@@ -1,13 +1,13 @@
 /**
  * The app's main process: its window, which shows the interface (its build, or in a run from the sources its dev
- * server), the few things the page asks of this computer (`bridge.ts`), and this computer's engine (`engine.ts`), found
- * or started as the app starts.
+ * server), the few things the page asks of this computer (`bridge.ts`), and this computer's engine (`engine.ts`), a
+ * program of its own that the app finds, or starts through the engine's own command, as the app starts.
  */
 
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { hostname } from 'node:os';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, hostname } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
@@ -66,19 +66,22 @@ if (devOrigin)
   );
 else app.setPath('userData', path.join(app.getPath('appData'), 'Murmello', 'App'));
 
-/** The engine's program: `MURMELLO_ENGINE_BIN`, else the one packaged with the app, else the repository's build. */
-const engineProgram =
-  sources.MURMELLO_ENGINE_BIN ??
-  (app.isPackaged
-    ? path.join(process.resourcesPath, 'engine', 'murmello-engine')
-    : path.join(here, '..', '..', '..', 'engine', 'target', 'debug', 'murmello-engine'));
-/** The drivers the engine runs agents with: beside the engine as a release lays them out, else the repository's build.
- *  Copied with the engine to a machine reached over SSH. */
-const driversProgram =
-  [
-    path.join(path.dirname(engineProgram), 'drivers', 'main.mjs'),
-    path.join(here, '..', '..', '..', 'drivers', 'dist', 'main.mjs'),
-  ].find((file) => existsSync(file)) ?? path.join(here, '..', '..', '..', 'drivers', 'dist', 'main.mjs');
+/** The checkout this run is from, when it is a run from the sources. */
+const checkout = path.join(here, '..', '..', '..');
+/** Where the engine is installed for the person, as its own installer lays it out (`engine/release/install.sh`). */
+const engineHome = path.join(homedir(), '.murmello');
+/** The command that operates this computer's engine (`murmello engine …`). The packaged app's is the one installed
+ *  for the person. A run from the sources has the repository's build (`MURMELLO_ENGINE_BIN` names another), and
+ *  never looks at an installed engine. */
+const engineCommand = app.isPackaged
+  ? path.join(engineHome, 'bin', 'murmello')
+  : (sources.MURMELLO_ENGINE_BIN ?? path.join(checkout, 'engine', 'target', 'debug', 'murmello-engine'));
+/** The engine's release the app carries: packaged with it, else one built in the repository
+ *  (`engine/release/package.mjs`; `MURMELLO_ENGINE_RELEASE` names another), which may not be there. It is what is
+ *  installed on a machine reached over SSH, and on this one by the packaged app. */
+const engineRelease = app.isPackaged
+  ? path.join(process.resourcesPath, 'engine')
+  : (sources.MURMELLO_ENGINE_RELEASE ?? path.join(checkout, 'engine', 'release', 'dist'));
 
 /** The name this machine goes by until the person gives it one: the Mac's own name, else its host name. */
 function thisMachineName(): string {
@@ -98,10 +101,18 @@ const dictationProgram = app.isPackaged
   ? path.join(process.resourcesPath, 'dictation', 'murmello-dictation')
   : path.join(here, '..', 'native', 'murmello-dictation');
 
-/** Its data: `MURMELLO_ENGINE_DATA`, else the person's application-support folder, a folder of its own for a run from
- *  the sources so its agents are never a packaged app's. */
-const engineData =
-  sources.MURMELLO_ENGINE_DATA ?? path.join(app.getPath('appData'), devOrigin ? 'Murmello Dev' : 'Murmello', 'Engine');
+/** Where this computer's engine keeps its data. The packaged app's engine keeps it in its own folder, where it would
+ *  without the app. A run from the sources gives its engine a folder apart (`MURMELLO_ENGINE_DATA` names another),
+ *  so its agents are never an installed engine's. */
+const engineData = app.isPackaged
+  ? path.join(engineHome, 'data')
+  : (sources.MURMELLO_ENGINE_DATA ??
+    path.join(app.getPath('appData'), devOrigin ? 'Murmello Dev' : 'Murmello', 'Engine'));
+/** What the engine's command is run in. The packaged app's engine is the person's own, so nothing the app happened to
+ *  be started with moves it; a run from the sources names its data folder. */
+const engineEnvironment: NodeJS.ProcessEnv = app.isPackaged
+  ? Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('MURMELLO_')))
+  : { ...process.env, MURMELLO_ENGINE_DATA: engineData };
 
 /** The page may load itself and nothing else, and connect to itself and to the engine on this computer's loopback.
  *  Styles written on an element are allowed, as the terminal's drawing needs them; glyphs are `data:` images. */
@@ -488,6 +499,9 @@ function serve(machines: Machines, pairing: Pairing, copies: Copies): void {
   ipcMain.handle(channel.machinesKey, (event) =>
     fromInterface(event) ? machines.key() : { failed: 'machine_key_failed' },
   );
+  ipcMain.handle(channel.machinesUpdateEngine, (event, id: unknown) =>
+    fromInterface(event) ? machines.updateEngine(id) : { failed: 'machine_not_found' },
+  );
   ipcMain.handle(channel.editorList, (event) =>
     fromInterface(event) ? installed(findApp).map(({ id, name }) => ({ id, name })) : [],
   );
@@ -614,11 +628,16 @@ if (!app.requestSingleInstanceLock()) {
         (details as { mediaType?: string }).mediaType !== 'video',
     );
 
-    const engine = new Engine({ program: engineProgram, data: engineData, environment: {} });
+    const engine = new Engine({
+      command: engineCommand,
+      data: engineData,
+      environment: engineEnvironment,
+      release: app.isPackaged ? engineRelease : null,
+    });
     const machines = new Machines(
       path.join(app.getPath('userData'), 'machines.json'),
       engine,
-      { engine: engineProgram, drivers: driversProgram },
+      engineRelease,
       thisMachineName(),
       path.join(app.getPath('userData'), 'ssh', 'id_ed25519'),
     );
