@@ -3,34 +3,79 @@
 ## One engine per computer
 
 Each computer runs one Murmello engine. It is that person's server: it starts the coding agents, keeps their
-conversations, terminals and files, and serves the interface. The desktop app hosts the interface and starts the engine;
-nothing in this repository needs an account or a server elsewhere.
+conversations, terminals and files, and serves the interface. It is a program of its own, installed, run and updated
+without any app ([engine/README.md](../engine/README.md)); the desktop app hosts the interface and is one of the
+engine's clients. Nothing in this repository needs an account or a server elsewhere.
 
 ```text
 desktop app ──hosts──▶ interface ──contract API──▶ engine ──driver──▶ coding agent (the person's own install)
 ```
+
+The dependency runs one way. The engine side (`engine/`, `drivers/`, `cli/`, `contract/`) reads nothing from
+`desktop/` or `client/`, and builds without them.
 
 ## The parts
 
 - **engine** runs agents, owns their state and serves the contract API on the local machine.
 - **drivers** speak each coding agent's own protocol (its app server, its SDK or its stream), using the agent installed
   and signed in by the person. A driver translates; it never stores or handles the agent's sign-in.
-- **contract** declares the API between the apps and the engine, with a conformance suite any engine must pass.
+- **contract** declares the API between the apps and the engine, with a conformance suite any engine must pass, the
+  contract's own version, and the client that reaches an engine with it (`contract/src/client`).
+- **cli** is `murmello` beyond `murmello engine …`: the agents and their conversations from the command line, and as
+  an MCP server.
+- **client** is an agent's conversation as an app holds it, on top of the contract's client.
 - **desktop** is the app. Its interface (`desktop/src`, React) knows the engine only through the contract, which it
   reaches at the engine's loopback address. Its shell (`desktop/shell`, Electron) holds the window and menus, finds the
-  engine or starts it in a process of its own (so closing the window stops no agent), and adds the engine's token to
-  the interface's requests on their way out, so the page never holds it.
+  engine or starts it through the engine's own command (so closing the window stops no agent), and adds the engine's
+  token to the interface's requests on their way out, so the page never holds it.
+
+## The engine by itself
+
+The engine's program is `murmello-engine`, installed as `murmello`. It is the engine (`murmello engine run`), what
+operates it (`murmello engine start`, `stop`, `restart`, `status`, `update`, `autostart`), and the door to the command
+line: any other command is handed to `cli/`, on Node. The commands that operate it are in the program itself, so they
+work wherever the engine does, with no Node and no `PATH` to find one on: over SSH, from a login item.
+
+A release is one archive per kind of computer (the program, the drivers, the command line), listed with its checksum
+in `release.json` beside `install.sh` (`engine/release/`). The installer puts a release under `~/.murmello`, each
+version in a folder of its own with a link to the one in use, and is the only way a release gets onto a computer:
+by hand, by `murmello engine update`, by the packaged app on its own computer and on a machine it reaches over SSH.
+An engine keeps its data, its log and what it announces in `~/.murmello/data`, which is its own and no app's.
+
+One engine runs per data folder: it holds a lock there for as long as it runs. Started in the background it is a
+process in a session of its own, with a small environment (who the person is, their `PATH` and locale, what
+`MURMELLO_*` says); what its agents see comes from the person's own login shell, so an engine is the same whoever
+started it. Nobody supervises it. `murmello engine start` does nothing when an engine already runs, so every client
+calls it when it finds none, and the login item (`autostart on`) is that same command run once at login.
+
+Stopping, restarting or updating the engine ends nothing its agents run. Each agent's conversation host and each
+terminal's holder is a process group of its own, and the next engine finds them again on their sockets. A release
+is removed only once no process runs from it.
+
+## Versions
+
+The contract has a version of its own (`contract/src/version.ts`): a generation, which changes only when an app
+built for the last one would break, and a revision, which counts what was added since. The API's document says both
+as its version, and the engine reads them from the document it was built with. It states them in `GET /v1/engine`,
+in `engine.json` and `remote.json`, and in `murmello engine status`.
+
+A client checks before it uses an engine (`engineFit`): the engine is too old when it states no contract, an earlier
+generation, or this generation at an earlier revision than the client was built on; too new when it states a later
+generation. The command line refuses with those words. The desktop app says them on the machine's card and doesn't
+use that engine; one too old it offers to update, with the release the app carries, at the person's word.
 
 ## Other machines
 
 The app reaches other machines over the person's own SSH (their keys, their SSH config, a name on their private
 network). A machine that doesn't know those keys is signed in to once with the person's password there, which adds a
 key of the app's own to it (`desktop/shell/machine-key.ts`); the app keeps no password. Over SSH the shell
-(`desktop/shell/machines.ts`) looks at the engine there, copies its own engine and drivers to `~/.murmello/runtime`
-when none runs (only to a machine of the same kind as this one, for now), and starts it in a process of its own, so
-agents there run on when the app disconnects. It then forwards a loopback port here to that engine's, and adds to the
-interface's requests the token that engine wrote for other computers (`remote.json`), never its owner's. Nothing
-listens on a network, and each agent's requests go to the engine of the machine it runs on.
+(`desktop/shell/machines.ts`) does what it does on this computer: it asks the engine installed there what it is and
+whether it runs (`murmello engine status`), and starts it when it doesn't (`murmello engine start`), so agents there
+run on when the app disconnects. Where no engine is installed, it sends the release the app carries and runs that
+release's installer there, for a kind of computer the release has a build for. It then forwards a loopback port here
+to that engine's, and adds to the interface's requests the token that engine wrote for other computers
+(`remote.json`), never its owner's. Nothing listens on a network, and each agent's requests go to the engine of the
+machine it runs on.
 
 ## Callers and the remote level
 
@@ -56,9 +101,9 @@ The level is one setting per machine (`GET`/`PUT /v1/remote`), kept in the engin
 | `full`    | Also make, start, restart, fork and end agents, and bring up one never started.                           |
 
 Only the owner sets it, so it is set on the machine itself: on its card in the Machines screen, or with
-`murmello remote <off|view|control|full>` on a machine with no screen. It starts at `off`. When the app puts an engine on
-another machine and starts it there, it starts it with `MURMELLO_REMOTE=full`, which the engine keeps as its level
-only when none was kept before: the person added that machine to use it.
+`murmello remote <off|view|control|full>` on a machine with no screen. It starts at `off`. When the app starts the
+engine on another machine, it starts it with `MURMELLO_REMOTE=full`, which the engine keeps as its level only when
+none was kept before: the person added that machine to use it.
 
 A lowered level applies at once. Each request is judged by the level as it is then, each frame an app sends into a
 conversation is judged as it comes, and every connection another computer holds open (a conversation, the events, a
@@ -91,6 +136,9 @@ The engine never runs a `claude` the person installed. The drivers hold a copy o
 and, in the package beside it, the Claude Code program made for that SDK, released together under one number. The copy
 the drivers were built with is the one in use until a newer release is taken. It is signed in as the person is, and
 reads the same settings, since Claude Code keeps both in their home folder.
+
+An engine installed by itself comes with the drivers and without that copy: it fetches the newest release as it
+first starts, and its agents can start once that release has passed its check.
 
 A newer release is taken only if it still works with the driver. The engine looks for one a couple of minutes after it
 starts and every six hours (`update.auto` in the runtimes' list; `PUT /v1/runtimes/{type}/update`), and when asked

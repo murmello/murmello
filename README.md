@@ -46,9 +46,10 @@ desktop app ──hosts──▶ interface ──contract API──▶ engine �
 ```
 
 Each computer runs one engine. It starts the agents, keeps their conversations, terminals and files, and serves the
-interface. The app reaches it only through the API declared in `contract/`, at the engine's loopback address. Closing
-the window stops no agent. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says how the parts fit, and who may ask an
-engine what.
+interface. It is a program of its own, installed, run and updated without the app
+([engine/README.md](engine/README.md)); the app is one of its clients, and reaches it only through the API declared
+in `contract/`, at the engine's loopback address. Closing the window stops no agent.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says how the parts fit, and who may ask an engine what.
 
 ## Run it from source
 
@@ -71,17 +72,18 @@ npm run build -w drivers        # the drivers the engine runs agents with
 npm run dev -w desktop          # the app, reloading as its sources are saved
 ```
 
-A run from the sources keeps its data apart from an installed Murmello's.
+A run from the sources uses the repository's builds, keeps its data apart from an installed engine's, and never
+touches one.
 
 ## Layout
 
 | Folder      | What it holds                                                               |
 | ----------- | --------------------------------------------------------------------------- |
-| `engine/`   | The engine: one per computer, it runs agents and serves the app (Rust).     |
+| `engine/`   | The engine: one per computer, it runs agents and serves the apps (Rust).    |
 | `drivers/`  | One driver per coding agent, speaking that agent's own protocol.            |
-| `contract/` | The API the apps use to reach the engine, as routes and as `openapi.json`.  |
-| `client/`   | A client of the engine in TypeScript, for Node and for browsers.            |
+| `contract/` | The API the apps use to reach the engine, its version, and its client.      |
 | `cli/`      | `murmello`: the engine from the command line, and as an MCP server.         |
+| `client/`   | An agent's conversation as an app holds it, in TypeScript.                  |
 | `desktop/`  | The app: its interface (React), and the shell that hosts it (Electron).     |
 | `docs/`     | How the parts fit: start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). |
 

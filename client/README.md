@@ -1,10 +1,13 @@
 # @murmello/client
 
-A client of the Murmello engine, in TypeScript with no framework, for Node 22 and later and for browsers. It finds this
-computer's engine (`discover`, Node only), makes its authenticated calls (`EngineClient`, typed from `@murmello/contract`
-for the routes most apps use, any other through `call`), follows its events across lost connections (`events`), and
-holds an agent's conversation (`Conversation`): its log as plain items, messages resent after a lost connection until
-the log shows them, approvals, modes and models.
+A client of the Murmello engine, in TypeScript with no framework, for Node 22 and later and for browsers.
+
+Reaching an engine is part of the contract (`@murmello/contract/client`), and this package passes it on: finding this
+computer's engine (`discover`, Node only), its authenticated calls (`EngineClient`, typed for the routes most apps use,
+any other through `call`), whether the contract it speaks fits the one this client was built on (`fit`), and its
+events across lost connections (`events`). What this package adds is an agent's conversation as an app holds it
+(`Conversation`): its log as plain items, messages resent after a lost connection until the log shows them, approvals,
+modes and models.
 
 The engine wants its token on every request, WebSockets included. Node's own `WebSocket` sends it; a browser's can't,
 so a page is given `{ url }` by a host that adds the token on the way out, or passes its own `WebSocket` factory.
