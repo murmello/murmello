@@ -28,9 +28,6 @@ export interface Agent {
   model: string;
   /** How much it may do without asking, by the mode's name. */
   mode: string;
-  /** Running it again: what it is called now ("Start", "Restart"), why it can't be done now or null, and whether it is
-   *  in the middle of a turn, which running it again stops. */
-  again?: { words: string; blocked: string | null; midTurn: boolean };
   /** What the engine noticed about its folder, oldest first. */
   notices?: FolderNotice[];
   /** The profile it is on, by its id (`model/profiles.ts`); the person's own settings when absent. */

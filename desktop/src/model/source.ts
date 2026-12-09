@@ -173,8 +173,7 @@ export interface Source {
   /** End an agent, which the page calls archiving it: its processes stop; its folder, worktree and conversation
    *  stay, until its engine removes it. Rejects with words. */
   end(agent: string): Promise<string | null>;
-  /** Run an agent again as its `again` says: start one not started or ended, or restart one in place, its
-   *  conversation kept. Rejects with words. */
+  /** Start an archived agent again, its conversation kept. Rejects with words. */
   runAgain(agent: string): Promise<void>;
   /** Reads the page of an agent's conversation before what is shown, as the person scrolls up. */
   readEarlier?(agent: string): void;

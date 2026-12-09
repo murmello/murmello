@@ -262,8 +262,6 @@ export function createEngineSource(): Source {
     const runtime = world.get().runtimes.find((each) => each.type === runtimeType);
     const workspace = world.get().workspaces[id];
     const branch = string(worktree, 'branch') ?? workspace?.branches.find((each) => !each.remote)?.name ?? '';
-    const created = state === 'created';
-    const midTurn = state === 'running' || state === 'waiting-user';
     const profile = string(record, 'profile');
     return {
       id,
@@ -282,7 +280,6 @@ export function createEngineSource(): Source {
       // Its model by name, as the picker lists it.
       model: (held?.models.find((each) => each.id === held.model)?.name ?? held?.model) || '',
       mode: held?.mode ?? runtime?.defaultMode ?? '',
-      again: { words: created ? 'Start' : 'Restart', blocked: null, midTurn },
       notices: objects(record, 'notices').map((notice) => ({
         code: string(notice, 'code') ?? '',
         path: string(notice, 'path') ?? '',
@@ -1499,10 +1496,7 @@ export function createEngineSource(): Source {
       return null;
     },
     async runAgain(agent) {
-      const state = string(record(agent), 'state');
-      if (state === 'created' || state === 'ended' || state === 'failed')
-        await call('POST', agentPath(agent, '/start'));
-      else await call('POST', agentPath(agent, '/restart'));
+      await call('POST', agentPath(agent, '/start'));
       const held = open.get(agent)?.conversation;
       if (held) {
         open.get(agent)?.stop();
