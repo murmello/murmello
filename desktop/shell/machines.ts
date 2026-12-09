@@ -23,7 +23,8 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import path from 'node:path';
-import { type ContractVersion, engineFit } from '@murmello/contract/version';
+import { type EngineStatus, engineCommand } from '@murmello/contract/command';
+import { engineFit } from '@murmello/contract/version';
 import type { MachineView, Outcome } from './bridge.ts';
 import { type Engine, unfitWords } from './engine.ts';
 import { identityOptions, installKey, ownKey } from './machine-key.ts';
@@ -40,13 +41,9 @@ interface Probe {
   arch: string;
   /** Its login shell finds Node.js. */
   node: boolean;
-  /** What the engine installed there says (`murmello engine status --json --remote`); null where none is. */
-  status: {
-    /** The engine running there: none while it is stopped. */
-    engine: { contract: ContractVersion | null } | null;
-    /** Where it listens and the token it wrote for other computers. */
-    remote: { url: string; token: string } | null;
-  } | null;
+  /** What the engine installed there says of itself, and of where it listens for other computers; null where none
+   *  is installed. */
+  status: EngineStatus | null;
 }
 
 /** The SSH program: `MURMELLO_SSH`, else the system's. */
@@ -76,13 +73,13 @@ const COMMAND = '"$HOME/.murmello/bin/murmello"';
  *  installed there says of itself, with where it listens and its token for other computers when it runs. */
 const PROBE = `
 status=null
-if [ -x ${COMMAND} ]; then status=$(${COMMAND} engine status --json --remote 2>/dev/null) || true; fi
+if [ -x ${COMMAND} ]; then status=$(${COMMAND} ${engineCommand.remoteStatus.join(' ')} 2>/dev/null) || true; fi
 has() { if "\${SHELL:-sh}" -lc "command -v $1" >/dev/null 2>&1; then echo true; else echo false; fi; }
 printf '{"os":"%s","arch":"%s","node":%s,"status":%s}\\n' "$(uname -s)" "$(uname -m)" "$(has node)" "\${status:-null}"
 `;
 
 /** Starts the engine installed there, in the background: it outlives the connection. */
-const START = `MURMELLO_REMOTE=full ${COMMAND} engine start >/dev/null`;
+const START = `MURMELLO_REMOTE=full ${COMMAND} ${engineCommand.start.join(' ')} >/dev/null`;
 
 /** Unpacks the release that arrives on its input and runs its installer, which also restarts a running engine onto
  *  it. */

@@ -20,16 +20,10 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { type EngineAnnounced, engineCommand } from '@murmello/contract/command';
 import { type ContractVersion, contractName, contractVersion, engineFit } from '@murmello/contract/version';
 import type { Session } from 'electron';
 import type { EngineReach, Outcome } from './bridge.ts';
-
-/** What the engine writes for the apps: its address and token, and its process. */
-interface Announced {
-  url: string;
-  token: string;
-  pid: number;
-}
 
 /** A tool server the engine gives its agents beside their coding agent's own: its address, and the headers that
  *  carry the person's key to it. */
@@ -94,7 +88,7 @@ export function ran(program: string, args: string[], env: NodeJS.ProcessEnv, wit
 }
 
 export class Engine {
-  private announced: Announced | null = null;
+  private announced: EngineAnnounced | null = null;
   private reach: EngineReach = { url: null, problem: null, needs: null };
   private readonly listeners = new Set<(reach: EngineReach) => void>();
   /** A start, an install or an update under way: one at a time. */
@@ -204,11 +198,13 @@ export class Engine {
     for (const listener of [...this.listeners]) listener(reach);
   }
 
-  private read(): Announced | null {
+  private read(): EngineAnnounced | null {
     try {
-      const said = JSON.parse(readFileSync(path.join(this.options.data, 'engine.json'), 'utf8')) as Partial<Announced>;
+      const said = JSON.parse(
+        readFileSync(path.join(this.options.data, 'engine.json'), 'utf8'),
+      ) as Partial<EngineAnnounced>;
       return typeof said.url === 'string' && typeof said.token === 'string' && typeof said.pid === 'number'
-        ? (said as Announced)
+        ? (said as EngineAnnounced)
         : null;
     } catch {
       return null;
@@ -216,7 +212,7 @@ export class Engine {
   }
 
   /** What the engine announced says of itself, asked with its token; null when it doesn't answer. */
-  private async describe(engine: Announced): Promise<{ contract?: ContractVersion } | null> {
+  private async describe(engine: EngineAnnounced): Promise<{ contract?: ContractVersion } | null> {
     try {
       const response = await fetch(`${engine.url}/v1/engine`, {
         headers: { Authorization: `Bearer ${engine.token}` },
@@ -272,7 +268,7 @@ export class Engine {
 
   /** `murmello engine <what>`: null when it was done, else why not. */
   private command(what: 'start' | 'restart'): Promise<string | null> {
-    return ran(this.options.command, ['engine', what], this.options.environment, 60_000);
+    return ran(this.options.command, [...engineCommand[what]], this.options.environment, 60_000);
   }
 
   /** Installs a release for the person by its own installer, as they would by hand: null when done, else why not. */
