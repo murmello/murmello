@@ -52,7 +52,7 @@ import { profileSource } from './profiles.ts';
 
 /**
  * The world as this machine's engine keeps it, and what the person does to it, each through the engine's routes
- * (`contract/openapi.json`): its agents, read once and then kept as its events say (`/v1/events`); each agent's
+ * (declared in `contract/`): its agents, read once and then kept as its events say (`/v1/events`); each agent's
  * conversation, open while it shows or waits; and the workspace of the agent on screen (its changes, branches,
  * worktree, shells), read as it shows and again after each of its turns.
  */

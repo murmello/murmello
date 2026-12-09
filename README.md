@@ -37,7 +37,7 @@ Claude Code is the first coding agent it drives. The engine takes one driver per
 - **Nothing lost by stopping.** An archived agent can be started again. It is removed after 30 days, unless its
   worktree still holds work that hasn't landed.
 - **From the command line.** `murmello` makes, messages, reads and waits for agents, and serves the same as an MCP
-  server, so scripts and other agents can use them. See [cli/README.md](cli/README.md).
+  server, so scripts and other agents can use them. It comes with the engine.
 
 ## How it fits together
 
@@ -46,10 +46,11 @@ desktop app ──hosts──▶ interface ──contract API──▶ engine �
 ```
 
 Each computer runs one engine. It starts the agents, keeps their conversations, terminals and files, and serves the
-interface. It is a program of its own, installed, run and updated without the app
-([engine/README.md](engine/README.md)); the app is one of its clients, and reaches it only through the API declared
-in `contract/`, at the engine's loopback address. Closing the window stops no agent.
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says how the parts fit, and who may ask an engine what.
+interface. It is a program of its own, in a repository of its own
+([murmello-engine](https://github.com/murmello/murmello-engine)), installed, run and updated without the app. This
+repository holds the app: one of the engine's clients, which reaches it only through the API the engine declares, at
+the engine's loopback address. Closing the window stops no agent. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says
+how the app's parts fit.
 
 ## Run it from source
 
@@ -63,29 +64,37 @@ There is no packaged release yet. Murmello is developed and run on macOS so far.
 - For dictation only, the Swift that comes with Xcode or its Command Line Tools. Without it the app is built without
   dictation.
 
+The engine is built from its own repository, checked out beside this one:
+
 ```sh
+git clone https://github.com/murmello/murmello-engine.git
 git clone https://github.com/murmello/murmello.git
-cd murmello
+
+cd murmello-engine
 npm ci
 npm run build -w drivers        # the drivers the engine runs agents with
+npm run build -w cli            # the command line
 (cd engine && cargo build)      # the engine
+
+cd ../murmello
+npm ci
 npm run dev -w desktop          # the app, reloading as its sources are saved
 ```
 
-A run from the sources uses the repository's builds, keeps its data apart from an installed engine's, and never
-touches one.
+A run from the sources uses the engine built in that checkout (`MURMELLO_ENGINE_CHECKOUT` names another folder), keeps
+its data apart from an installed engine's, and never touches one.
 
 ## Layout
 
-| Folder      | What it holds                                                               |
-| ----------- | --------------------------------------------------------------------------- |
-| `engine/`   | The engine: one per computer, it runs agents and serves the apps (Rust).    |
-| `drivers/`  | One driver per coding agent, speaking that agent's own protocol.            |
-| `contract/` | The API the apps use to reach the engine, its version, and its client.      |
-| `cli/`      | `murmello`: the engine from the command line, and as an MCP server.         |
-| `client/`   | An agent's conversation as an app holds it, in TypeScript.                  |
-| `desktop/`  | The app: its interface (React), and the shell that hosts it (Electron).     |
-| `docs/`     | How the parts fit: start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). |
+| Folder      | What it holds                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| `desktop/`  | The app: its interface (React), and the shell that hosts it (Electron).                  |
+| `client/`   | An agent's conversation as an app holds it, in TypeScript.                               |
+| `contract/` | The engine's API as this app was written against it, taken from the engine's repository. |
+| `docs/`     | How the parts fit: start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).              |
+
+The engine, its drivers and its command line are in
+[murmello-engine](https://github.com/murmello/murmello-engine).
 
 ## Contributing
 

@@ -68,20 +68,23 @@ else app.setPath('userData', path.join(app.getPath('appData'), 'Murmello', 'App'
 
 /** The checkout this run is from, when it is a run from the sources. */
 const checkout = path.join(here, '..', '..', '..');
-/** Where the engine is installed for the person, as its own installer lays it out (`engine/release/install.sh`). */
+/** The engine's own repository, as a run from the sources finds it: checked out beside this one
+ *  (`MURMELLO_ENGINE_CHECKOUT` names another folder). Its builds are the engine such a run uses. */
+const engineCheckout = sources.MURMELLO_ENGINE_CHECKOUT ?? path.join(checkout, '..', 'murmello-engine');
+/** Where the engine is installed for the person, as its own installer lays it out. */
 const engineHome = path.join(homedir(), '.murmello');
 /** The command that operates this computer's engine (`murmello engine …`). The packaged app's is the one installed
- *  for the person. A run from the sources has the repository's build (`MURMELLO_ENGINE_BIN` names another), and
- *  never looks at an installed engine. */
+ *  for the person. A run from the sources has the build in the engine's checkout (`MURMELLO_ENGINE_BIN` names
+ *  another), and never looks at an installed engine. */
 const engineCommand = app.isPackaged
   ? path.join(engineHome, 'bin', 'murmello')
-  : (sources.MURMELLO_ENGINE_BIN ?? path.join(checkout, 'engine', 'target', 'debug', 'murmello-engine'));
-/** The engine's release the app carries: packaged with it, else one built in the repository
- *  (`engine/release/package.mjs`; `MURMELLO_ENGINE_RELEASE` names another), which may not be there. It is what is
+  : (sources.MURMELLO_ENGINE_BIN ?? path.join(engineCheckout, 'engine', 'target', 'debug', 'murmello-engine'));
+/** The engine's release the app carries: packaged with it, else one built in the engine's checkout (its
+ *  `engine/release/package.mjs`; `MURMELLO_ENGINE_RELEASE` names another), which may not be there. It is what is
  *  installed on a machine reached over SSH, and on this one by the packaged app. */
 const engineRelease = app.isPackaged
   ? path.join(process.resourcesPath, 'engine')
-  : (sources.MURMELLO_ENGINE_RELEASE ?? path.join(checkout, 'engine', 'release', 'dist'));
+  : (sources.MURMELLO_ENGINE_RELEASE ?? path.join(engineCheckout, 'engine', 'release', 'dist'));
 
 /** The name this machine goes by until the person gives it one: the Mac's own name, else its host name. */
 function thisMachineName(): string {

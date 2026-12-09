@@ -192,7 +192,7 @@ function releaseFor(release: string, probe: Probe, host: string): Promise<Buffer
     file = list.targets?.[targetOf(probe)]?.file;
   } catch {
     throw new Failure(
-      `Murmello’s engine isn’t installed on ${host}, and this app has no release of it to install: build one (engine/README.md), or install it there.`,
+      `Murmello’s engine isn’t installed on ${host}, and this app has no release of it to install: build one in the engine’s checkout, or install it there.`,
     );
   }
   if (!file || path.basename(file) !== file)

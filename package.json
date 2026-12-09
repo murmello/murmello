@@ -9,14 +9,13 @@
   "workspaces": [
     "contract",
     "client",
-    "cli",
-    "drivers",
     "desktop"
   ],
   "scripts": {
     "format": "biome format --write .",
     "lint": "biome lint .",
-    "check": "biome ci . && npm run typecheck --workspaces --if-present"
+    "check": "biome ci . && npm run typecheck --workspaces --if-present",
+    "contract:take": "node scripts/take-contract.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

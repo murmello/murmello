@@ -9,8 +9,8 @@
  * the engine without the app. Nobody supervises the engine: the app looks every few seconds and starts it again when
  * it is gone, waiting longer after each start that failed.
  *
- * A run from the sources has no release to install: its command is the repository's build, pointed at a data folder
- * of its own, and an engine installed for the person is never looked at.
+ * A run from the sources has no release to install: its command is the build in the engine's own checkout, pointed
+ * at a data folder of its own, and an engine installed for the person is never looked at.
  *
  * The page reaches an engine at its loopback address directly, and never holds its token: every request the app's
  * session sends to one (WebSockets included) is given the token on its way out, and every answer the headers a page
@@ -165,7 +165,7 @@ export class Engine {
   /**
    * Puts the release this app carries in place of this machine's engine, at the person's word, and has the engine
    * run it: the release's installer restarts a running engine onto it. A run from the sources carries none, and
-   * restarts the engine onto the repository's build as it is now. What the engine's agents run goes on through
+   * restarts the engine onto the build in its checkout as it is now. What the engine's agents run goes on through
    * either. Refused `engine_update_failed`, with why as this machine's problem.
    */
   async update(): Promise<Outcome> {
@@ -260,10 +260,10 @@ export class Engine {
    *  gives it. Null when it has one. */
   private unbuilt(): string | null {
     const build = this.options.command;
-    if (!existsSync(build)) return `its build is missing (${build}). Build it in engine/.`;
+    if (!existsSync(build)) return `its build is missing (${build}). Build it in the engine’s checkout.`;
     return takesCommands(build)
       ? null
-      : `its build (${build}) doesn’t take this app’s commands. Build it again in engine/.`;
+      : `its build (${build}) doesn’t take this app’s commands. Build it again in the engine’s checkout.`;
   }
 
   /** `murmello engine <what>`: null when it was done, else why not. */

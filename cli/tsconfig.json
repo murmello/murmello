@@ -1,9 +1,0 @@
-{
-  "extends": "../tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["es2024", "dom"],
-    "types": ["node"],
-    "resolveJsonModule": true
-  },
-  "include": ["src"]
-}

@@ -3,6 +3,7 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
+  "description": "The Murmello engine's API as this app was written against it: taken from the engine's repository, never edited here.",
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client/index.ts",
@@ -10,14 +11,12 @@
     "./version": "./src/version.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p .",
-    "build": "tsx scripts/write.ts"
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
-    "tsx": "4.23.15"
+    "@types/node": "^24.19.4"
   }
 }

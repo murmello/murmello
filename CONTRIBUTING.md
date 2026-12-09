@@ -23,10 +23,12 @@ The same check runs on every push and pull request.
 
 ## How the code is kept
 
-- **One way to format.** Biome formats and lints TypeScript, JavaScript, JSON and CSS; rustfmt and Clippy hold the
-  Rust. Don't argue with the formatter; change its settings in one place if something should change.
-- **The contract is the boundary.** The interface and the desktop app reach the engine only through the API declared
-  in `contract/`. A new capability is declared there first.
+- **One way to format.** Biome formats and lints TypeScript, JavaScript, JSON and CSS. Don't argue with the formatter;
+  change its settings in one place if something should change.
+- **The contract is the boundary.** The interface and the desktop app reach the engine only through the API the engine
+  declares. `contract/` holds that declaration as this app was written against it, and is never edited here: a new
+  capability is declared in the engine's repository ([murmello-engine](https://github.com/murmello/murmello-engine))
+  first, and taken here with `npm run contract:take`.
 - **Code runs on the person's computer.** Nothing here may require an account, a server of ours or a network
   connection to work, other than the agents' own providers.
 - **Small, readable parts.** A file does one thing. Comments say how and why the code behaves, not who asked for it.

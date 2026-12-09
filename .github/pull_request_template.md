@@ -5,5 +5,5 @@
 ## Checked
 
 - [ ] `npm run check` passes.
-- [ ] A new capability of the engine is declared in `contract/` first.
+- [ ] `contract/` is as taken from the engine's repository (`npm run contract:take`), not edited here.
 - [ ] No secrets and no personal data in code, tests, fixtures or comments.
