@@ -20,7 +20,8 @@ The dependency runs one way. The engine side (`engine/`, `drivers/`, `cli/`, `co
 - **drivers** speak each coding agent's own protocol (its app server, its SDK or its stream), using the agent installed
   and signed in by the person. A driver translates; it never stores or handles the agent's sign-in.
 - **contract** declares the API between the apps and the engine, with a conformance suite any engine must pass, the
-  contract's own version, and the client that reaches an engine with it (`contract/src/client`).
+  contract's own version, what an app asks through the engine's command before it reaches the API
+  (`contract/src/command.ts`), and the client that reaches an engine with it (`contract/src/client`).
 - **cli** is `murmello` beyond `murmello engine …`: the agents and their conversations from the command line, and as
   an MCP server.
 - **client** is an agent's conversation as an app holds it, on top of the contract's client.
