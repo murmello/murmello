@@ -70,16 +70,16 @@ export function withMention(draft: string, path: string): string {
 }
 
 /** A message that mentions shells beside the agent (`@shell`, `@shell-2`) says so after it, for the agent to read them
- *  with its tool for shells: the person's words alone don't say a terminal is meant. */
+ *  with its tools for shells: the person's words alone don't say a terminal is meant. */
 export function withShells(message: string, shells: readonly TerminalInfo[]): string {
   const named = shells.filter((each) => new RegExp(`(^|\\s)@${each.id}(?![\\w-])`).test(message));
   if (!named.length) return message;
   const list = named.map((each) => `@${each.id}`).join(', ');
   const which =
     named.length === 1
-      ? `${list} is a terminal beside you: read what it shows`
-      : `${list} are terminals beside you: read what they show`;
-  return `${message}\n\n(${which} with read_shell.)`;
+      ? `${list} is a terminal beside you: read what it shows with read_shell, or the commands run in it with read_shell_commands`
+      : `${list} are terminals beside you: read what they show with read_shell, or the commands run in them with read_shell_commands`;
+  return `${message}\n\n(${which}.)`;
 }
 
 /** The draft in pieces, each said to be marked or not: a command it starts with (`/` and a name, a path's further `/`
