@@ -15,6 +15,7 @@ import {
   openSettings,
   panelShown,
   setTheme,
+  showArchived,
   sidebarHidden,
   tabsOf,
   toggleInfo,
@@ -54,6 +55,15 @@ export function everything(world: World, view: UI): Found[] {
     keys: null,
     run: () => go({ screen: 'agent', agent: agent.id }),
   }));
+  const archived: Found[] = world.ended.map((agent) => ({
+    id: `archived:${agent.id}`,
+    group: 'Agents',
+    name: agent.name,
+    hint: 'Archived',
+    lead: <Face tint={agent.face} asleep />,
+    keys: null,
+    run: () => go({ screen: 'agent', agent: agent.id }),
+  }));
   const place = (id: string, name: string, icon: string, run: () => void): Found => ({
     id,
     group: 'Go to',
@@ -75,8 +85,10 @@ export function everything(world: World, view: UI): Found[] {
 
   return [
     ...agents,
+    ...archived,
     place('go:needs-you', 'Needs you', 'inbox', () => go({ screen: 'needs-you' })),
     place('go:machines', 'Machines', 'machines', () => go({ screen: 'machines' })),
+    ...(world.ended.length ? [place('go:archived', 'Archived agents', 'archive', showArchived)] : []),
     command('do:new-agent', 'New agent', 'new', shortcut('N'), () => openNewAgent()),
     command('do:add-machine', 'Add a machine', 'machines', null, openAddMachine),
     ...(view.past.length ? [command('do:back', 'Back', 'left', shortcut('['), goBack)] : []),

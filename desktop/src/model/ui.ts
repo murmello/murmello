@@ -561,3 +561,9 @@ export function openFirstFile(agent: string, path: string): void {
     openFiles: view.openFiles.length ? view.openFiles : [path],
   }));
 }
+
+export const sidebarList = createStore<'active' | 'archived'>('active');
+
+export function showArchived() {
+  sidebarList.set('archived');
+}

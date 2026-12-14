@@ -1,9 +1,10 @@
 import type { DragEvent, MouseEvent, ReactNode } from 'react';
 import { cx, Face, Icon, IconButton, Keys, toneClass } from '../kit.tsx';
+import { openContextMenu } from '../lib/ContextMenu.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
 import { useNow } from '../lib/time.ts';
 import { removalWords } from '../model/archived.ts';
-import { createStore, useStore } from '../model/store.ts';
+import { useStore } from '../model/store.ts';
 import type { Agent, EndedAgent } from '../model/types.ts';
 import {
   AGENT_DRAG,
@@ -16,6 +17,7 @@ import {
   sameRoute,
   setPeek,
   sidebarHidden,
+  sidebarList,
   toggleSidebar,
   ui,
 } from '../model/ui.ts';
@@ -158,8 +160,6 @@ function AgentRow({ agent }: { agent: Agent }) {
   );
 }
 
-const archivedOpen = createStore(false);
-
 function ArchivedRow({ agent, now }: { agent: EndedAgent; now: number }) {
   const source = useSource();
   const removal = removalWords(agent, now);
@@ -181,22 +181,45 @@ function ArchivedRow({ agent, now }: { agent: EndedAgent; now: number }) {
   );
 }
 
-function Archived() {
+function AgentsHeading({ archived, live, ended }: { archived: boolean; live: number; ended: number }) {
+  if (!ended) return live ? <h6>Agents</h6> : null;
+  const choose = (event: MouseEvent) =>
+    openContextMenu(
+      event,
+      'Show',
+      [
+        { id: 'active', name: 'Agents', icon: 'agents', note: String(live), checked: !archived },
+        { id: 'archived', name: 'Archived', icon: 'archive', note: String(ended), checked: archived },
+      ],
+      (id) => {
+        sidebarList.set(id === 'archived' ? 'archived' : 'active');
+        return undefined;
+      },
+    );
+  return (
+    <h6>
+      <button type="button" className="nav-filter" aria-haspopup="menu" onClick={choose}>
+        <span>{archived ? 'Archived' : 'Agents'}</span>
+        <Icon name="down" size="sm" />
+      </button>
+    </h6>
+  );
+}
+
+function AgentList({ agents }: { agents: Agent[] }) {
   const ended = useWorld((world) => world.ended);
-  const open = useStore(archivedOpen, (state) => state);
+  const chosen = useStore(sidebarList, (state) => state);
   const shown = useStore(ui, (state) => (state.route.screen === 'agent' ? state.route.agent : null));
   const now = useNow();
-  if (!ended.length) return null;
-  const listed = open ? ended : ended.filter((agent) => agent.id === shown);
+  const archived = chosen === 'archived' && ended.length > 0;
+  const opened = archived ? [] : ended.filter((agent) => agent.id === shown);
   return (
     <>
-      <button type="button" className="row archived-head" aria-expanded={open} onClick={() => archivedOpen.set(!open)}>
-        <Icon name="archive" />
-        <span>Archived</span>
-        <em>{ended.length}</em>
-        <Icon name={open ? 'down' : 'right'} size="sm" />
-      </button>
-      {listed.map((agent) => (
+      <AgentsHeading archived={archived} live={agents.length} ended={ended.length} />
+      {archived
+        ? ended.map((agent) => <ArchivedRow agent={agent} now={now} key={agent.id} />)
+        : agents.map((agent) => <AgentRow agent={agent} key={agent.id} />)}
+      {opened.map((agent) => (
         <ArchivedRow agent={agent} now={now} key={agent.id} />
       ))}
     </>
@@ -231,11 +254,7 @@ export function Sidebar() {
             </Row>
           </div>
           <div className="nav-list">
-            {agents.length ? <h6>Agents</h6> : null}
-            {agents.map((agent) => (
-              <AgentRow agent={agent} key={agent.id} />
-            ))}
-            <Archived />
+            <AgentList agents={agents} />
           </div>
         </nav>
         <div className="side-foot">

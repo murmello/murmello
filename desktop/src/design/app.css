@@ -152,12 +152,23 @@
 .nav-top {
   flex: none;
 }
-.row.archived-head {
-  margin-top: 12px;
-  color: var(--t3);
+.nav-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  margin-left: -6px;
+  padding: 0 4px 0 6px;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
 }
-.row.archived-head > .ic.sm {
-  margin-left: -4px;
+.nav-filter:hover,
+.nav-filter[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--t2);
+}
+.nav-filter > .ic.sm {
   opacity: 0.7;
 }
 .row.archived {
