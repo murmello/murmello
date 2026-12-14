@@ -2,7 +2,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { cx, Icon } from '../kit.tsx';
 import { placeBeside, placeBy, showAsPopover } from '../lib/place.ts';
 
-/** Efforts by their ids, as Claude Code's own menu names them; another's is said as its id. */
 const effortNames: Record<string, string> = {
   low: 'Low',
   medium: 'Medium',
@@ -12,20 +11,15 @@ const effortNames: Record<string, string> = {
 };
 export const effortsNamed = (ids: string[]) => ids.map((id) => ({ id, name: effortNames[id] ?? id }));
 
-/** Efforts in a narrow reply box: a letter or two. */
 const effortShort: Record<string, string> = { low: 'L', medium: 'M', high: 'H', xhigh: 'XH', max: 'Max' };
 
-/** A model in a narrow reply box: its family's letter and its version, "O5.5" for Opus 5.5; one with no version, its
- *  first letter. */
 function modelShort(name: string): string {
   const { family, version } = familyOf(name);
   return `${family.charAt(0).toUpperCase()}${version.length ? version.join('.') : ''}`;
 }
 
-/** A model as its coding agent lists it: "Opus 5.5", "Sonnet 4.6", or a name without a version ("Default"). */
 type Model = { id: string; name: string };
 
-/** A name's family and version: "Opus 5.5" is Opus at 5.5. A name with no version is a family of its own. */
 function familyOf(name: string): { family: string; version: number[] } {
   const found = /^(.*?)\s+(\d+(?:\.\d+)*)\b/.exec(name);
   if (!found) return { family: name, version: [] };
@@ -40,11 +34,6 @@ const newer = (a: number[], b: number[]) => {
   return false;
 };
 
-/**
- * The listed model the conversation runs: the one with its id; else, for a model named as its coding agent's settings
- * name it (an alias, `opus`, or a full id, `claude-opus-…`), the latest of the family its id names; else the first
- * listed, its coding agent's default.
- */
 function modelOf(models: Model[], id: string | null): Model | undefined {
   if (!id) return models[0];
   const exact = models.find((each) => each.id === id);
@@ -59,7 +48,6 @@ function modelOf(models: Model[], id: string | null): Model | undefined {
   );
 }
 
-/** The latest of each family, in the order listed, and the rest: the older versions, newest first. */
 export function splitModels(models: Model[]): { latest: Model[]; older: Model[] } {
   const best = new Map<string, { model: Model; version: number[] }>();
   for (const model of models) {
@@ -74,11 +62,6 @@ export function splitModels(models: Model[]): { latest: Model[]; older: Model[] 
   return { latest, older };
 }
 
-/**
- * The model an agent answers with, its effort and fast mode, in one menu from one chip ("Opus 5.5 · Medium"), as Claude's
- * own: the latest model of each family first; Effort and More models as rows that open their list beside the menu, on
- * rest or a press; fast mode, where its coding agent has it, as a switch.
- */
 export function ModelMenu({
   models,
   model,
@@ -98,12 +81,10 @@ export function ModelMenu({
   onModel: (id: string) => void;
   onEffort: (id: string) => void;
   onFast: (on: boolean) => void;
-  /** Its effort may be left to its coding agent's default, said "Default", picked as an empty id. */
   defaultEffort?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const resting = useRef<number | undefined>(undefined);
-  /** The list open beside the menu, and the row it opened from. */
   const [side, setSide] = useState<{ which: 'effort' | 'more'; row: DOMRect } | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -135,7 +116,6 @@ export function ModelMenu({
     if (open && anchor) placeBy(node, anchor);
   }, [open]);
 
-  // The list beside is inside the menu, so it is part of it: a press in it doesn't close the menu.
   useLayoutEffect(() => {
     const node = beside.current;
     const menu = list.current;
@@ -151,8 +131,6 @@ export function ModelMenu({
     done();
     button.current?.focus();
   };
-  // A press opens a row's list at once; resting on the row opens it after a moment, so a pointer crossing the row on its
-  // way to the list already open doesn't swap it.
   const opensNow = (which: 'effort' | 'more') => (event: { currentTarget: HTMLElement }) => {
     window.clearTimeout(resting.current);
     setSide({ which, row: event.currentTarget.getBoundingClientRect() });

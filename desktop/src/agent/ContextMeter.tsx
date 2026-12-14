@@ -4,22 +4,17 @@ import { placeBy, showAsPopover } from '../lib/place.ts';
 import type { ContextUsage } from '../model/types.ts';
 import { useSource, useWorld } from '../world.tsx';
 
-/** A count of tokens as a line has room for: 940, 12.4k, 754k, 1M, 1.2M. */
 export function tokens(count: number): string {
   if (count < 1000) return String(count);
   if (count < 1_000_000) return `${(count / 1000).toFixed(count < 10_000 ? 1 : 0)}k`;
   return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
 }
 
-/** A part's share of the whole, in whole percents. */
 export const share = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0);
 
-/** How full it is, in one line: `754k / 1M (75%)`. */
 export const usedWords = (context: ContextUsage) =>
   `${tokens(context.used)} / ${tokens(context.size)} (${share(context.used, context.size)}%)`;
 
-/** The colour each part the coding agent names is drawn in (`ctx-hue-N` in `design/app.css`), the same wherever it is
- *  drawn; a part it names otherwise takes the next colour not given to a named one. */
 const HUES: Record<string, number> = {
   'System prompt': 1,
   'System tools': 2,
@@ -32,7 +27,6 @@ const HUES: Record<string, number> = {
 const SPARE = [8, 9];
 const hueOf = (name: string, unnamed: number) => HUES[name] ?? SPARE[unnamed % SPARE.length]!;
 
-/** The parts that fill it, each with its colour. */
 function coloured(context: ContextUsage) {
   let unnamed = 0;
   return (context.parts ?? [])
@@ -40,9 +34,6 @@ function coloured(context: ContextUsage) {
     .map((part) => ({ ...part, hue: hueOf(part.name, HUES[part.name] ? 0 : unnamed++) }));
 }
 
-/** How full an agent's context is, as a ring and a percentage in its reply box; pressed, what fills it, as its coding
- *  agent counts it (Claude Code's `/context`): its instructions, its tools, the notes it read, the conversation, and
- *  the room left. That is asked each time the list opens. */
 export function ContextMeter({ agent }: { agent: string }) {
   const source = useSource();
   const context = useWorld((world) => world.conversations[agent]?.context);
@@ -74,7 +65,6 @@ export function ContextMeter({ agent }: { agent: string }) {
 
   if (!context) return null;
   const percent = share(context.used, context.size);
-  // The ring: a circle of radius 7 drawn from the top, as far round as the context is full.
   const round = 2 * Math.PI * 7;
   return (
     <>
@@ -116,9 +106,6 @@ export function ContextMeter({ agent }: { agent: string }) {
   );
 }
 
-/** What fills a context: one bar cut by part, each part's row (a swatch, its name, its tokens, its share), and,
- *  folded, the memory files, MCP servers' tools and skills it counts, the largest first. The reply box's meter and the
- *  Context window sheet both draw it. */
 export function Breakdown({ context, tells }: { context: ContextUsage; tells: boolean }) {
   const used = coloured(context);
   const rest = (context.parts ?? []).filter((part) => part.kind !== 'used');
@@ -170,8 +157,6 @@ export function Breakdown({ context, tells }: { context: ContextUsage; tells: bo
   );
 }
 
-/** A titled list of what one part holds, folded to its title, its count and its tokens; opened, the largest first.
- *  Nothing when it holds nothing. */
 function Group({ title, rows }: { title: string; rows: { name: string; tokens: number }[] }) {
   const [open, setOpen] = useState(false);
   if (!rows.length) return null;

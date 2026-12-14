@@ -23,18 +23,11 @@ import {
   workingIn,
 } from './worktrees.tsx';
 
-/** The agent whose pull request sheet is open, from the bar or from its Pull request tab; null while none is. */
 export const pullRequestAsked = createStore<string | null>(null);
 export const askPullRequest = (agent: string) => pullRequestAsked.set(agent);
 
 const folderName = (folder: string) => folder.split('/').filter(Boolean).at(-1) ?? folder;
 
-/**
- * The window's top bar, across the page beside the sidebar's top: the window is dragged by it, the corner sits at its
- * left while the sidebar is hidden, and the utility panel's button at its right. With an agent open it holds where the
- * agent works and its repository's git: the project, its branch, fetching, pulling, pushing and committing, its
- * worktrees, and opening a pull request.
- */
 export function TopBar() {
   const route = useStore(ui, (state) => state.route);
   const agent = useWorld((world) =>
@@ -112,7 +105,6 @@ function AgentGit({ agent }: { agent: Agent }) {
   );
 }
 
-/** A button with how many commits wait, when any do, at its corner. */
 function Counted({ count, children }: { count: number; children: ReactNode }) {
   return (
     <span className="tb-counted">
@@ -122,7 +114,6 @@ function Counted({ count, children }: { count: number; children: ReactNode }) {
   );
 }
 
-/** A list that opens from a button in the bar, under it, as the app's other lists do. */
 function usePopover(open: boolean, setOpen: (open: boolean) => void) {
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -144,7 +135,6 @@ function usePopover(open: boolean, setOpen: (open: boolean) => void) {
   return { button, list };
 }
 
-/** Commit everything changed, under a message typed in a small box under the button. */
 function CommitButton({ agent, changed }: { agent: Agent; changed: number }) {
   const source = useSource();
   const [open, setOpen] = useState(false);
@@ -209,9 +199,6 @@ function CommitButton({ agent, changed }: { agent: Agent; changed: number }) {
   );
 }
 
-/** The repository's worktrees: found by typing, each shown in Finder or removed (on a second press), and a new one
- *  made on a branch, started from the one the folder is on. */
-/** What a worktree's row says it holds, on one line; the whole of it under the pointer when the row is too narrow. */
 function WorktreeFacts({ facts }: { facts: { words: string; warn?: boolean }[] }) {
   if (!facts.length) return null;
   return (
@@ -229,7 +216,6 @@ function WorktreesMenu({ agent }: { agent: Agent }) {
   const source = useSource();
   const workspace = useWorld((world) => world.workspaces[agent.id]);
   const [open, setOpen] = useState(false);
-  // While the menu is open: the worktrees as last read at once, and read again behind them.
   const {
     value,
     change: setFound,
@@ -241,9 +227,7 @@ function WorktreesMenu({ agent }: { agent: Agent }) {
   const [text, setText] = useState('');
   const [making, setMaking] = useState(false);
   const [name, setName] = useState('');
-  // What is asked once more before it goes: one worktree, by its folder, or the finished ones as they were when asked.
   const [asking, setAsking] = useState<{ one: string } | { finished: GitWorktree[] } | null>(null);
-  // How many have gone of those going now; null while none is going.
   const [going, setGoing] = useState<number | null>(null);
   const { button, list } = usePopover(open, setOpen);
   const id = useId();
@@ -257,12 +241,10 @@ function WorktreesMenu({ agent }: { agent: Agent }) {
     setMaking(false);
     setAsking(null);
   }, [open]);
-  // The step that asks is taller than the list: the menu is placed again, so it keeps inside the window.
   // biome-ignore lint/correctness/useExhaustiveDependencies: placed again as what it shows changes
   useLayoutEffect(() => {
     if (open && list.current && button.current) placeBy(list.current, button.current);
   }, [asking]);
-  // What each one that may go takes on disk, measured behind the list.
   useEffect(() => {
     if (!open || !found) return;
     const measured = found.filter((each) => removable(each) && !each.gone).map((each) => each.path);
@@ -285,7 +267,6 @@ function WorktreesMenu({ agent }: { agent: Agent }) {
     toast(`Made a worktree on ${branch}`);
   };
   const asked = asking && 'one' in asking ? (found?.find((each) => each.path === asking.one) ?? null) : null;
-  // The finished ones asked about that still are: one that changed meanwhile stays.
   const sweep =
     asking && 'finished' in asking
       ? asking.finished.filter(
@@ -300,7 +281,6 @@ function WorktreesMenu({ agent }: { agent: Agent }) {
     const left = await source.removeWorktree(agent.id, each.path, uncommitted);
     setGoing(null);
     if (!left) {
-      // Refused, and said so: what is true of it now shows in the step.
       void again();
       return;
     }
@@ -315,7 +295,6 @@ function WorktreesMenu({ agent }: { agent: Agent }) {
     for (const each of sweep) {
       setGoing(gone);
       const left = await source.removeWorktree(agent.id, each.path);
-      // One refused is said, and the rest stay as they are: something isn't as it was when asked.
       if (!left) break;
       forgetWorktreeSize(each.path);
       setFound(left);
@@ -409,7 +388,6 @@ function WorktreesMenu({ agent }: { agent: Agent }) {
                         />
                       ) : null}
                       {!removable(each) ? null : each.gone ? (
-                        // Nothing is left of it to lose: it is only forgotten.
                         <IconButton
                           icon="x"
                           small
@@ -488,8 +466,6 @@ function WorktreesMenu({ agent }: { agent: Agent }) {
   );
 }
 
-/** Opening a pull request: which branch into which, its title and description, a draft or not. It goes through the
- *  GitHub CLI signed in on the computer the agent works on; the branch is pushed first. */
 function PullRequestSheet({ agent, open, close }: { agent: Agent; open: boolean; close: () => void }) {
   return (
     <Sheet open={open} label="Open a pull request" className="compose" close={close}>
@@ -514,7 +490,6 @@ function PullRequestForm({ agent, close }: { agent: Agent; close: () => void }) 
   const [title, setTitle] = useState(() => workspace?.commits?.[0]?.subject ?? current);
   const [body, setBody] = useState('');
   const [draft, setDraft] = useState(false);
-  // Whether the GitHub CLI is there and signed in, as last read at once and read again behind it.
   const ready =
     useKept<'ready' | 'missing' | 'signed-out' | null>(`pull-requests-ready\n${agent.id}`, () =>
       source.pullRequestsReady(agent.id),

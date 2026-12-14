@@ -1,6 +1,3 @@
-// Builds the shell into dist/shell: the main process as a module, and the preload as one CommonJS file, which is what
-// a sandboxed window can load.
-
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 

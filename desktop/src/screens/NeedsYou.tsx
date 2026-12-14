@@ -9,14 +9,11 @@ import type { Agent, Conversation, Question } from '../model/types.ts';
 import { go, showTab, terminalTabOf, ui, viewOf } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 
-/** One thing an agent waits on the person for: a question in its conversation, or a terminal whose program can't go
- *  on without them. An agent may have several. */
 type Waiting = { key: string; agent: Agent; at: number } & (
   | { question: Question; terminal?: undefined }
   | { terminal: string; question?: undefined }
 );
 
-/** A terminal by its session's name: the agent's own, or one of its shells as its tab says it. */
 export const terminalWords = (session: string) => (session === 'agent' ? 'Its own terminal' : terminalTitle(session));
 const needWords: Record<NonNullable<TerminalWait['kind']>, string> = {
   permission: 'Its permission',
@@ -24,13 +21,11 @@ const needWords: Record<NonNullable<TerminalWait['kind']>, string> = {
   auth: 'A sign-in',
 };
 
-/** Opens the terminal that waits: the agent's page, at its Terminal tab for a shell. */
 function openTerminal(agent: string, session: string) {
   go({ screen: 'agent', agent });
   if (session !== 'agent') showTab(agent, terminalTabOf(viewOf(ui.get(), agent)));
 }
 
-/** What a question is about, in the one line a list has room for. */
 function summary(question: Question) {
   return question.kind === 'ask' ? (
     <>
@@ -41,7 +36,6 @@ function summary(question: Question) {
   );
 }
 
-/** What the agent last said before it asked: why it is asking. */
 function reason(conversation: Conversation | undefined, question: Question): string | null {
   const entries = conversation?.entries ?? [];
   const before = entries.slice(0, entries.indexOf(question)).reverse();
@@ -49,7 +43,6 @@ function reason(conversation: Conversation | undefined, question: Question): str
   return said?.kind === 'say' ? said.text : null;
 }
 
-/** A shell that waits: what its program says, and the way to it. It is answered in the shell itself. */
 function TerminalRequest({ agent, session, since }: { agent: Agent; session: string; since: number }) {
   const source = useSource();
   const now = useNow();
@@ -158,7 +151,6 @@ function Request({ waiting }: { waiting: Waiting & { question: Question } }) {
   );
 }
 
-/** Needs you: everything an agent is waiting on you for, the newest first. */
 export function NeedsYou() {
   const now = useNow();
   const agents = useWorld((world) => world.agents);

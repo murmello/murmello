@@ -1,7 +1,3 @@
-/** Murmello's wordmark: the brand's name, lowercase in Space Grotesk SemiBold tracked in by 0.04em, as outlines taken
- *  from `Assets/Branding/Murmello/lockup-pods-light.svg`, so it is drawn the same with no font to load. Its box is its
- *  letters' ink, from the top of the l's to the bottom of the rounds, so the height it is given is the height it draws.
- *  It takes the text's colour; its height is set where it is used. */
 export function Wordmark() {
   return (
     <svg className="wordmark" viewBox="7.32 -70 402.24 71.4" aria-hidden="true">

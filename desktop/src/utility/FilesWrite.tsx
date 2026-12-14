@@ -7,29 +7,23 @@ import { type AgentFiles, folderOf, pathProblem, textBytes, WRITE_LIMIT } from '
 import type { Session } from '../model/files-model.ts';
 import { errorWords } from '../model/words.ts';
 
-/** What an edit is told when the file changed since editing began: what was typed is still in the box. */
 export const changedWords =
   'The file changed since you began editing it, so it wasn’t saved over. What you wrote is still here: copy it, then Cancel to read the file as it is now.';
 
-/** A write's refusal in words. */
 export function writeRefusal(problem: unknown): string {
   const code = (problem as { code?: unknown } | null)?.code;
   if (typeof code === 'string' && code) return errorWords(code);
   return problem instanceof Error && problem.message ? problem.message : 'That couldn’t be written. Try again.';
 }
 
-/** Whether the tab has listed something at `path`. */
 export function listed(session: Session, path: string): boolean {
   const parent = folderOf(path);
   const name = parent ? path.slice(parent.length + 1) : path;
   return session.tree.folders.get(parent)?.entries.some((each) => each.name === name) ?? false;
 }
 
-/** Where something new goes unless the person says otherwise: the folder of the file being read, else the top. */
 export const hereOf = (session: Session) => (session.selected ? folderOf(session.selected) : '');
 
-/** New file or New folder: a glyph that opens a small form for the new one's path, begun in the folder of the file
- *  being read, which says before it is asked why a path can't be one. `made` is told the path once it is there. */
 export function NewThing({
   kind,
   session,
@@ -50,7 +44,6 @@ export function NewThing({
   const title = kind === 'file' ? 'New file' : 'New folder';
   const problem = pathProblem(path, (each) => listed(session, each));
 
-  // The platform closes the form itself when the person presses outside it.
   useEffect(() => {
     const node = panel.current;
     if (!node) return;
@@ -155,8 +148,6 @@ export function NewThing({
   );
 }
 
-/** A file being edited: what it was when editing began (its text, size and modified time, which it is saved in place
- *  of), and the text as the person has it now. Kept while another file is read, so going back finds it as left. */
 export type Editing = {
   agent: string;
   path: string;
@@ -164,7 +155,6 @@ export type Editing = {
   text: string;
 };
 
-/** Why a file read as `text` (its whole size and its modified time as read) can't be edited here, or null when it can. */
 export function editProblem(read: {
   text: string;
   size?: number | undefined;
@@ -175,9 +165,6 @@ export function editProblem(read: {
   return null;
 }
 
-/** The file being edited: its text in a box, saved in place of the file as it was when editing began (Save, or ⌘S), or
- *  put away (Cancel, or Escape while nothing is changed). One changed since then isn't saved over: what was typed stays,
- *  and the person is told. */
 export function EditView({
   editing,
   files,

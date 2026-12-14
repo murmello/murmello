@@ -4,7 +4,6 @@ import { toast } from '../lib/toast.tsx';
 import { FOLDED_LINES, outputForm, outputText } from '../model/commands.ts';
 import { Prose } from './Prose.tsx';
 
-/** Copies words; its glyph is a tick for a moment after. */
 export function CopyText({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -27,11 +26,6 @@ export function CopyText({ text, label = 'Copy' }: { text: string; label?: strin
   );
 }
 
-/**
- * What a command said back, in a quiet card under the person's command: headed by the command in the code face, its
- * text as Markdown when it is written so, in the code face keeping its columns when it is laid out with spaces, else
- * as plain lines. Past a dozen lines it is folded, with Show all under it.
- */
 export function CommandOutput({ name, text, rise }: { name: string; text: string; rise?: string | false }) {
   const said = outputText(text);
   const form = outputForm(said);

@@ -46,7 +46,6 @@ const TAB_NAMES: Record<Tab, string> = {
 };
 const tabs: Tab[] = ['general', 'connections', 'issues', 'worktrees', 'terminal', 'hooks', 'shortcuts'];
 
-/** A switch, on or off, read out by its name. */
 function Switch({
   label,
   on,
@@ -71,8 +70,6 @@ function Switch({
   );
 }
 
-/** How the engine keeps its own copy of a coding agent up to date: on its own or not, a look now, and how the last
- *  look went. */
 function Updates({ runtime }: { runtime: Runtime }) {
   const source = useSource();
   const update = runtime.update;
@@ -109,7 +106,6 @@ function Updates({ runtime }: { runtime: Runtime }) {
   );
 }
 
-/** A row's words: what it is, and a line under it. */
 function Said({ title, detail }: { title: ReactNode; detail?: ReactNode }) {
   return (
     <span className="grow said">
@@ -119,7 +115,6 @@ function Said({ title, detail }: { title: ReactNode; detail?: ReactNode }) {
   );
 }
 
-/** A language as the person's own names it: "American English" for `en-US`; the tag itself where it has no name. */
 function languageName(tag: string): string {
   try {
     return new Intl.DisplayNames([navigator.language], { type: 'language' }).of(tag) ?? tag;
@@ -131,12 +126,8 @@ function languageName(tag: string): string {
 const voiceNote = (voice: Voice) =>
   `${languageName(voice.language)}${voice.quality === 2 ? ' · Premium' : voice.quality === 1 ? ' · Enhanced' : ''}`;
 
-/** The id of Listen's reading, so its button shows while it is the one being read. */
 const SAMPLE_ID = 'settings:voice';
 
-/** The voice that reads replies aloud: the app's own choice (the most natural one installed), or one picked from the
- *  system's, heard with Listen before it is kept. The system's natural voices are downloads of its own, which only its
- *  settings can fetch, so where none is installed the row says where they are. */
 function ReadAloud() {
   const voices = useVoices();
   const chosen = useStore(chosenVoice, (id) => id);
@@ -234,7 +225,6 @@ function General() {
       </li>
       <li>
         <span className="k">Build</span>
-        {/* Which build this window is showing. A page left open keeps the build it was opened with. */}
         <span className="grow clip quiet">
           <span className="mono">{__BUILD__.commit}</span>, made{' '}
           {new Date(__BUILD__.at).toLocaleString(undefined, {
@@ -375,7 +365,6 @@ function Terminal() {
   );
 }
 
-/** Settings → Shortcuts: the app's own keys, for reference. */
 function Shortcuts() {
   const command = usesCommandKey();
   const shifted = (key: string) => (command ? `⇧⌘${key}` : `Ctrl Shift ${key}`);
@@ -416,17 +405,13 @@ function Shortcuts() {
   );
 }
 
-/** The tab Settings shows, kept while the app runs. */
 const settingsTab = createStore<Tab>('general');
 
-/** Opens Settings on one of its tabs, from where that tab's choices are used. */
 export function showSettings(tab: Tab): void {
   settingsTab.set(tab);
   openSettings();
 }
 
-/** Settings: what is the person's own about the app, not about an agent, as a page like every other. A choice takes
- *  hold as it is made; there is nothing to save. */
 export function Settings() {
   const tab = useStore(settingsTab, (state) => state);
   return (

@@ -7,8 +7,6 @@ import { Launcher } from '../utility/UtilityIsland.tsx';
 import { PanelPin } from '../window/PanelButton.tsx';
 import { NewAgent } from './NewAgent.tsx';
 
-/** The page when nothing is picked: an agent's page with no agent yet. Where its conversation would be, one that
- *  starts with the first message typed in it (`NewAgent`); beside it, the tools it will have. */
 export function Home() {
   const utility = useStore(ui, (state) => state.utility);
   const width = useStore(ui, (state) => state.utilityWidth);

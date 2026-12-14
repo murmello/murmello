@@ -6,8 +6,6 @@ import { playCue } from '../lib/dictation-sounds.ts';
 import { toast } from '../lib/toast.tsx';
 import { moved, placed, type Shown, shown, typed } from '../model/dictated.ts';
 
-/** The recognizer tells its words in bursts, about one a second. They are shown one after another this far apart,
- *  about the pace of speech, so they flow in as they were spoken; a word waits its turn no longer than `WORD_WAITS`. */
 const WORD_EVERY = 90;
 const WORD_WAITS = 700;
 
@@ -20,7 +18,6 @@ const WHY: Partial<Record<DictationProblem, string>> = {
   failed: 'Dictation stopped: macOS’s speech recognition failed.',
 };
 
-/** The words just settled, as a stretch of the draft, so they are seen to settle. */
 interface Fresh {
   from: number;
   to: number;
@@ -28,44 +25,26 @@ interface Fresh {
 
 interface View {
   phase: 'idle' | 'starting' | 'listening' | 'settling';
-  /** Where the unsettled words go in the draft; null when there are none, and the next ones go at the caret. */
   at: number | null;
   unsettled: string;
   fresh: Fresh | null;
-  /** Counts the phrases settled, so each one's words are new to the page. */
   phrase: number;
 }
 
 const idle: View = { phase: 'idle', at: null, unsettled: '', fresh: null, phrase: 0 };
 
-/** Dictation in a reply box, as the box sees it. */
 export interface Dictation {
-  /** The microphone is heard. */
   listening: boolean;
-  /** Listening, or over with its last words still settling: until it is not, the box shows `shown`. */
   active: boolean;
-  /** What the box shows: the draft, with the words not settled yet at the place they will go. */
   shown: Shown;
   fresh: Fresh | null;
   phrase: number;
   button: RefObject<HTMLButtonElement | null>;
-  /** The button's press: starts listening, or finishes. */
   toggle(): void;
-  /** Stops listening, and answers the draft once every word heard is in it. */
   finish(): Promise<string>;
-  /** The person changed what the box shows, by typing or deleting, while it was active. */
   typed(next: string): void;
 }
 
-/**
- * Dictation in a reply box, by the speech recognizer macOS has on the computer. While it listens, the words appear in
- * the box as they are spoken, grey where they will go, since the recognizer may still change them; a phrase it has
- * settled turns into the draft's own text. Murmello's own two sounds say that listening began and ended. The button
- * pressed again, Escape, sending, or a long silence ends it, and the words still grey settle into the draft.
- *
- * `draft` is the box's text and `write` replaces it. The words go in at the caret, as typing would; the person can
- * type meanwhile, anywhere but in the grey words.
- */
 export function useDictation(
   field: RefObject<HTMLTextAreaElement | null>,
   draft: string,
@@ -75,12 +54,10 @@ export function useDictation(
   const button = useRef<HTMLButtonElement>(null);
   const listening = useRef<Listening | null>(null);
   const ended = useRef<((draft: string) => void)[]>([]);
-  // What the handlers below go by, whenever they run: the draft and the view as they are now.
   const now = useRef({ draft, write, view });
   now.current.draft = draft;
   now.current.write = write;
 
-  /** Shows a new draft and a new view at once; `caret` then puts the caret where it goes in what the box shows. */
   const show = (next: string, changed: Partial<View>, caret?: (box: HTMLTextAreaElement) => void) => {
     const state = now.current;
     const view = { ...state.view, ...changed };
@@ -111,7 +88,6 @@ export function useDictation(
     const begins = at === null;
     if (at === null) {
       if (!words && !settled.trim()) return;
-      // A phrase begins: at the caret, in place of what is selected, as typing would go.
       const from = Math.min(selected?.[0] ?? draft.length, draft.length);
       const to = Math.min(selected?.[1] ?? draft.length, draft.length);
       draft = draft.slice(0, from) + draft.slice(to);
@@ -126,24 +102,20 @@ export function useDictation(
       at = put.end;
       phrase += 1;
     }
-    // The stretch the words not settled yet take now; with none, the place the settled ones end.
     const after = shown(draft, at, words);
     show(draft, { at: words ? at : null, unsettled: words, fresh, phrase }, (box) => {
       if (!selected) return;
       const replaced = begins && selected[0] !== selected[1];
       const place = (index: number) => (replaced ? after.to : moved(index, was, after, Boolean(settled.trim())));
       box.setSelectionRange(place(selected[0]), place(selected[1]));
-      // The box follows the words as they pass its last line, while the caret leads them.
       if (place(selected[1]) === after.to) follow(box);
     });
   };
 
-  /** Listening is over. Words still unsettled (the recognizer gave up, or took too long) go in as they stand. */
   const over = (problem: DictationProblem | null) => {
     listening.current = null;
     const state = now.current;
     const { at, unsettled } = state.view;
-    // The box shows the same characters before and after, so its caret stays where it is.
     const settled = at === null ? state.draft : placed(state.draft, at, unsettled).text;
     if (state.view.phase === 'listening') playCue('stop');
     level(button.current, field.current, null);
@@ -182,14 +154,12 @@ export function useDictation(
       if (why) toast(why, 5000);
       return;
     }
-    // The box was left (another agent, another screen) while the microphone opened.
     if (!field.current) return began.cancel();
     listening.current = began;
     playCue('start');
     show(now.current.draft, { phase: 'listening' });
   };
 
-  // Ends with the box: what is still grey goes into the draft as it stands.
   useEffect(
     () => () => {
       const state = now.current;
@@ -200,7 +170,6 @@ export function useDictation(
     [],
   );
 
-  // Escape ends it wherever the keyboard is.
   const hears = view.phase === 'listening';
   useEffect(() => {
     if (!hears) return;
@@ -242,8 +211,6 @@ export function useDictation(
   };
 }
 
-/** Draws the voice's sound: each of the button's bars as tall as its band is loud, and the box's ring as wide as all
- *  of them together, as CSS variables. `null` is silence: the drawing is taken away. */
 function level(
   button: HTMLButtonElement | null,
   field: HTMLTextAreaElement | null,
@@ -260,7 +227,6 @@ function level(
   box?.style.setProperty('--voice', sound.overall.toFixed(3));
 }
 
-/** Scrolls a box that has more lines than it shows so the end of the unsettled words is in sight. */
 function follow(box: HTMLTextAreaElement): void {
   const end = box.parentElement?.querySelector<HTMLElement>('.dictated .lead');
   if (!end) return;
@@ -269,10 +235,6 @@ function follow(box: HTMLTextAreaElement): void {
   else if (end.offsetTop < box.scrollTop) box.scrollTop = end.offsetTop;
 }
 
-/**
- * The microphone in a reply box's row of tools. Listening, the button is the voice: four bars, each as tall as its
- * band of the sound is loud, and the box glows with it.
- */
 export function DictateButton({ dictation }: { dictation: Dictation }) {
   const { listening } = dictation;
   return (
@@ -283,7 +245,6 @@ export function DictateButton({ dictation }: { dictation: Dictation }) {
       aria-pressed={listening}
       aria-label={listening ? 'Stop dictating' : 'Dictate'}
       data-tip={listening ? 'Stop dictating' : 'Dictate'}
-      // The press leaves the keyboard, and so the caret, where it is in the box.
       onMouseDown={(event) => event.preventDefault()}
       onClick={dictation.toggle}
     >
@@ -301,18 +262,11 @@ export function DictateButton({ dictation }: { dictation: Dictation }) {
   );
 }
 
-/**
- * What a box shows while dictation is active, drawn over its field. A field draws all its text in one colour, so
- * while words are heard the field's own text is clear (it still holds the caret, the selection and the typing) and
- * this draws the same text over it, line for line: the draft as it is, the words not settled yet in grey, each
- * appearing as it is heard, and the phrase just settled turning from grey to the draft's colour.
- */
 export function Dictated({ dictation, field }: { dictation: Dictation; field: RefObject<HTMLTextAreaElement | null> }) {
   const over = useRef<HTMLDivElement>(null);
   const { text, from, to } = dictation.shown;
   const { fresh, phrase } = dictation;
 
-  // Laid exactly over the field's text: beside the field's scrollbar where it shows one, and scrolled as it is.
   useLayoutEffect(() => {
     const box = field.current;
     const drawn = over.current;
@@ -326,9 +280,6 @@ export function Dictated({ dictation, field }: { dictation: Dictation; field: Re
     return () => box.removeEventListener('scroll', fit);
   });
 
-  // Each new word waits its turn after the one before it, so a burst of words arrives as speech does. A word is the
-  // one at its place among the unsettled words, whatever it reads, so one the recognizer changes is not new; and it
-  // keeps the wait it was given, since changing that would start its appearing again.
   const turns = useRef({ waits: [] as number[], next: 0 });
   const waits: number[] = [];
   const clock = performance.now();
@@ -373,7 +324,6 @@ export function Dictated({ dictation, field }: { dictation: Dictation; field: Re
       <span className="unsettled">{words}</span>
       <span className="lead" />
       {text.slice(to)}
-      {/* A last line that is empty is a line all the same, as it is in the field. */}
       {'\u200b'}
     </div>
   );

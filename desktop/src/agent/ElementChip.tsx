@@ -6,19 +6,13 @@ import type { PickedElement } from '../model/elements.ts';
 import { useStore } from '../model/store.ts';
 import { useSource } from '../world.tsx';
 
-/** What a chip shows of an element: as picked, or as read back from a message sent. */
 export type ShownElement = Omit<PickedElement, 'id'>;
 
-/** How long the pointer rests on a chip before its card shows, and stays off it and the card before the card goes. */
 const REST = 350;
 const LEAVE = 180;
-/** How far the card stands from its chip, and the least it keeps from the window's edges. */
 const GAP = 6;
 const EDGE = 8;
 
-/** Puts the card by its chip: over it where all of it fits there or there is more room over than under, else under
- *  it; across, from the chip's left edge, inside the window. It is held by its edge on the chip's side, so a card that
- *  grows (its screenshot come, more details shown) grows away from the chip and never over it. */
 function placeCard(card: HTMLElement, chip: HTMLElement): void {
   const from = chip.getBoundingClientRect();
   const over = from.top - GAP - EDGE;
@@ -30,11 +24,6 @@ function placeCard(card: HTMLElement, chip: HTMLElement): void {
   card.style.bottom = up ? `${Math.round(window.innerHeight - from.top + GAP)}px` : 'auto';
 }
 
-/**
- * An element picked on a Web tab's page, as it goes with a message: its opening tag, in the reply box (with a remove
- * button) and in the message sent. Resting on it shows a card of what goes with it: its screenshot, the element and its
- * text, and under Show more its selector, page, size and HTML. A press keeps the card until a press elsewhere or Esc.
- */
 export function ElementChip({ element, agent, remove }: { element: ShownElement; agent: string; remove?: () => void }) {
   const source = useSource();
   const [open, setOpen] = useState(false);
@@ -48,7 +37,6 @@ export function ElementChip({ element, agent, remove }: { element: ShownElement;
   const picture = element.picture;
   const preview = useStore(previews, (all) => (picture ? all[picture] : undefined));
 
-  // A message from before a reload has no picture drawn in this window: the system's thumbnail of its screenshot.
   useEffect(() => {
     const thumbnail = source.thumbnail;
     if (open && picture && !preview && thumbnail) askThumbnail(picture, () => thumbnail(agent, picture));

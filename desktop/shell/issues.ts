@@ -13,15 +13,6 @@ import type {
 } from './bridge.ts';
 import type { ToolServer } from './engine.ts';
 
-/**
- * The person's issue trackers, Linear and Jira, reached from this computer with the keys they gave: a Linear API key,
- * and for Jira their site, their account's email and an API token. The keys are kept in a file of the app's, encrypted
- * by the system (`safeStorage`, the login keychain on a Mac), and never reach the page: it asks for lists and gets
- * lists. They leave the shell for one place, this computer's engine, which gives its agents the trackers' own tools
- * (`toolServers`). Each tracker's own words for states and scopes are mapped to a few the page shows alike.
- */
-
-/** The trackers' own MCP servers, which take the same keys. */
 const LINEAR_TOOLS = 'https://mcp.linear.app/mcp';
 const ATLASSIAN_TOOLS = 'https://mcp.atlassian.com/v1/mcp';
 
@@ -30,9 +21,7 @@ type Kept = {
   jira?: { site: string; email: string; token: string; name: string };
 };
 
-/** How long a tracker may take to answer. */
 const WITHIN = 20_000;
-/** The most one answer lists: Linear's teams, Jira's boards (the most Jira gives at once), either's issues. */
 const TEAMS = 250;
 const BOARDS = 50;
 const ISSUES = 200;
@@ -54,8 +43,6 @@ export class Issues {
     }
   }
 
-  /** Seals the keys to their file, and only then keeps them here: where they can't be sealed or written, the trackers
-   *  connected stay as they were, in the file and in this run alike. */
   private keep(next: Kept): void {
     if (!safeStorage.isEncryptionAvailable()) throw new Error('issues_unsealed');
     writeFileSync(this.file, safeStorage.encryptString(JSON.stringify(next)).toString('base64'), { mode: 0o600 });
@@ -70,12 +57,6 @@ export class Issues {
     };
   }
 
-  /**
-   * The connected trackers' own tool servers, each with the key kept here, for the agents on this computer: an agent
-   * given an issue can then read its comments and what it links to, and write back to it. Linear's takes the API key
-   * as a bearer token. Atlassian's takes the email and API token as basic credentials, where the site's admin has
-   * allowed API tokens for it; where not, it refuses them and the agent has the issue's text alone.
-   */
   toolServers(): ToolServer[] {
     const { linear, jira } = this.kept;
     const servers: ToolServer[] = [];
@@ -87,7 +68,6 @@ export class Issues {
     return servers;
   }
 
-  /** Keeps a tracker's keys once they are shown to work: the account they sign in as is asked first. */
   async connect(tracker: Tracker, fields: Record<string, string>): Promise<Outcome<IssueConnections>> {
     try {
       if (tracker === 'linear') {
@@ -114,14 +94,11 @@ export class Issues {
     try {
       this.keep(rest);
     } catch {
-      // Its keys leave this run even where the file couldn't be written again.
       this.kept = rest;
     }
     return this.connections();
   }
 
-  /** What a list can be of: Linear's teams, Jira's boards, those whose name holds `text`. Linear's are narrowed here,
-   *  among the first it gave; Jira's by Jira, among all of them. */
   async scopes(tracker: Tracker, text: string): Promise<Outcome<IssueScopes>> {
     try {
       const words = text.trim().toLowerCase();
@@ -158,7 +135,6 @@ export class Issues {
               .join(' · '),
             sprints: board.type === 'scrum',
           })),
-          // Where Jira doesn't say whether these are the last, a full answer is taken to have more after it.
           more: said.isLast === undefined ? said.values.length >= BOARDS : !said.isLast,
         },
       };
@@ -172,16 +148,12 @@ export class Issues {
       return { done: query.tracker === 'linear' ? await this.linearList(query) : await this.jiraList(query) };
     } catch (error) {
       const code = codeOf(error);
-      // Jira answers a board that is gone with a 404. Linear's answer for a team that is gone is not one this can
-      // tell from any other failure, so its teams are asked: a team that isn't among all of them is gone.
       if (code === 'issues_failed' && query.tracker === 'linear' && (await this.linearTeamGone(query.scope)))
         return { failed: 'issues_not_found' };
       return { failed: code };
     }
   }
 
-  /** Whether Linear has no team of this id among all of its teams. False where that can't be known: no key, no
-   *  answer, or more teams than one answer lists. */
   private async linearTeamGone(team: string): Promise<boolean> {
     const key = this.kept.linear?.key;
     if (!key) return false;
@@ -224,7 +196,6 @@ export class Issues {
     if (query.mine) filter.assignee = { isMe: { eq: true } };
     if (query.current) filter.cycle = { isActive: { eq: true } };
     if (query.text.trim()) filter.title = { containsIgnoreCase: query.text.trim() };
-    // Done and canceled ones only from the last two weeks, or the list is mostly history.
     filter.or = [{ completedAt: { null: true }, canceledAt: { null: true } }, { updatedAt: { gt: '-P14D' } }];
     const said = await linear<{
       team: {
@@ -295,7 +266,6 @@ export class Issues {
         account,
         `/rest/agile/1.0/board/${board}/configuration`,
       ),
-      // A Kanban board has no sprints and refuses the question.
       jira<{ values: { id: number; name: string }[] }>(
         account,
         `/rest/agile/1.0/board/${board}/sprint?state=active`,
@@ -305,7 +275,6 @@ export class Issues {
     if (query.mine) clauses.push('assignee = currentUser()');
     if (query.current && sprint?.values.length) clauses.push('sprint in openSprints()');
     if (query.text.trim()) clauses.push(`text ~ "${query.text.trim().replace(/["\\]/g, '\\$&')}*"`);
-    // Done ones only from the last two weeks, or a Kanban board's list is mostly history.
     clauses.push('(statusCategory != Done OR updated >= -14d)');
     const params = new URLSearchParams({
       jql: `${clauses.join(' AND ')} ORDER BY updated DESC`,
@@ -343,7 +312,6 @@ export class Issues {
     for (const issue of said.issues) {
       const status = issue.fields.status;
       const column = columns.find((each) => each.statuses.includes(status.id)) ?? other;
-      // A column's kind is its issues' kind: what the tracker calls the category of their states.
       if (column.kind === 'other') column.kind = jiraKind(status.statusCategory.key, column.name);
       column.issues.push({
         id: issue.id,
@@ -364,13 +332,11 @@ export class Issues {
     return {
       groups,
       period: query.current ? (sprint?.values[0]?.name ?? null) : null,
-      // Jira may give fewer at once than asked for; its count of all that match says whether these are all.
       more: said.total === undefined ? said.issues.length >= ISSUES : said.total > said.issues.length,
     };
   }
 }
 
-/** A Jira site as its address: `acme`, `acme.atlassian.net` or a whole address all become `https://acme.atlassian.net`. */
 function siteOf(written: string): string | null {
   const text = written.trim().replace(/\/+$/, '');
   if (!text) return null;
@@ -395,7 +361,6 @@ function jiraKind(category: string, name: string): IssueStateKind {
   return 'todo';
 }
 
-/** A Jira description (Atlassian's document format) as plain text: its words, a line between its blocks. */
 function plainOf(node: unknown): string {
   if (!node || typeof node !== 'object') return '';
   const { type, text, content } = node as { type?: string; text?: string; content?: unknown[] };
@@ -405,7 +370,6 @@ function plainOf(node: unknown): string {
   return ['paragraph', 'heading', 'listItem', 'codeBlock', 'blockquote'].includes(type ?? '') ? `${inner}\n` : inner;
 }
 
-/** A failure's code for the page: the tracker refusing the keys, not answering, or anything else. */
 function codeOf(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   return message.startsWith('issues_') ? message : 'issues_failed';
@@ -441,7 +405,6 @@ async function linear<T>(key: string, query: string, variables: Record<string, u
   return said.data;
 }
 
-/** Linear's teams, the first it gives, and whether it has more. */
 async function linearTeams(
   key: string,
 ): Promise<{ teams: { id: string; name: string; key: string }[]; more: boolean }> {

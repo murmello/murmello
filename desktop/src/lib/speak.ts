@@ -1,29 +1,16 @@
 import { createStore, useStore } from '../model/store.ts';
 
-/**
- * Reading a reply aloud with the system's voice (the browser's `speechSynthesis`): one thing at a time across the app,
- * a new one stopping the one before. What is read is the reply's plain words: its Markdown marks off, a fenced block of
- * code said only as "code block", a link said by its words and not its address. The words go as sentence-sized
- * utterances queued in order, since the browser cuts a long single one off.
- */
-
-/** The longest utterance, in characters: a longer sentence is cut at a comma or a space. */
 const LONGEST = 220;
 
-/** The entry being read aloud, by its id; null when nothing is. */
 const speaking = createStore<string | null>(null);
-/** Counts each reading, so an utterance of one that was stopped doesn't end the one after it. */
 let reading = 0;
 
 const voice = (): SpeechSynthesis | null => (typeof window !== 'undefined' && window.speechSynthesis) || null;
 
-/** Whether this page can read aloud at all. */
 export const canSpeak = (): boolean => voice() !== null && typeof SpeechSynthesisUtterance === 'function';
 
-/** Whether an entry is being read aloud now. */
 export const useSpeaking = (id: string): boolean => useStore(speaking, (now) => now === id);
 
-/** Markdown as the words a voice says. */
 export function plainWords(markdown: string): string {
   return markdown
     .replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^\1[^\n]*$|(?![\s\S]))/gm, '\nCode block.\n')
@@ -46,7 +33,6 @@ export function plainWords(markdown: string): string {
     .replace(/(^|[^\w])_(?!\s)([^_\n]+?)_(?!\w)/g, '$1$2');
 }
 
-/** Plain words as utterances: a sentence each, a long one cut at a comma or a space. */
 function sentences(words: string): string[] {
   const parts = words
     .split(/\n+|(?<=[.!?…])\s+/)
@@ -66,23 +52,18 @@ function sentences(words: string): string[] {
   return cut;
 }
 
-/** How natural a system voice is, by how the system names it: its premium voices (2), then its enhanced ones (1). */
 const quality = (named: SpeechSynthesisVoice): 0 | 1 | 2 =>
   /\(premium\)/i.test(named.name) ? 2 : /\(enhanced\)/i.test(named.name) ? 1 : 0;
 
-/** The language part of a tag: `en` of `en-US` or `en_US`. */
 const tongue = (tag: string): string => tag.split(/[-_]/)[0]?.toLowerCase() ?? '';
 
-/** A voice the system has, as Settings lists it: `id` is the system's own address for it. */
 export interface Voice {
   id: string;
   name: string;
-  /** Its language as a tag: `en-US`. */
   language: string;
   quality: 0 | 1 | 2;
 }
 
-/** The Mac's voices made for effect, not for reading (a voice of bells, a whisper): listed after the others. */
 const NOVELTY = new Set([
   'Albert',
   'Bad News',
@@ -101,8 +82,6 @@ const NOVELTY = new Set([
   'Zarvox',
 ]);
 
-/** The system's voices: those of the page's language first, the most natural first among them, then by name, the
- *  ones made for effect last. */
 function listed(synth: SpeechSynthesis): Voice[] {
   const mine = tongue(navigator.language || 'en');
   const near = (voice: Voice) => (tongue(voice.language) === mine ? 0 : 1);
@@ -125,7 +104,6 @@ function listed(synth: SpeechSynthesis): Voice[] {
     );
 }
 
-/** The voices installed now. The system lists them a moment after the page loads and says when they change. */
 const voices = createStore<Voice[]>([]);
 const synthNow = voice();
 if (synthNow) {
@@ -145,22 +123,16 @@ function kept(): string | null {
   }
 }
 
-/** The voice chosen in Settings, by its id; null leaves the choice to the app, which takes the most natural one. */
 export const chosenVoice = createStore<string | null>(kept());
 
-/** Chooses the voice replies are read in, kept on this machine; null for the app's own choice. */
 export function chooseVoice(id: string | null): void {
   chosenVoice.set(id);
   try {
     if (id) localStorage.setItem(KEY, id);
     else localStorage.removeItem(KEY);
-  } catch {
-    // Kept for this window only.
-  }
+  } catch {}
 }
 
-/** The voice the app takes when none is chosen: the most natural one in the page's language, when the system has any
- *  beyond its plain ones. With none, the system's own default reads. */
 export function bestVoice(among: Voice[]): Voice | null {
   const mine = tongue(navigator.language || 'en');
   const here = (each: Voice) => (each.language === navigator.language ? 1 : 0);
@@ -168,17 +140,14 @@ export function bestVoice(among: Voice[]): Voice | null {
   return natural.sort((a, b) => b.quality - a.quality || here(b) - here(a))[0] ?? null;
 }
 
-/** The system's voice to read in: the one chosen while it is still installed, else the app's own choice. */
 function reader(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
   const among = listed(synth);
   const id = among.find((each) => each.id === chosenVoice.get())?.id ?? bestVoice(among)?.id;
   return (id && synth.getVoices().find((each) => each.voiceURI === id)) || null;
 }
 
-/** What Listen says in Settings, so a voice can be heard before it is chosen. */
 export const SAMPLE = 'This is how a reply sounds when it is read aloud.';
 
-/** Stops reading aloud: anything, or only the entry `id` when it is the one being read. */
 export function stopSpeaking(id?: string): void {
   if (id !== undefined && speaking.get() !== id) return;
   reading += 1;
@@ -186,7 +155,6 @@ export function stopSpeaking(id?: string): void {
   voice()?.cancel();
 }
 
-/** Reads an entry's Markdown aloud, stopping whatever was being read. */
 export function speak(id: string, markdown: string): void {
   const synth = voice();
   if (!synth || !canSpeak()) return;

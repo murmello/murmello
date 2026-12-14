@@ -56,13 +56,10 @@ import { Corner, CornerPlace, Sidebar } from './window/Sidebar.tsx';
 import { TopBar } from './window/TopBar.tsx';
 import { useSource } from './world.tsx';
 
-/** Under this width there is no room for a sidebar column: the sidebar only floats over the page. */
 const NARROW = '(max-width: 1099px)';
 
 function run(command: Command): void {
   const { route, sheet } = ui.get();
-  // Search opens over anything and its key closes it again. While something else is open over the window, the
-  // window under it is left as it is.
   if (command === 'find') {
     if (sheet?.kind === 'find') closeSheet();
     else openFind();
@@ -86,24 +83,20 @@ function run(command: Command): void {
 function tabAt(place: number): void {
   const state = ui.get();
   if (state.route.screen !== 'agent' || state.sheet) return;
-  // Counted across the upper island's tabs, then the lower one's.
   const { upper, lower } = tabsOf(viewOf(state, state.route.agent));
   const tab = [...upper, ...lower][place - 1];
   if (tab) showTab(state.route.agent, tab);
 }
 
-/** Puts the keyboard in Files' search field once the Files tab is drawn. */
 function intoFilesSearch(tries = 10): void {
   const field = document.querySelector<HTMLInputElement>('.p-files .finder input');
   if (field) field.focus();
   else if (tries > 0) window.setTimeout(() => intoFilesSearch(tries - 1), 30);
 }
 
-/** One of the agent page's keys (`PageKey`), acted on where it can be: whether it was. */
 function pageKey(key: PageKey, source: Source): boolean {
   const state = ui.get();
   if (state.sheet) return false;
-  // The pages kept apart from any agent, from anywhere.
   if (key === 'machines' || key === 'needs-you') {
     go({ screen: key });
     return true;
@@ -121,13 +114,11 @@ function pageKey(key: PageKey, source: Source): boolean {
       return Boolean(next);
     }
     case 'new-shell': {
-      // A Terminal tab of its own; with none open, the first opens again, with the shell that is always there.
       if (all.some((tab) => kindOf(tab) === 'terminal')) openShell(source, agent);
       else showTab(agent, terminalTabOf(view));
       return true;
     }
     case 'close-tab': {
-      // Only a tab of the utility island in view; with nothing to close, the window closes as it would.
       if (!panelShown(state, agent)) return false;
       if (kindOf(view.tab) === 'terminal') {
         askTerminal(agent, view.tab, 'end');
@@ -163,8 +154,6 @@ function pageKey(key: PageKey, source: Source): boolean {
   return false;
 }
 
-/** Which agents finish a turn while the person is elsewhere (`noteFinished`), and that opening one's conversation sees
- *  what it finished (`seeOpen`). A turn finishes when an agent goes from working to idle. */
 function useFinished(source: Source): void {
   useEffect(() => {
     const statuses = () => new Map(source.world.get().agents.map((agent) => [agent.id, agent.status]));
@@ -185,7 +174,6 @@ function useFinished(source: Source): void {
   }, [source]);
 }
 
-/** What the shell knows about the window, as classes on the page's root for the stylesheet to read. */
 function useWindow(source: Source): void {
   useEffect(() => {
     const root = document.documentElement;
@@ -193,11 +181,9 @@ function useWindow(source: Source): void {
     const stops = [
       installTooltips(),
       installKeys({ command: run, tab: tabAt, page: (key) => pageKey(key, source) }),
-      // Two fingers swept on a trackpad go back and forward, as in Safari.
       installSwipe((way) => run(way)),
     ];
 
-    // A mouse with buttons at its side goes back and forward with them, as it does in a browser.
     const aside = (event: MouseEvent) => {
       if (event.button !== 3 && event.button !== 4) return;
       event.preventDefault();
@@ -206,7 +192,6 @@ function useWindow(source: Source): void {
     window.addEventListener('mouseup', aside);
     stops.push(() => window.removeEventListener('mouseup', aside));
 
-    // The theme is the page's own setting: put on now, and again whenever it is changed.
     let theme = ui.get().theme;
     applyTheme(theme);
     stops.push(

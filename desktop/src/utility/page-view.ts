@@ -1,18 +1,8 @@
 import { PICK_SCRIPT, PICKING_CURSOR, type Picked, pickedFrom } from './pick-element.ts';
 
-/** A Web tab's page: a `<webview>` of the app's window (`shell/web.ts` guards it as it is attached), on the store of
- *  cookies every agent's Web tab shares. Made through `pageViews.make`, which a test stands in for.
- *
- *  A `<webview>` taken out of the window loses its page, and loads it again when it is put back. So each page lives
- *  in one layer over the window for as long as its tab is open, and is laid over its tab's room while that room is on
- *  screen (`place`): the tab's pane can go (another agent shown, the tab moved to the other island) and come back to
- *  find the page as it was. */
-
 export interface PageHeard {
-  /** The page shown is now at `url`: a link, a redirect, its history, or its own script. */
   moved(url: string): void;
   loading(on: boolean): void;
-  /** The page didn't load, and why in the browser's words. */
   failed(code: number, why: string): void;
 }
 
@@ -24,27 +14,17 @@ export interface PageView {
   reload(): void;
   canGoBack(): boolean;
   canGoForward(): boolean;
-  /** The page's address, once it has one. */
   url(): string | null;
-  /** Its web contents' id, by which the shell names it; null until it is attached. */
   id(): number | null;
-  /** Lets the person pick an element on the page: the one clicked, or null for Escape, `stopPicking`, or the page
-   *  going elsewhere meanwhile. */
   pick(): Promise<Picked | null>;
   stopPicking(): void;
-  /** Lays the page over `room`, its tab's place for it, and keeps it there as `room` moves or changes size: hidden
-   *  whenever `room` is off the screen, and with null. */
   place(room: HTMLElement | null): void;
   dispose(): void;
 }
 
-/** How long a new page's loading has to stay quiet before it shows (a page loads in waves: itself, then its frames
- *  and redirects), and the longest it stays unseen from its first load. */
 const SETTLE = 200;
 const LONGEST = 2000;
 
-/** The layer the pages live in: over the window's content, under what floats over it (a drop's hints, menus, names
- *  on rest, toasts). A drag in the window hides the pages, so the places it can drop on show. */
 let layer: HTMLDivElement | null = null;
 function pagesLayer(): HTMLDivElement {
   if (layer) return layer;
@@ -59,7 +39,6 @@ function pagesLayer(): HTMLDivElement {
   return made;
 }
 
-/** The elements around `room` that clip what is in them: the page is cut to them as `room` is. */
 function clippers(room: HTMLElement): HTMLElement[] {
   const found: HTMLElement[] = [];
   for (let at = room.parentElement; at && at !== document.body; at = at.parentElement) {
@@ -69,7 +48,6 @@ function clippers(room: HTMLElement): HTMLElement[] {
   return found;
 }
 
-/** The webview's own calls, available once it is attached to the window. */
 interface Webview extends HTMLElement {
   src: string;
   loadURL(url: string): Promise<void>;
@@ -88,8 +66,6 @@ interface Webview extends HTMLElement {
 function webview(heard: PageHeard): PageView {
   const element = document.createElement('webview') as Webview;
   element.setAttribute('partition', 'persist:agent-web');
-  // A new window the page asks for is the shell's to answer (`guardWebviews`): it opens in this tab, never in a
-  // window of its own. Without the attribute a page opens nothing that way, and its `target="_blank"` links are dead.
   element.setAttribute('allowpopups', '');
   let ready = false;
   const attached = <T>(call: () => T, otherwise: T): T => {
@@ -116,10 +92,6 @@ function webview(heard: PageHeard): PageView {
   });
   pagesLayer().append(element);
 
-  // A new page shows once its loading has gone quiet and the page has had a moment to draw what it loaded, and fades
-  // in: never as the blank box it is before, a site's own loading skeleton, or a frame of it still coming. Each wave
-  // of loading starts the wait over. A page that keeps loading shows as it is after a while; a page shown again later
-  // (another agent's, then this one's) shows at once.
   let painted = false;
   let settling = 0;
   let longest = 0;
@@ -143,7 +115,6 @@ function webview(heard: PageHeard): PageView {
   let room: HTMLElement | null = null;
   let around: HTMLElement[] = [];
   let frame = 0;
-  /** Where the page was last laid, so an unchanged place writes nothing. */
   let laid = '';
   const hide = () => {
     if (laid === 'hidden') return;
@@ -151,8 +122,6 @@ function webview(heard: PageHeard): PageView {
     if (element.contains(document.activeElement) || document.activeElement === element) element.blur();
     element.classList.remove('shown');
   };
-  // Every frame while it has a room: a room moves with no change of its own size (the sidebar closed, an island
-  // resized beside it, a pane opened next to it), which nothing but looking sees.
   const follow = () => {
     frame = requestAnimationFrame(follow);
     const box = room?.isConnected ? room.getBoundingClientRect() : null;
@@ -209,7 +178,6 @@ function webview(heard: PageHeard): PageView {
           if (cursor) void element.removeInsertedCSS(cursor).catch(() => {});
           resolve(picked);
         };
-        // A page that goes elsewhere takes its picking with it, and never answers.
         const left = () => end(null);
         element.addEventListener('did-navigate', left);
         element.insertCSS(PICKING_CURSOR).then(

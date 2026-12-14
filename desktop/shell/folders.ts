@@ -1,18 +1,12 @@
-/** A folder's path as a person writes it and as the system knows it. In the interface a person's own folder is `~`
- *  and the parts of a path are joined by `/`, on every system. */
-
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 
-/** The system's path for one written in the interface: `~/code` in a home of `/Users/alex` is `/Users/alex/code`.
- *  Anything that does not begin at `~` is taken as it is. */
 export function fromHome(written: string, home: string): string {
   const text = written.trim();
   if (text === '~') return home;
   return text.startsWith('~/') ? path.join(home, ...text.slice(2).split('/')) : text || home;
 }
 
-/** The interface's path for one of the system's: the home folder and what is inside it begin at `~`. */
 export function toHome(real: string, home: string): string {
   if (real === home) return '~';
   const inside = path.relative(home, real);
@@ -21,9 +15,6 @@ export function toHome(real: string, home: string): string {
     : real;
 }
 
-/** The top folder of the repository a folder is in, written as the interface writes one; null when it is in none. */
-/** A folder's repository's branches: the one checked out there (null when none is, a detached HEAD), and the rest,
- *  its own first and then those of its remotes, each once, most recently changed first. Empty outside a repository. */
 export function branches(written: string, home: string): Promise<{ current: string | null; branches: string[] }> {
   const folder = fromHome(written, home);
   const git = (args: string[]) =>
@@ -40,7 +31,6 @@ export function branches(written: string, home: string): Promise<{ current: stri
     const listed = (refs ?? '')
       .split('\n')
       .map((ref) => ref.trim())
-      // A remote's HEAD points at one of its branches, which is listed itself.
       .filter((ref) => ref && !ref.endsWith('/HEAD'))
       .map((ref) => ref.replace(/^refs\/(heads|remotes)\//, ''));
     const all = [...new Set([...(current ? [current] : []), ...listed])];

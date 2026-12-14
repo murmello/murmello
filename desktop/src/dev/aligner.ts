@@ -1,19 +1,6 @@
-/**
- * The aligner: a design tool in the dev build only (`npm run dev`), switched on and off with Control-Option-G. It lays
- * a layer over the window in which a click picks the element under the pointer, and the picked element is moved by
- * dragging it or with the arrow keys (half a pixel a press, two with Shift). It traces lines through what each element
- * draws, its ink rather than its box: a glyph's strokes, a wordmark's letters. Lines that meet another element's
- * within a quarter of a pixel turn green. The macOS window buttons are traced too, from where the shell puts them; their
- * outlines are drawn as ghosts, so the top and size can be set until the ghosts sit on the real buttons.
- *
- * Moves are made with an inline `translate` on the element and are lost on reload; "Copy CSS" copies each moved
- * element's rule, its selector with the `translate` it ended at, to be written into the stylesheets.
- */
-
 type Box = { left: number; top: number; right: number; bottom: number };
 type Moved = { element: Element; base: [number, number]; delta: [number, number] };
 
-/** Where the shell puts the macOS buttons (`trafficLightPosition` in `shell/main.ts`): its x and y, and their spacing. */
 const LIGHTS = { x: 14, y: 20, spacing: 20 };
 const MATCH = 0.25;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -74,7 +61,6 @@ function close() {
   selected = null;
 }
 
-/** An element's own `translate` as the stylesheets set it, in pixels. */
 function baseOf(element: Element): [number, number] {
   const value = getComputedStyle(element).translate;
   if (!value || value === 'none') return [0, 0];
@@ -93,7 +79,6 @@ function move(element: Element, dx: number, dy: number) {
 
 const round = (value: number) => Math.round(value * 2) / 2;
 
-/** The element under the pointer, the layer looked through. */
 function pick(x: number, y: number): Element | null {
   return document.elementsFromPoint(x, y).find((each) => !layer?.contains(each) && !panel?.contains(each)) ?? null;
 }
@@ -149,10 +134,6 @@ function nudge(event: KeyboardEvent) {
   move(selected, delta[0], delta[1]);
 }
 
-/**
- * What an element draws, in the window's pixels: the opaque part of its SVG, or of the glyph its mask paints in its
- * colour; its box for anything else. A mask or SVG is drawn once, off screen, and its ink found as it loads.
- */
 function ink(element: Element): Box {
   const box = element.getBoundingClientRect();
   const whole = { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
@@ -184,7 +165,6 @@ function ink(element: Element): Box {
   };
 }
 
-/** The opaque part of an image drawn at a size (contained and centred, as a mask is), at eight times the pixels. */
 function measure(key: string, source: string, width: number, height: number) {
   inks.set(key, 'pending');
   const image = new Image();
@@ -224,7 +204,6 @@ function measure(key: string, source: string, width: number, height: number) {
   image.src = source;
 }
 
-/** A readable selector for an element: its classes, and its place among its siblings where its classes are shared. */
 function selectorOf(element: Element): string {
   const parts: string[] = [];
   let at: Element | null = element;
@@ -307,7 +286,6 @@ function draw() {
   const chosen = selected && traced.find((each) => each.chosen);
   const offset = selected ? moved.get(selected) : undefined;
   const changes = [...moved.values()].filter((each) => each.element.isConnected && (each.delta[0] || each.delta[1]));
-  // Written again only when it changes, and not while one of its fields is being typed in, so a press isn't lost.
   if (document.activeElement && panel.contains(document.activeElement)) return;
   const html = `
     <div style="font-weight:600;margin-bottom:4px">Aligner <span style="opacity:.5;font-weight:400">⌃⌥G to close</span></div>
@@ -372,7 +350,6 @@ function fromPanel(event: Event) {
           `${selectorOf(each.element)} {\n  translate: ${round(each.base[0] + each.delta[0])}px ${round(each.base[1] + each.delta[1])}px;\n}`,
       )
       .join('\n');
-    // Through a field and the edit menu's copy: the page isn't let write the clipboard itself.
     const field = document.createElement('textarea');
     field.value = css;
     panel?.append(field);

@@ -1,10 +1,3 @@
-// The microphone's sound for dictation, taken on the audio thread (`src/lib/dictation.ts` loads this as an audio
-// worklet, which is a file of its own by the page's content policy): the samples as they come, as 16-bit ones, handed
-// to the page a twentieth of a second at a time. A message from the page asks for what is left at the end: it is
-// handed over, then `null` says nothing more comes.
-
-/* global AudioWorkletProcessor, registerProcessor, sampleRate */
-
 class DictationCapture extends AudioWorkletProcessor {
   constructor() {
     super();

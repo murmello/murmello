@@ -4,8 +4,6 @@ import { cx, Icon } from '../kit.tsx';
 import { createStore, useStore } from '../model/store.ts';
 import { ui } from '../model/ui.ts';
 
-/** One thing a menu asked for with the mouse's other button offers. `danger` is one that ends or deletes; `note` says
- *  what it is set to now, at the row's end; `checked` makes it one of a choice, the one in effect ticked. */
 export interface MenuItem {
   id: string;
   name: string;
@@ -15,18 +13,14 @@ export interface MenuItem {
   checked?: boolean;
 }
 
-/** A row of colours to choose one from, under a small heading: a team's colour. */
 export interface MenuSwatches {
   swatches: string;
   options: { id: string; name: string; style: CSSProperties }[];
   value: string | null;
 }
 
-/** What a menu holds: its rows, a line between groups of them, and colours. */
 export type MenuEntry = MenuItem | MenuSwatches | 'line';
 
-/** What a row of a menu goes on to, in the menu's own place: another list (who reviews, which board), or a name to type
- *  (renaming). Nothing, and the menu closes. */
 export type MenuStep =
   | { label: string; items: MenuEntry[]; pick: (id: string) => MenuStep | undefined }
   | { label: string; name: string; max: number; save: (name: string) => void };
@@ -35,13 +29,11 @@ interface Asked {
   x: number;
   y: number;
   step: MenuStep;
-  /** Gone on to from a row: it says what it asks, at its top. */
   onward?: boolean;
 }
 
 const asked = createStore<Asked | null>(null);
 
-/** Opens a menu where the pointer is, in place of the system's own. */
 export function openContextMenu(
   event: MouseEvent,
   label: string,
@@ -57,7 +49,6 @@ export function openContextMenu(
 const close = () => asked.set(null);
 const isSwatches = (entry: MenuEntry): entry is MenuSwatches => typeof entry === 'object' && 'swatches' in entry;
 
-/** A name typed in the menu's place: Return keeps it, Escape or an empty or unchanged one keeps the old. */
 function NameStep({ step }: { step: Extract<MenuStep, { name: string }> }) {
   const [typed, setTyped] = useState(step.name);
   const keep = () => {
@@ -82,13 +73,9 @@ function NameStep({ step }: { step: Extract<MenuStep, { name: string }> }) {
   );
 }
 
-/** The one menu asked for with the mouse's other button, over everything: kept inside the window wherever it was asked
- *  for, and gone at a press anywhere else, at Escape, and when the window is left. A row that asks more shows it in
- *  the menu's own place. */
 export function ContextMenus() {
   const shown = useStore(asked, (state) => state);
   const node = useRef<HTMLDivElement>(null);
-  // Another page shown, by a key or a link, takes the menu of the one before with it.
   const route = useStore(ui, (state) => state.route);
   // biome-ignore lint/correctness/useExhaustiveDependencies: another page shown closes the menu
   useEffect(() => close(), [route]);
@@ -98,7 +85,6 @@ export function ContextMenus() {
     const away = (event: Event) => {
       if (event.type === 'keydown' && (event as KeyboardEvent).key !== 'Escape') return;
       if (event.type === 'pointerdown' && node.current?.contains(event.target as Node)) return;
-      // The Escape that closes the menu closes only the menu: what is picked under it stays picked.
       if (event.type === 'keydown') event.preventDefault();
       close();
     };

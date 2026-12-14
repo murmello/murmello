@@ -8,9 +8,6 @@ import type { Agent, ChangedFile } from '../model/types.ts';
 import { setOpenFiles } from '../model/ui.ts';
 import { MENU_ROWS, menuKeys } from './menu-keys.ts';
 
-/** One row of the menu. A row with `on` is a setting, on or off: pressing it changes it and leaves the menu open, so
- *  several can be set in one go. Any other row closes the menu. `off` is a row that would change nothing now; `rule`
- *  draws a line above the row. */
 interface Row {
   name: string;
   hint?: string;
@@ -20,8 +17,6 @@ interface Row {
   run: () => void;
 }
 
-/** The rest of what Changes can do, behind one button at the end of its top row: find, fold every file or open them
- *  all, and how a diff is drawn (`model/changes-view.ts`). */
 export function ChangesMenu({
   agent,
   files,
@@ -30,9 +25,7 @@ export function ChangesMenu({
 }: {
   agent: Agent;
   files: ChangedFile[];
-  /** The paths of the files that are open. */
   open: string[];
-  /** Opens find. */
   find: () => void;
 }) {
   const view = useStore(changesView, (state) => state);
@@ -40,7 +33,6 @@ export function ChangesMenu({
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
-  // A file too large to show has nothing to open.
   const folds = files.filter((file) => !file.cut).map((file) => file.path);
   const unfolded = folds.filter((path) => open.includes(path)).length;
 
@@ -115,7 +107,6 @@ export function ChangesMenu({
                 key={row.name}
                 onClick={() => {
                   if (row.on === undefined) {
-                    // The keyboard goes back to the button before the row acts, so find takes it from there.
                     setShown(false);
                     button.current?.focus();
                   }

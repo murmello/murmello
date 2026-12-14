@@ -1,4 +1,3 @@
-// `npm run dev`: the interface from its dev server, which reloads it as its sources are saved, in the shell's window.
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

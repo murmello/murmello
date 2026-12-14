@@ -14,17 +14,12 @@ import { PanelRoom } from '../window/PanelButton.tsx';
 import { useSource, useWorld } from '../world.tsx';
 import { FolderField, tidyFolder } from './FolderField.tsx';
 
-/** No profiles: a machine whose list was never read, or whose engine has none. */
 const NO_PROFILES: Profile[] = [];
 
-/** The mode an agent of a coding agent begins in: its own default. */
 const firstMode = (runtime: Runtime | undefined) => runtime?.defaultMode || runtime?.modes[0]?.id || '';
 
-/** The most of a first message that names its agent. */
 const MOST_FIRST_WORDS = 60;
 
-/** A message's first line as a name, cut at a word where it is long: what its agent is called until its session has a
- *  title of its own. */
 function firstWords(text: string): string {
   const line = text.trim().split('\n')[0]?.trim() ?? '';
   if (line.length <= MOST_FIRST_WORDS) return line;
@@ -33,10 +28,6 @@ function firstWords(text: string): string {
   return `${(word > MOST_FIRST_WORDS / 2 ? cut.slice(0, word) : cut).trimEnd()}…`;
 }
 
-/** A conversation with no agent yet: its head, where the agent's name will be, the room its conversation will fill,
- *  and the box its first message is typed in, with how and where the agent runs. Everything starts on a sensible
- *  choice (the first coding agent installed, the folder used last, a worktree of its own in a repository), so typing
- *  what it should do and pressing Return is enough: that message makes the agent and is the first it reads. */
 export function NewAgent() {
   const source = useSource();
   const runtimes = useWorld((world) => world.runtimes);
@@ -48,10 +39,8 @@ export function NewAgent() {
   const field = useRef<HTMLTextAreaElement>(null);
 
   const installed = runtimes.filter((each) => each.installed);
-  // What is typed stays while the person looks elsewhere, until it is sent.
   const task = useStore(ui, (state) => state.firstDraft);
   const [name, setName] = useState('');
-  // New agent asked for again, from anywhere, puts the keyboard back in the box.
   const asked = useStore(ui, (state) => state.replyAsked);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each asking counts up, and that is what it answers
   useEffect(() => {
@@ -60,23 +49,17 @@ export function NewAgent() {
   const [runtime, setRuntime] = useState(installed[0]?.type ?? runtimes[0]?.type ?? '');
   const shown = runtimes.find((each) => each.type === runtime);
   const [mode, setMode] = useState(() => firstMode(shown));
-  // Its first model and effort: its coding agent's own default until one is picked.
   const [model, setModel] = useState<string | null>(null);
   const [effort, setEffort] = useState<string | null>(null);
   const listedModels = shown?.models ?? [];
   const modelNow = listedModels.find((each) => each.id === model) ?? listedModels[0];
-  // It starts where the last agent on its machine did.
   const [folder, setFolder] = useState(folders.this?.[0] ?? '~');
   const pickMachine = (next: string) => {
     setMachine(next);
     setFolder(folders[next]?.[0] ?? '~');
   };
-  // It keeps its work apart, in a worktree of its own, unless told not to; the last agent started decides how the next
-  // begins.
   const last = useStore(ui, (state) => state.started);
   const [apart, setApart] = useState(last.apart);
-  // Its worktree branches from the branch picked (the one checked out in the folder until one is), and the engine names
-  // its own branch after the agent, as other apps do: nothing to type.
   const [base, setBase] = useState<string | null>(null);
   const [known, setKnown] = useState<{ current: string | null; branches: string[] }>({ current: null, branches: [] });
   const [finish, setFinish] = useState<Finish>(last.finish);
@@ -86,15 +69,12 @@ export function NewAgent() {
     const answer = (found: string | null) => {
       if (current) setRepository(found);
     };
-    // On another machine its folder isn't read from here: a worktree is offered, and the engine there says when the
-    // folder is no repository.
     if (here) source.repository(tidyFolder(folder)).then(answer, () => answer(null));
     else answer(tidyFolder(folder));
     return () => {
       current = false;
     };
   }, [source, folder, here]);
-  // Its branches, read on this machine; another machine's aren't read from here, and offer its current and default.
   useEffect(() => {
     let current = true;
     setBase(null);
@@ -109,13 +89,8 @@ export function NewAgent() {
       current = false;
     };
   }, [source, folder, here, repository]);
-  // An agent is made on the person's own settings, and no other profile is offered. Its machine's profiles are still
-  // read, as last read and again as the machine is picked: for whether those settings are signed in, and for the
-  // folders that are a profile's own. An engine without profiles (an older one on another machine) lists none.
   const listed = useKept<Profile[]>(profilesKept(machine), () => source.profiles.list(machine), { lasting: true });
   const profiles = listed.value ?? NO_PROFILES;
-  // A profile's own folder is no project: an agent last started there to set it up isn't where the next starts. Looked
-  // at once for each machine, when its profiles are known, so a folder typed after that stays.
   const looked = useRef<string | null>(null);
   useEffect(() => {
     if (!profiles.length || looked.current === machine) return;
@@ -127,7 +102,6 @@ export function NewAgent() {
   }, [machine, profiles]);
   const madeOn = runtime === PROFILE_RUNTIME ? profiles.find((each) => each.id === OWN_PROFILE) : undefined;
   const signedOut = madeOn?.account?.signedIn === false;
-  // What signing it in here reads of it: kept in the sheet, and for the rest of the window.
   const alter = listed.change;
   const changeProfile = useCallback(
     (now: Profile) => {
@@ -137,17 +111,13 @@ export function NewAgent() {
     [machine, alter],
   );
   const [starting, setStarting] = useState(false);
-  // Sandboxed only when asked, and only where its coding agent offers it.
   const [sandboxed, setSandboxed] = useState(false);
 
-  // Outside a repository there is no worktree: an agent there works in the folder as it is.
   const apartHere = apart && repository !== null;
   const usable = Boolean(shown?.installed && shown.usable);
   const ready = usable && Boolean(folder.trim()) && Boolean(task.trim()) && !starting;
-  // Bypass permissions with nothing around it: said plainly before it starts.
   const unguarded = mode === 'bypass' && !(sandboxed && shown?.sandbox);
 
-  // Another coding agent begins in its own mode.
   const pickRuntime = (next: string) => {
     setRuntime(next);
     setMode(firstMode(runtimes.find((each) => each.type === next)));
@@ -158,7 +128,6 @@ export function NewAgent() {
   const start = () => {
     if (!ready) return;
     setStarting(true);
-    // A branch picked by its name, else the folder's current one (or, outside this machine, as the engine reads it).
     const from: WorktreeAsk['base'] =
       base === null || base === 'current' ? 'current' : base === 'default' ? 'default' : { branch: base };
     const worktree = apartHere ? { base: from, branch: '', finish, method: last.method } : false;
@@ -188,7 +157,6 @@ export function NewAgent() {
       );
   };
 
-  // Return sends, as in any conversation's box; with Shift it is a new line.
   const key = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
@@ -198,7 +166,6 @@ export function NewAgent() {
   return (
     <>
       <header className="ih under-corner">
-        {/* Where its name will be: typed here, it is the person's own; left empty, what it is asked names it. */}
         <input
           id="new-agent-name"
           className="head-name"
@@ -221,7 +188,6 @@ export function NewAgent() {
         {/* biome-ignore lint/a11y/noStaticElementInteractions: a press on the box around the field only puts the keyboard in the field, which the keyboard reaches directly */}
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: a press on the box around the field only puts the keyboard in the field, which the keyboard reaches directly */}
         <div className="box task" onClick={(event) => event.target === event.currentTarget && field.current?.focus()}>
-          {/* Where it works, over what it is asked, so how it runs fits one row under it. */}
           <div className="task-where">
             <FolderField
               id="new-agent-folder"
@@ -258,7 +224,6 @@ export function NewAgent() {
           />
           <div className="tools">
             <div className="task-tools">
-              {/* The only coding agent there is needs no picking: what is wrong with it is said under the box. */}
               {runtimes.length > 1 ? (
                 <Picker
                   label="Coding agent"
@@ -281,7 +246,6 @@ export function NewAgent() {
                   defaultEffort
                   onModel={(picked) => {
                     setModel(picked);
-                    // An effort the new model doesn't offer goes back to its default.
                     const offered = listedModels.find((each) => each.id === picked)?.efforts ?? [];
                     if (effort && !offered.includes(effort)) setEffort(null);
                   }}

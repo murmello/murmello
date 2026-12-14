@@ -6,9 +6,6 @@ import { Prose } from './Prose.tsx';
 
 const none: Aside[] = [];
 
-/** The side questions asked of an agent with `/btw`, at the foot of its conversation and apart from it: each a quiet
- *  card with the question, then its answer, the mark at work while it is awaited. Closed one by one; gone when the
- *  window reloads. */
 export function Asides({ agent }: { agent: string }) {
   const asked = useStore(asides, (all) => all[agent] ?? none);
   if (!asked.length) return null;

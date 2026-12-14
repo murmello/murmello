@@ -5,32 +5,16 @@ import { words as fileWords } from '../model/files-model.ts';
 import type { GitWorktree, UncommittedWork, WorktreeAgent } from '../model/types.ts';
 import { useWorld } from '../world.tsx';
 
-/**
- * What the worktrees menu says about a worktree before it goes: what it holds, who works in it, and the step that
- * asks once more, for one worktree or for every finished one at once. Removing a worktree deletes its folder and
- * keeps its branch, so what can be lost is what the branch doesn't hold: files not committed, and commits made on no
- * branch.
- */
-
-/** A path as the person reads it: their home as `~`. */
 export const homely = (path: string) => path.replace(/^\/Users\/[^/]+/, '~');
 
 const counted = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
-/** Names as a sentence lists them: "a", "a and b", "a, b and c". */
 const listed = (names: string[]) =>
   names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
-/** The agents that haven't ended and work in it: it stays while they do. */
 export const workingIn = (each: GitWorktree): WorktreeAgent[] => each.agents.filter((agent) => !agent.ended);
 
-/** Whether it may be asked to go at all: never the main folder nor the asking agent's own. */
 export const removable = (each: GitWorktree) => !each.main && !each.here;
 
-/**
- * Finished: nothing would be lost with its folder and nobody is there. Everything in it is committed, what it
- * committed is on a branch, and no agent that hasn't ended and no program works in it. Only what the engine said
- * counts: one it said nothing about isn't known to be finished.
- */
 export const finished = (each: GitWorktree) =>
   removable(each) &&
   !each.locked &&
@@ -40,14 +24,12 @@ export const finished = (each: GitWorktree) =>
   workingIn(each).length === 0 &&
   each.programs.length === 0;
 
-/** What worktrees take together, in words, and whether every one of them was measured. */
 export function sizeOf(all: GitWorktree[], sizes: Record<string, number>): { words: string; whole: boolean } {
   const known = all.flatMap((each) => (each.path in sizes ? [sizes[each.path] ?? 0] : []));
   const bytes = known.reduce((sum, each) => sum + each, 0);
   return { words: known.length ? fileWords.size(bytes) : '', whole: known.length === all.length };
 }
 
-/** What a row says a worktree holds, a few words a fact; one that could be lost is marked. */
 export function factsOf(
   each: GitWorktree,
   asking: string,
@@ -75,14 +57,12 @@ export function factsOf(
   return facts;
 }
 
-/** One file that isn't committed, from git's status line for it: two letters, a space, the file. */
 function changedFile(line: string): { file: string; how: string } {
   const code = line.slice(0, 2);
   const how = code === '??' ? 'New' : code.includes('D') ? 'Deleted' : code.includes('R') ? 'Renamed' : 'Changed';
   return { file: line.slice(3), how: code.includes('A') ? 'New' : how };
 }
 
-/** An agent named in the step: its face and name, a press away from its page. */
 function Who({ agent, open }: { agent: WorktreeAgent; open: (agent: string) => void }) {
   const face = useWorld(
     (world) =>
@@ -96,8 +76,6 @@ function Who({ agent, open }: { agent: WorktreeAgent; open: (agent: string) => v
   );
 }
 
-/** The step's frame: its question, what it says, and its buttons at the foot. Escape goes back to the list rather
- *  than closing the menu. */
 function Step({ ask, back, children, foot }: { ask: string; back: () => void; children: ReactNode; foot: ReactNode }) {
   const id = useId();
   const keyed = (event: KeyboardEvent) => {
@@ -117,11 +95,6 @@ function Step({ ask, back, children, foot }: { ask: string; back: () => void; ch
   );
 }
 
-/**
- * Asked before one worktree goes: what goes and what stays, what in it isn't committed and what to do about that
- * (commit it to its branch first, or let it go with the folder), and who works there. One an agent that hasn't ended
- * works in can't go; neither can a locked one.
- */
 export function RemoveWorktree({
   each,
   bytes,
@@ -288,10 +261,6 @@ export function RemoveWorktree({
   );
 }
 
-/**
- * Asked before every finished worktree goes at once, to free the room their folders take: which they are and what
- * each takes. While they go, how far along it is.
- */
 export function RemoveFinished({
   all,
   sizes,

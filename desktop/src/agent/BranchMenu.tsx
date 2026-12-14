@@ -9,7 +9,6 @@ import { useSource, useWorld } from '../world.tsx';
 
 const ROOM = 6;
 
-/** Why a branch cannot be called this, or null when it can: what git itself would refuse is said before it is asked. */
 export function branchNameProblem(name: string, taken: string[]): string | null {
   const text = name.trim();
   if (!text) return 'A branch needs a name.';
@@ -20,7 +19,6 @@ export function branchNameProblem(name: string, taken: string[]): string | null 
   return null;
 }
 
-/** Something the menu can do. `stays` leaves the menu open after it; `rule` draws a line above it. */
 interface Act {
   id: string;
   name: string;
@@ -35,29 +33,22 @@ interface Act {
 
 type Form = { kind: 'new'; from: string } | { kind: 'rename'; branch: string };
 
-/** Says how an operation went once it is known: `done` when it was made, `nothing` when it was so already. A refusal
- *  is said by the source, so nothing here claims what did not happen. */
 const after = (went: Promise<BranchOutcome>, done: string, nothing = done) =>
   void went.then((how) => {
     if (how !== 'refused') toast(how === 'nothing' ? nothing : done);
   });
 
-/** The branch an agent's folder is on, and everything to do with branches that matters here: go to another one,
- *  start one, bring one in or follow one, compare with one, rename or delete one. Type to find a branch or an action;
- *  a branch opens what can be done with it beside the list. */
 export function BranchMenu({ agent }: { agent: Agent }) {
   const source = useSource();
   const workspace = useWorld((world) => world.workspaces[agent.id]);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
-  /** The branch whose actions are open beside the list, the action the keys are on, and which of the two has them. */
   const [beside, setBeside] = useState<string | null>(null);
   const [besideAt, setBesideAt] = useState(0);
   const [inActs, setInActs] = useState(false);
   const [form, setForm] = useState<Form | null>(null);
   const [name, setName] = useState('');
-  /** The branch Delete was pressed on once: it goes on the second press. */
   const [sure, setSure] = useState<string | null>(null);
   const chip = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -98,7 +89,6 @@ export function BranchMenu({ agent }: { agent: Agent }) {
     run: () => begin({ kind: 'rename', branch }),
   });
 
-  /** What can be done with a branch: less with the one the folder is on, and nothing that changes a remote one. */
   const actsFor = (branch: Branch): Act[] => {
     if (branch === mine) return [startFrom(on), rename(on)];
     const short = branch.remote ? branch.name.slice(branch.name.indexOf('/') + 1) : branch.name;
@@ -117,7 +107,6 @@ export function BranchMenu({ agent }: { agent: Agent }) {
         icon: 'changes',
         rule: true,
         run: () => {
-          // A commit or what isn't committed, shown alone, is of the base it had: against another, all of it shows.
           source.showChanges(agent.id, { kind: 'all' });
           source.setAgent(agent.id, { base: short });
           showTab(agent.id, 'changes');
@@ -167,8 +156,6 @@ export function BranchMenu({ agent }: { agent: Agent }) {
     ];
   };
 
-  // What is typed finds branches and actions alike: those whose names hold it, wherever in the name. Branch names
-  // are alike enough (`feat/…`, `origin/…`) that letters merely in order would find most of them.
   const typed = text.trim();
   const fits = (found: string) => found.toLowerCase().includes(typed.toLowerCase());
   const tops = [startFrom(on)].filter((act) => fits(act.name));
@@ -195,7 +182,6 @@ export function BranchMenu({ agent }: { agent: Agent }) {
     setSure(null);
   };
 
-  // A menu opened again starts afresh, and the platform says when it has closed it itself.
   useEffect(() => {
     if (open) return;
     setText('');
@@ -260,7 +246,6 @@ export function BranchMenu({ agent }: { agent: Agent }) {
         event.preventDefault();
         submit();
       } else if (event.key === 'Escape') {
-        // Escape leaves the form for the list; the menu goes on the next one.
         event.preventDefault();
         setForm(null);
       }
@@ -301,8 +286,6 @@ export function BranchMenu({ agent }: { agent: Agent }) {
     }
   };
 
-  // The pointer resting on a branch opens what can be done with it; passing over one on the way to the list beside
-  // it does not, so the wait is longer while that list is open.
   const rest = (index: number, branch: string | null) => {
     window.clearTimeout(hover.current);
     hover.current = window.setTimeout(

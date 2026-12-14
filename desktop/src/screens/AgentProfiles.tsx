@@ -16,10 +16,8 @@ import {
 import { go } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 
-/** What went wrong, in the words it came with. */
 const saying = (problem: unknown, otherwise: string) => (problem instanceof Error ? problem.message : otherwise);
 
-/** A profile's name, renamed in place: Return keeps the new one, Escape the old. */
 function Name({ profile, editing, keep }: { profile: Profile; editing: boolean; keep: (name: string | null) => void }) {
   const [typed, setTyped] = useState(profile.name);
   if (!editing) return <h2 className="clip">{profile.name}</h2>;
@@ -45,7 +43,6 @@ function Name({ profile, editing, keep }: { profile: Profile; editing: boolean; 
   );
 }
 
-/** One profile: who it is signed in as, what it holds, and what can be done with it. */
 function ProfileCard({
   machine,
   profile,
@@ -86,8 +83,6 @@ function ProfileCard({
         setRemoving(false);
       });
   };
-  // A chat with an agent on the profile, in the profile's own folder: what it changes there is the profile. It is
-  // asked at once, so the chat opens on what the profile holds and what can be set up.
   const setUp = () => {
     setBusy(true);
     source
@@ -114,8 +109,6 @@ function ProfileCard({
   const tone: Tone = underWay ? 'working' : signedIn ? 'idle' : 'off';
   const state = underWay ? 'Signing in' : signedIn ? 'Signed in' : profile.account ? 'Not signed in' : 'Not known';
   const parts = holdsParts(profile.holds);
-  // The person's own sign-in is their Claude Code's: nothing here signs it out, renames it or deletes it. The
-  // Workspace agent's profile is the engine's own: it signs in and out, and is never renamed or deleted.
   const kept = !profile.workspace;
   const more = profile.own
     ? []
@@ -188,7 +181,6 @@ function ProfileCard({
             Show folder
           </Button>
         ) : null}
-        {/* An agent on the Workspace agent's profile is the side chat itself: it is set up from there. */}
         {profile.workspace ? null : (
           <Button
             kind="sec"
@@ -211,7 +203,6 @@ function ProfileCard({
   );
 }
 
-/** A new profile, named and started empty or as a copy of one there is. */
 function NewProfile({
   machine,
   profiles,
@@ -306,11 +297,8 @@ function NewProfile({
   );
 }
 
-/** A machine's profiles: the person's own first, then the ones made here, and a new one while it is being made. */
 function Profiles({ machine, making, close }: { machine: string; making: boolean; close: () => void }) {
   const source = useSource();
-  // The list as last read shows at once, and is read again behind it: each profile's sign-in is asked of Claude
-  // Code as the list is read, which takes a moment.
   const {
     value: profiles,
     problem,
@@ -325,7 +313,6 @@ function Profiles({ machine, making, close }: { machine: string; making: boolean
     },
     { lasting: true },
   );
-  // What a card reads of its profile is kept here and for the rest of the window (an agent's reply box).
   const change = useCallback(
     (profile: Profile) => {
       noteProfile(machine, profile);
@@ -346,7 +333,6 @@ function Profiles({ machine, making, close }: { machine: string; making: boolean
       {making ? (
         <NewProfile
           machine={machine}
-          // A copy of the Workspace agent's would carry its instructions without its tools: it isn't offered.
           profiles={profiles.filter((each) => !each.workspace)}
           made={(profile) => {
             alter((now) => [...now, profile]);
@@ -362,11 +348,9 @@ function Profiles({ machine, making, close }: { machine: string; making: boolean
   );
 }
 
-/** The agent profiles: what agents are made on, one machine's at a time. */
 export function AgentProfiles() {
   const reached = useWorld((world) => world.machines).filter((each) => each.state === 'ready');
   const [picked, setPicked] = useState('this');
-  // A machine lost while it shows gives way to this one.
   const machine = reached.some((each) => each.id === picked) ? picked : 'this';
   const [making, setMaking] = useState(false);
   return (

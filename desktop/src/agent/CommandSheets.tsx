@@ -12,9 +12,6 @@ import { agentIn, useSource, useWorld } from '../world.tsx';
 import { Breakdown, usedWords } from './ContextMeter.tsx';
 import { useCommands } from './useCommands.ts';
 
-/** What Murmello draws for an agent's own `/` commands, in the window's sheet: its context, its MCP servers, what it
- *  runs in the background, every command, or one of the panels its coding agent says. */
-
 const CANT = 'This agent can’t say that yet.';
 
 const titles: Record<CommandView, string> = {
@@ -44,7 +41,6 @@ function View({ agent, view }: { agent: Agent; view: CommandView }) {
   return <PanelView agent={agent} name={view} />;
 }
 
-/** A sheet's head: its title, a line under it, what else stands there, and Close. */
 function Head({ title, detail, children }: { title: string; detail?: ReactNode; children?: ReactNode }) {
   return (
     <header className="ch cmd-head">
@@ -58,7 +54,6 @@ function Head({ title, detail, children }: { title: string; detail?: ReactNode; 
   );
 }
 
-/** A quiet line where there is nothing to list, or nothing yet. */
 const Quiet = ({ children, reading }: { children: ReactNode; reading?: boolean }) => (
   <p className="cmd-quiet" {...(reading ? { 'aria-busy': true } : {})}>
     {reading ? <WorkingMark size={14} /> : null}
@@ -87,10 +82,8 @@ function ContextView({ agent }: { agent: string }) {
   );
 }
 
-/** How long the servers asked for are waited for before the sheet says they can't be said. */
 const MCP_WAIT = 5000;
 
-/** How a server is reached, and where it was set up, in plain words. */
 const typeWords: Record<string, string> = { stdio: 'Local program', http: 'Web', sse: 'Web', sdk: 'Built in' };
 const typeIcons: Record<string, string> = { stdio: 'terminal', http: 'web', sse: 'web', sdk: 'code' };
 const scopeWords: Record<string, string> = {
@@ -110,7 +103,6 @@ function McpView({ agent }: { agent: string }) {
   const servers = useWorld((world) => world.conversations[agent]?.mcp);
   const lists = useWorld((world) => world.conversations[agent]?.listsMcp ?? false);
   const acts = useWorld((world) => world.conversations[agent]?.actsOnMcp ?? false);
-  /** The servers asked for and not heard yet; `late` once the wait for them is over. */
   const [asking, setAsking] = useState<'waiting' | 'late' | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const ask = () => {
@@ -270,7 +262,6 @@ function McpStatus({ server }: { server: McpServerView }) {
   }
 }
 
-/** A background task's kind in plain words. */
 const kindWords: Record<string, string> = { shell: 'Shell command', agent: 'Subagent', bash: 'Shell command' };
 const statusWords: Record<BackgroundTaskView['status'], string> = {
   running: 'Running',
@@ -358,7 +349,6 @@ function TaskRow({ task, stop }: { task: BackgroundTaskView; stop: (() => void) 
   );
 }
 
-/** The time now: told each second while `ticking` (a running task's clock), else each minute. */
 function useClock(ticking: boolean): number {
   const minute = useNow();
   const [now, setNow] = useState(() => Date.now());
@@ -370,7 +360,6 @@ function useClock(ticking: boolean): number {
   return Math.max(minute, now);
 }
 
-/** Every command the reply box offers, grouped as its menu groups them. */
 function HelpView({ agent }: { agent: Agent }) {
   const { groups } = useCommands(agent);
   return (
@@ -401,13 +390,9 @@ function HelpView({ agent }: { agent: Agent }) {
   );
 }
 
-/** Whether a row of the output-style panel is the style in use: the coding agent marks it good, or says so. */
 const inUse = (row: Panel['sections'][number]['rows'][number]) =>
   row.tone === 'good' || /\b(in use|current)\b/i.test(row.value ?? '');
 
-/** One of the panels the coding agent says: its sections, each row a label with its value and a note, and a thin bar
- *  in its tone for a row that says how full something is. In Output style a row not in use is pressed to use it. In
- *  Permissions the head holds what it may do without asking. */
 function PanelView({ agent, name }: { agent: Agent; name: PanelName }) {
   const source = useSource();
   const can = useWorld((world) => world.conversations[agent.id]?.panels ?? false) && !!source.askPanel;

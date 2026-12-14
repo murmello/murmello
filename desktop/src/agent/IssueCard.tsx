@@ -3,12 +3,6 @@ import { Icon, IconButton } from '../kit.tsx';
 import { type SentIssue, TRACKER_NAMES } from '../model/given-issue.ts';
 import { useSource } from '../world.tsx';
 
-/**
- * An issue given to the agent, as the message that gave it shows: the issue glyph and what it was given for (Work on
- * it, Plan…), its key and title, its tracker, state and priority, and a way to open it. The issue's description and
- * the instructions the agent read after it are folded under Show what was sent, so the card stays small in the
- * conversation.
- */
 export function IssueCard({ issue, told }: { issue: SentIssue; told: string }) {
   const source = useSource();
   const [open, setOpen] = useState(false);

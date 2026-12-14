@@ -13,17 +13,13 @@ const failures: Record<string, string> = {
   cookies_source_missing: 'That browser isn’t on this Mac any more.',
   cookies_blocked: 'macOS keeps that browser’s cookies from Murmello: allow it in Full Disk Access.',
 };
-/** The window's shell started before it could bring cookies over: a shell is read once, when the app opens. */
 const RESTART = 'Quit and open Murmello again to import cookies: this window started before it could.';
-/** The longest a read is waited for before it is said to have failed. */
 const PATIENCE = 20_000;
 
-/** The browsers whose cookies are locked with a key in the keychain: the rest keep them plain. */
 const keyed = new Set(['Chrome', 'Arc', 'Dia', 'Comet', 'Brave', 'Edge', 'Vivaldi', 'Opera', 'Chromium']);
 
 const nameOf = (source: CookieSource) => (source.profile ? `${source.browser} · ${source.profile}` : source.browser);
 
-/** A promise from the shell, its rejection and a read that never answers both said as a failure. */
 function settled<T>(asked: Promise<T>): Promise<T> {
   return Promise.race([
     asked,
@@ -31,9 +27,6 @@ function settled<T>(asked: Promise<T>): Promise<T> {
   ]);
 }
 
-/** Bringing cookies into the Web tabs from another browser on this Mac, in two steps: the browsers (each profile its
- *  own), then the sites of the one chosen, ticked to come over, so a page the person is signed in to there opens
- *  signed in here. */
 function ImportCookies() {
   const web = shell()?.web;
   const [sources, setSources] = useState<CookieSource[] | null>(null);

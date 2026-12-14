@@ -1,27 +1,13 @@
-/** An element picked on a Web tab's page, for the person to point the agent at it. */
 export interface Picked {
-  /** Its opening tag, shortened to its id and first classes and closed at once: `<span class="V9tjod" />`. */
   tag: string;
-  /** A CSS selector that finds it: from the nearest ancestor with an id of its own, else from the page's top. */
   selector: string;
-  /** Its HTML; only its opening tag, then an ellipsis, when all of it is long. */
   html: string;
-  /** Its text, its spaces folded, cut short. */
   text: string;
-  /** Where it is, in CSS pixels from the top left of all of the page: for a screenshot of it alone. */
   part: { x: number; y: number; width: number; height: number };
 }
 
-/** The pointer the page shows while picking, put on it by the browser so no page's own rules refuse it. */
 export const PICKING_CURSOR = '*, *::before, *::after { cursor: crosshair !important; }';
 
-/**
- * Run in the page, as its own scripts are: the element under the pointer is outlined and named (its tag, id, first
- * classes and size) until one is clicked, which is answered, or Escape is pressed, which answers null. The page's own
- * presses are held back meanwhile, so a click picks and never follows a link. Drawn with styles set one by one, which a
- * page's content rules allow. Picking again ends a picking still going (`__murmelloStopPicking`). The answer comes once
- * the outline is gone from the screen, so a screenshot taken then doesn't show it.
- */
 export const PICK_SCRIPT = `(() => new Promise((resolve) => {
   const was = window.__murmelloStopPicking;
   if (typeof was === 'function') was();
@@ -135,7 +121,6 @@ export const PICK_SCRIPT = `(() => new Promise((resolve) => {
   for (const [type, listener] of listening) window.addEventListener(type, listener, true);
 }))()`;
 
-/** What the page answered, if it is a picked element: the page's own scripts could have changed what it answers. */
 export function pickedFrom(value: unknown): Picked | null {
   const said = (value ?? {}) as Record<string, unknown>;
   const part = (said.part ?? {}) as Record<string, unknown>;

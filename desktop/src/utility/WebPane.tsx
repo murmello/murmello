@@ -14,8 +14,6 @@ import { type PageHeard, type PageView, pageViews } from './page-view.ts';
 import type { Picked } from './pick-element.ts';
 import { WebMenu, type WebTool } from './WebMenu.tsx';
 
-/** Web: a page from the agent's own dev server, or of the web, in a browser of the app's own. `first`: the agent's
- *  first Web tab, which opens where it was last and takes a dev server's chip; another opens empty. */
 export function WebPane({
   agent,
   showing,
@@ -41,7 +39,6 @@ export function WebPane({
 
 const keyOf = (agent: string) => `murmello.web.${agent}`;
 
-/** The address an agent's Web tab showed last, kept on this machine; null when none is. */
 function keptAddress(agent: string): string | null {
   try {
     return localStorage.getItem(keyOf(agent));
@@ -52,22 +49,16 @@ function keptAddress(agent: string): string | null {
 function keepAddress(agent: string, address: string): void {
   try {
     localStorage.setItem(keyOf(agent), address);
-  } catch {
-    // Storage this page can't use: the address lasts as long as the page.
-  }
+  } catch {}
 }
 
-/** A Web tab's page and what goes with it, kept while the tab is open: its pane goes whenever another agent or screen
- *  is shown, or the tab moves to the other island, and its pane then comes back to the page as it was. */
 interface Kept {
   agent: string;
   tab: TabId;
   view: PageView;
-  /** Where the page tells what happens on it: the pane showing it now. */
   heard: { now: PageHeard };
   asked: at.Target | null;
   address: string;
-  /** Closes the page. */
   release(): void;
 }
 const kept = new Map<string, Kept>();
@@ -77,8 +68,6 @@ const tabOpen = (agent: string, tab: TabId) => {
   return upper.includes(tab) || lower.includes(tab);
 };
 
-/** Lets go of the kept pages no tab shows any more: their tab closed while another agent was shown, or their agent
- *  gone. An empty list of agents is the engine not read yet, not every agent gone. */
 export function useKeptPages(): void {
   const ids = useWorld((world) => world.agents.map((each) => each.id).join('\n'));
   useEffect(() => {
@@ -96,7 +85,6 @@ export function useKeptPages(): void {
   }, [ids]);
 }
 
-/** The browser's words for a failed load (`ERR_CONNECTION_REFUSED`), as a person reads them. */
 const failure = (why: string) =>
   `This page didn’t load: ${
     why
@@ -105,13 +93,6 @@ const failure = (why: string) =>
       .toLowerCase() || 'it failed'
   }.`;
 
-/** The Web tab as a browser, as the Swift app's (`AgentWeb`, `AgentWebBody`): an address bar, and the page. localhost
- *  is this computer, which is the agent's machine where the agent works here: its ports are loaded as they are, and
- *  the bar says them as the agent prints them. An agent on another machine has its servers there, where a Web tab
- *  doesn't reach: its localhost is refused, with why, and never shows this computer's instead. Anything else is the
- *  web, loaded as it is. The ports the agent's machine is seen listening on are only suggestions, and the first look's
- *  choice: a server started after it, or with sudo, is typed in the bar. The address the agent's first Web tab showed
- *  last is kept for the agent. */
 function LiveWeb({
   agent,
   browser,
@@ -127,32 +108,23 @@ function LiveWeb({
 }) {
   const source = useSource();
   const key = keptKey(agent.id, tab);
-  /** The page this tab showed before its pane went, kept for it (`Kept`). */
   const [was] = useState(() => kept.get(key) ?? null);
-  /** Why the agent's own pages can't be shown here (its machine isn't this one), or null where they can. */
   const far = browser.unreachable(agent.id);
   const [ports, setPorts] = useState<Port[]>([]);
   const [listed, setListed] = useState(false);
   const [asleep, setAsleep] = useState(false);
-  /** The bar's words for the page shown, or being opened. */
   const [address, setAddress] = useState(was?.address ?? '');
   const [text, setText] = useState(was?.address ?? '');
   const [focused, setFocused] = useState(false);
-  /** A page was asked for: the page is shown from then on. */
   const [opened, setOpened] = useState(was !== null);
-  /** What the page's room says instead of the page, and whether Retry asks again. */
   const [problem, setProblem] = useState<{ words: string; retry: boolean } | null>(null);
-  /** Why what was typed didn't open, under the bar; the page stays as it was. */
   const [note, setNote] = useState<string | null>(null);
   const [moves, setMoves] = useState({ back: false, forward: false, loading: false });
-  /** An element is being picked on the page. */
   const [picking, setPicking] = useState(false);
-  /** Counts the pickings: one ended by another, or by the tab going, answers nothing. */
   const pickings = useRef(0);
   const slot = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const view = useRef<PageView | null>(was?.view ?? null);
-  /** What Retry asks for again. */
   const asked = useRef<at.Target | null>(was?.asked ?? null);
   const started = useRef(was !== null);
   const alive = useRef(true);
@@ -178,29 +150,24 @@ function LiveWeb({
       loading: loading ?? now.loading,
     }));
   };
-  /** What the page tells, heard by this pane while it is there. */
   const heard = useRef<{ now: PageHeard }>(
     was?.heard ?? { now: { moved: () => {}, loading: () => {}, failed: () => {} } },
   );
   heard.current.now = {
-    // The page moved (a link, a redirect, its history, or its own script): the bar follows it.
     moved: (url) => {
       const words = at.display(url);
       if (!words) return;
       const read = at.parse(words);
       if (read.kind !== 'invalid') asked.current = read;
       show(words);
-      // A page that took itself to localhost, for an agent whose localhost isn't this computer, isn't shown either.
       setProblem(far && read.kind === 'port' ? { words: far, retry: false } : null);
       stepped();
     },
     loading: (on) => stepped(on),
     failed: (code, why) => {
-      // Sent elsewhere before it loaded: not a failure.
       if (code !== -3) setProblem({ words: failure(why), retry: true });
     },
   };
-  /** The page, made the first time one is asked for. */
   const page = (): PageView => {
     if (view.current) return view.current;
     const made = pageViews.make({
@@ -229,12 +196,9 @@ function LiveWeb({
       return;
     }
     show(at.address(target.port, target.path));
-    // The port is this computer's. An agent on another machine has it there: said, and nothing of this computer's
-    // loaded under its address.
     if (far) setProblem({ words: far, retry: false });
     else page().load(at.pageURL(target.port, target.path));
   };
-  /** Reads the ports the agent's machine is seen listening on, for the suggestions: never wakes it, never opens one. */
   const refresh = async (): Promise<Port[] | null> => {
     try {
       const found = (await source.ports?.(agent.id)) ?? { ports: [], asleep: false };
@@ -243,7 +207,6 @@ function LiveWeb({
       setAsleep(found.asleep);
       return found.ports;
     } catch {
-      // Suggestions only: the next read has them.
       return null;
     } finally {
       if (alive.current) setListed(true);
@@ -263,14 +226,9 @@ function LiveWeb({
     go(target);
   };
 
-  // The pane holds the page while it is there. Leaving, it keeps the page for the tab while the tab is open (another
-  // agent shown, the tab moved to the other island), and closes it with the tab.
   // biome-ignore lint/correctness/useExhaustiveDependencies: on coming and leaving only; the agent and tab stay for the life of the pane
   useEffect(() => {
     alive.current = true;
-    // A page kept for this tab by the pane before this one: one that went before this came (another agent shown, then
-    // this one again), read as this pane was made; or one that goes as this comes, in the same change (the tab moved
-    // to the other island), kept just now.
     const found = kept.get(key);
     kept.delete(key);
     if (found && !view.current) {
@@ -282,7 +240,6 @@ function LiveWeb({
       setOpened(true);
       show(found.address);
     }
-    // Back to a page kept: the bar says where it went meanwhile, and its history what it can go to.
     if (found || was) {
       const url = view.current?.url();
       if (url) heard.current.now.moved(url);
@@ -308,13 +265,9 @@ function LiveWeb({
       view.current = null;
     };
   }, []);
-  // The page lies over its room while the tab is shown, and not over why it couldn't load.
   useEffect(() => {
     view.current?.place(showing && !problem ? slot.current : null);
   }, [showing, problem]);
-  // Its first look, the first time the tab is shown: a link from a reply it was opened for, else the address it showed
-  // last, else the usual dev port if the agent's machine is seen listening on one, else an empty bar. Another Web tab
-  // opens empty, as a browser's new tab does: its bar has the keyboard and offers the agent's servers.
   // biome-ignore lint/correctness/useExhaustiveDependencies: its first look, once, the first time the tab is shown
   useEffect(() => {
     if (!showing || started.current) return;
@@ -337,12 +290,10 @@ function LiveWeb({
       return;
     }
     void refresh().then((found) => {
-      // What an agent on another machine serves isn't opened by itself: it would only be refused.
       const usual = far ? null : at.firstChoice((found ?? []).map((each) => each.port));
       if (usual !== null && alive.current && !asked.current) go({ kind: 'port', port: usual, path: '/' });
     });
   }, [showing]);
-  // A dev server's chip pressed (`DevServers`): its port opens in the first Web tab.
   // biome-ignore lint/correctness/useExhaustiveDependencies: listens once for the life of the tab; go reads the latest state through refs
   useEffect(() => {
     if (!first) return;
@@ -353,7 +304,6 @@ function LiveWeb({
     take();
     return opening.subscribe(take);
   }, []);
-  // A link in a reply asked to open in this tab once it was showing (`openLink`).
   // biome-ignore lint/correctness/useExhaustiveDependencies: listens once for the life of the tab; go reads the latest state through refs
   useEffect(
     () =>
@@ -364,15 +314,12 @@ function LiveWeb({
       }),
     [],
   );
-  // The page shown, for a reply to mention (`@web`): the agent is sent a picture of all of it, read when it is sent.
   useEffect(() => {
     if (!opened || !address) return;
     openWebPage(agent.id, { tab, address, page: () => view.current?.id() ?? null });
   }, [agent.id, tab, opened, address]);
   useEffect(() => () => closeWebPage(agent.id, tab), [agent.id, tab]);
 
-  /** Picks an element on the page, or ends the picking going on: the one picked goes in the reply box, where it is and
-   *  its HTML, with a screenshot of it alone. */
   const pick = async () => {
     const shown = view.current;
     if (!shown) return;
@@ -400,8 +347,6 @@ function LiveWeb({
       () => toast('The element’s screenshot couldn’t be attached; its HTML goes without it.'),
     );
   };
-  // Picking ends with the tab hidden, and at Escape in the app as well as in the page: the keyboard stays where it was
-  // when the picking began.
   useEffect(() => {
     if (!picking) return;
     if (!showing) return view.current?.stopPicking();
@@ -422,7 +367,6 @@ function LiveWeb({
     if (url && /^https?:/i.test(url)) browser.outside(url);
   };
   const mentionPage = () => addToDraft(agent.id, `@${tab} `);
-  /** What the top row does with the page, as rows of the menu: a tab too narrow for them up there shows them here. */
   const tools: WebTool[] = opened
     ? [
         picking
@@ -520,7 +464,6 @@ function LiveWeb({
       {suggesting ? (
         <div className="wports" role="group" aria-label="What it is serving">
           {ports.map((each) => (
-            // Before the field loses the keyboard, so the row is still there to be pressed.
             <button
               type="button"
               key={each.port}

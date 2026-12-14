@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { shell } from '../lib/shell.ts';
 import { setDraft } from '../model/ui.ts';
 
-/** The app's colours and type a widget is drawn with, read from the page as it is now (light or dark). */
 const TOKENS = [
   '--ink',
   '--t2',
@@ -21,7 +20,6 @@ const TOKENS = [
   '--mono',
 ];
 
-/** What a widget may load: scripts from a few public libraries' hosts, fonts from Google's; nothing else. */
 const POLICY = [
   "default-src 'none'",
   "script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://esm.sh",
@@ -31,8 +29,6 @@ const POLICY = [
   'connect-src https://cdn.jsdelivr.net https://esm.sh https://unpkg.com',
 ].join('; ');
 
-/** The page a widget is drawn in: the app's tokens as variables, its type, and a few calls it may make of the app,
- *  by messages, since the frame can reach nothing else. Its height is told as it changes, so the frame fits it. */
 function pageOf(code: string, id: string): string {
   const root = getComputedStyle(document.documentElement);
   const variables = TOKENS.map((name) => `${name}: ${root.getPropertyValue(name).trim()};`).join(' ');
@@ -73,16 +69,10 @@ ${code}
 </script></body></html>`;
 }
 
-/**
- * A visual the agent showed (its `show_widget`), drawn in a sealed frame in the conversation: it runs its own scripts
- * but can't reach the app, the person's files or the network beyond a few libraries' hosts. It asks for what it may
- * do by messages: its height, a link opened in the person's browser, words put in the reply box (`sendPrompt`).
- */
 export function Widget({ agent, title, code }: { agent: string; title: string; code: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(120);
   const id = useMemo(() => `${title}-${Math.random().toString(36).slice(2)}`, [title]);
-  // Drawn once with the theme of its moment; drawn again when the theme changes, so its colours follow.
   const [theme, setTheme] = useState(() => document.documentElement.className);
   useEffect(() => {
     const seen = new MutationObserver(() => setTheme(document.documentElement.className));
@@ -97,7 +87,6 @@ export function Widget({ agent, title, code }: { agent: string; title: string; c
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: drawn again as the theme changes
   const page = useMemo(() => pageOf(code, id), [code, id, theme]);
-  // Served by the shell as a page of its own, under its own policy; written inline only where there is no shell.
   const [src, setSrc] = useState<string | null>(null);
   const [inline, setInline] = useState(false);
   useEffect(() => {

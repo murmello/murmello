@@ -1,6 +1,3 @@
-/* A light (`Light` in kit.tsx), one size and five tones everywhere: you are needed (coral), done while you were
-   elsewhere (blue, until you look), at work right now (grey, blinking softly), idle or on and well (grey), offline or
-   not connected (hollow). Nothing is drawn outside the light. */
 .st {
   width: 7px;
   height: 7px;

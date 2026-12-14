@@ -5,8 +5,6 @@ import { useStore } from '../model/store.ts';
 import { Sheet } from '../screens/Sheet.tsx';
 import { usePicture } from './FileLinks.tsx';
 
-/** The picture and its foot: its path, a way to it in Files, and Close. A drawing fills the room there is; a
- *  photograph is never made larger than it is. */
 function Shown({ agent, path }: { agent: string; path: string }) {
   const url = usePicture(agent, path);
   return (
@@ -32,7 +30,6 @@ function Shown({ agent, path }: { agent: string; path: string }) {
   );
 }
 
-/** One of an agent's pictures shown big, over the window: opened from its name or from the picture in a reply. */
 export function PictureView() {
   const shown = useStore(pictureShown, (state) => state);
   return (

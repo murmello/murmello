@@ -8,9 +8,6 @@ import { SubagentRow, waitingOn } from './Chat.tsx';
 const total = (workspace: Workspace, key: 'added' | 'removed') =>
   workspace.changes.reduce((sum, file) => sum + file[key], 0);
 
-/** Info: what this agent is doing, how it is set up and what it holds. It is not one of the tabs: the chat's info
- *  button opens it over the utility island, and closing it gives the tabs back. Each line under "Right now" has a
- *  button that closes Info and goes to where that thing is. */
 export function InfoPanel({ agent, workspace, open }: { agent: Agent; workspace: Workspace; open: boolean }) {
   const conversation: Conversation | undefined = useWorld((world) => world.conversations[agent.id]);
   const runtime = useWorld((world) => world.runtimes.find((each) => each.type === agent.runtime));
@@ -86,8 +83,6 @@ export function InfoPanel({ agent, workspace, open }: { agent: Agent; workspace:
               {[runtime?.name ?? agent.runtime, agent.model].filter(Boolean).join(', ')}
             </span>
           </li>
-          {/* The folder it works in is the one it was started in, for its whole life: a folder elsewhere it reaches as
-              its runtime lets it, asking first where its mode says to. */}
           <li>
             <Icon name="folder" />
             <span className="k">Folder</span>
@@ -106,7 +101,6 @@ export function InfoPanel({ agent, workspace, open }: { agent: Agent; workspace:
               )}
             </span>
           </li>
-          {/* Whether it works apart, in a worktree of its own, is chosen when it is started, and stays so. */}
           <li>
             <Icon name="worktree" />
             <span className="k">Worktree</span>
@@ -121,8 +115,6 @@ export function InfoPanel({ agent, workspace, open }: { agent: Agent; workspace:
   );
 }
 
-/** Its own worktree, where a source knows it: how far it and its base are apart, bringing the base in, landing on it,
- *  and what happens when it finishes a turn. */
 function WorktreeRows({ agent, worktree }: { agent: Agent; worktree: WorktreeState }) {
   const source = useSource();
   const apart =

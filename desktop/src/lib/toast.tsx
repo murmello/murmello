@@ -1,8 +1,5 @@
 import { createStore, useStore } from '../model/store.ts';
 
-/** A line that appears at the bottom of the window for a moment to say something happened. One at a time: a new one
- *  takes the place of the one showing. */
-
 interface Toast {
   id: number;
   text: string;

@@ -2,8 +2,6 @@ import type { Source } from './source.ts';
 import { keepShell } from './terminal-panes.ts';
 import { anotherOf, showTab, ui, viewOf } from './ui.ts';
 
-/** Opens a new shell beside an agent, in a Terminal tab of its own shown in front. The answer is the shell, or null
- *  when the source can't open one. */
 export function openShell(source: Source, agent: string): string | null {
   const made = source.newTerminal(agent);
   if (!made) return null;
@@ -13,11 +11,6 @@ export function openShell(source: Source, agent: string): string | null {
   return made;
 }
 
-/**
- * Runs commands in a new shell beside an agent, in a Terminal tab of its own shown in front: the person pressed Run on
- * a block of them in the conversation. They are typed as the person would type them, a line at a time, once the shell
- * has said its first words (its prompt), so none is lost while it starts.
- */
 export function runInShell(source: Source, agent: string, commands: string): void {
   const made = openShell(source, agent);
   if (!made) return;
@@ -33,6 +26,5 @@ export function runInShell(source: Source, agent: string, commands: string): voi
     heard();
     window.setTimeout(type, 150);
   });
-  // A shell that says nothing at first still gets them, a moment later.
   window.setTimeout(type, 2000);
 }

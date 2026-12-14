@@ -8,11 +8,6 @@ import { useSource, useWorld } from '../world.tsx';
 
 const empty: Conversation = { entries: [], working: null };
 
-/**
- * The Workspace agent's chat, as a tab: the one agent that sees and directs the others on this machine, the same chat
- * whichever agent's island shows it. It is asked of the engine the first time the tab shows, when there is none yet,
- * and its conversation is kept open while the tab shows.
- */
 export function WorkspacePane({ showing }: { showing: boolean }) {
   const source = useSource();
   const agent = useWorld((world) => world.workspaceAgent);
@@ -34,7 +29,6 @@ export function WorkspacePane({ showing }: { showing: boolean }) {
     return () => source.showWorkspaceAgent(false);
   }, [source, showing]);
 
-  // Asked once by itself; after a failure, only when the person asks again.
   const asked = useRef(false);
   useEffect(() => {
     if (!showing || agent || asked.current || !reached) return;

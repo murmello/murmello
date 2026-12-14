@@ -1,8 +1,3 @@
-// Takes the contract from the engine's repository. The engine declares the API the apps reach it through; `contract/`
-// here is that declaration as this app was written against it, so the app builds and is checked without the engine's
-// sources. It is never edited here: a change is made in the engine's repository and taken with
-// `npm run contract:take`, from the engine's checkout beside this one or the folder given as the argument.
-
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -21,13 +16,11 @@ if (!existsSync(path.join(from, 'src', 'version.ts'))) {
 }
 
 const git = (...args) => execFileSync('git', ['-C', engine, ...args], { encoding: 'utf8' }).trim();
-// The commit the contract is as of; `+` when the engine's checkout holds changes to it that no commit has yet.
 const commit = `${git('rev-parse', 'HEAD')}${git('status', '--porcelain', '--', 'contract') ? '+' : ''}`;
 
 rmSync(path.join(to, 'src'), { recursive: true, force: true });
 cpSync(path.join(from, 'src'), path.join(to, 'src'), { recursive: true });
 
-// What the copy offers and what it needs are the source's own.
 const theirs = JSON.parse(readFileSync(path.join(from, 'package.json'), 'utf8'));
 const ours = JSON.parse(readFileSync(path.join(to, 'package.json'), 'utf8'));
 ours.exports = theirs.exports;

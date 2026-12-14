@@ -1,14 +1,9 @@
-/** Files' code coloured and Markdown rendered, as the Swift app's (SyntaxTokens, MarkdownBlocks): by the file's
- *  extension, a line at a time, a block comment carried to the next line; Markdown as its blocks, each block's own words
- *  read for their inline marks. Nothing here makes HTML: what is drawn is drawn as text. */
-
 export type TokenKind = 'plain' | 'keyword' | 'string' | 'number' | 'comment' | 'function' | 'type';
 export interface Token {
   text: string;
   kind: TokenKind;
 }
 
-/** The languages it knows, by the comments and strings they write: `//` and `/* *\/` comments; `#` comments; JSON. */
 export type Language = 'c-like' | 'hash' | 'json' | 'plain';
 
 const words = (list: string) => new Set(list.split(' '));
@@ -24,7 +19,6 @@ const HASH_KEYWORDS = words(
   'def class return if elif else for while in import from as with try except finally raise lambda pass break continue None True False and or not is yield async await global nonlocal assert del end do module require then fi done esac function export local true false null yes no unless elsif',
 );
 const JSON_KEYWORDS = words('true false null');
-/** Lower-case type names coloured as types after a `:` (TypeScript's and Swift's built-ins). */
 const BUILTIN_TYPES = words('number string boolean void any unknown never bigint object symbol');
 
 export function languageOf(path: string): Language {
@@ -44,12 +38,10 @@ const letter = (c: string | undefined) => c !== undefined && /\p{L}/u.test(c);
 const digit = (c: string | undefined) => c !== undefined && /\p{N}/u.test(c);
 const upper = (c: string | undefined) => c !== undefined && c !== c.toLowerCase() && c === c.toUpperCase();
 
-/** What carries from one line to the next: whether a block comment is still open. */
 export interface Carried {
   inComment: boolean;
 }
 
-/** One line in `language`, carrying `carried` on. */
 export function tokensOf(text: string, language: Language, carried: Carried): Token[] {
   if (language === 'plain' || !text) return [{ text, kind: 'plain' }];
   const chars = [...text];
@@ -93,7 +85,6 @@ export function tokensOf(text: string, language: Language, carried: Carried): To
       add(span(i, chars.length), 'comment');
       break;
     }
-    // Strings, to their closing quote or the line's end, escapes kept.
     if (c === '"' || c === "'" || (c === '`' && language === 'c-like')) {
       let end = i + 1;
       while (end < chars.length && chars[end] !== c) end += chars[end] === '\\' ? 2 : 1;
@@ -102,7 +93,6 @@ export function tokensOf(text: string, language: Language, carried: Carried): To
       i = end;
       continue;
     }
-    // Numbers: a digit not inside a word.
     if (digit(c) && (i === 0 || !(letter(chars[i - 1]) || chars[i - 1] === '_' || digit(chars[i - 1])))) {
       let end = i;
       while (
@@ -114,7 +104,6 @@ export function tokensOf(text: string, language: Language, carried: Carried): To
       i = end;
       continue;
     }
-    // Words: keywords, functions (a name before "("), types.
     if (letter(c) || c === '_' || c === '$') {
       let end = i;
       while (
@@ -150,7 +139,6 @@ export function tokensOf(text: string, language: Language, carried: Carried): To
   return tokens;
 }
 
-/** Lines of `path`, coloured, a block comment carried from one to the next. */
 export function linesOf(lines: string[], path: string): Token[][] {
   const language = languageOf(path);
   const carried: Carried = { inComment: false };
@@ -165,7 +153,6 @@ export type Block =
   | { kind: 'quote'; text: string }
   | { kind: 'rule' };
 
-/** A Markdown file's blocks, each with its inline words left as written. */
 export function blocksOf(text: string): Block[] {
   const blocks: Block[] = [];
   let paragraph: string[] = [],
@@ -240,11 +227,8 @@ export type Inline =
   | { kind: 'code'; text: string }
   | { kind: 'link'; href: string | null; children: Inline[] };
 
-/** A link an agent wrote opens only on the web, as the window lets a page open one (`https`): anything else is its
- *  words alone. */
 export const webLink = (href: string) => (/^https:\/\/[^\s]+$/i.test(href) ? href : null);
 
-/** A block's words with their inline marks: `code`, **strong**, *emphasis* or _emphasis_, and [links](https://…). */
 export function inlineOf(text: string): Inline[] {
   const out: Inline[] = [];
   const plain = (piece: string) => {

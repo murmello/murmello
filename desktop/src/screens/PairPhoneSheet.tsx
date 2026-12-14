@@ -9,7 +9,6 @@ import { useWorld } from '../world.tsx';
 import { RemoteAccess } from './Machines.tsx';
 import { Sheet } from './Sheet.tsx';
 
-/** Where a pairing stands: being set up, its code shown, refused (a code of the shell's), its time up, or done. */
 type Stand =
   | { at: 'opening' }
   | { at: 'shown'; view: PairingView }
@@ -17,10 +16,8 @@ type Stand =
   | { at: 'over' }
   | { at: 'paired' };
 
-/** The space added around the code, in modules, to the two it comes with: a scanner finds the code by four. */
 const QUIET = 2;
 
-/** The code as a picture: dark on white in either theme, each run of dark modules one bar. */
 function Code({ rows }: { rows: string[] }) {
   const side = rows.length + QUIET * 2;
   let bars = '';
@@ -49,8 +46,6 @@ function Code({ rows }: { rows: string[] }) {
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-/** Pairing an iPhone: the code it scans, good once and for a few minutes, and what the phone may then do here. The
- *  pairing ends with the sheet. */
 function PairPhone() {
   const pairing = shell()?.pairing;
   const mac = shell()?.platform === 'darwin';
@@ -58,7 +53,6 @@ function PairPhone() {
   const [stand, setStand] = useState<Stand>({ at: 'opening' });
   const [left, setLeft] = useState(0);
   const [copied, setCopied] = useState(false);
-  // Only the latest pairing asked for is listened to: an earlier one's answer is dropped.
   const asked = useRef(0);
 
   const open = useCallback(() => {

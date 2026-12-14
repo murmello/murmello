@@ -1,12 +1,5 @@
 import { agentsShown, go, ui } from '../model/ui.ts';
 
-/**
- * What happens to an agent while the person looks elsewhere, said by the system's notifications: it waits for them, or
- * it failed. Said only when the window isn't in front or the agent isn't on screen, and only of what happened in the
- * last minute (a stream resumed after a while replays what it missed). A press on one opens the agent.
- */
-
-/** One of the engine's lifecycle events, as much of it as is said here. */
 export type Happened = {
   type: string;
   at?: string;
@@ -27,7 +20,6 @@ function words(event: Happened): string | null {
   return null;
 }
 
-/** Whether the person sees this agent now. */
 function seen(agent: string): boolean {
   if (!document.hasFocus()) return false;
   return agentsShown(ui.get()).includes(agent);
@@ -41,7 +33,6 @@ export function notifyHappened(event: Happened): void {
   if (!Number.isNaN(at) && Date.now() - at > FRESH_MS) return;
   if (typeof Notification === 'undefined') return;
   const say = () => {
-    // One per agent: a newer one takes the place of the last.
     const note = new Notification(agent.name, { body, tag: agent.id });
     note.onclick = () => {
       window.focus();

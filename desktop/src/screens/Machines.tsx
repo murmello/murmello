@@ -20,7 +20,6 @@ const stateWords: Record<Machine['state'], string> = {
 };
 const stateTones: Record<Machine['state'], Tone> = { ready: 'idle', connecting: 'working', failed: 'off' };
 
-/** What the shell said of a change asked of a machine: whether it was done; a refusal is said in words. */
 export async function asked(work: Promise<{ done: unknown } | { failed: string }> | undefined): Promise<boolean> {
   const outcome = await work;
   if (outcome && 'failed' in outcome) {
@@ -30,10 +29,8 @@ export async function asked(work: Promise<{ done: unknown } | { failed: string }
   return Boolean(outcome);
 }
 
-/** The machine the person is signing in to, while that question is open. */
 const signingIn = createStore<string | null>(null);
 
-/** This computer's key put on the clipboard, to add to a machine by hand. */
 async function copyKey(machine: Machine): Promise<void> {
   const key = await shell()?.machines.key();
   if (!key || 'failed' in key) return void toast(errorWords(key?.failed ?? 'machine_key_failed'));
@@ -43,8 +40,6 @@ async function copyKey(machine: Machine): Promise<void> {
   );
 }
 
-/** Updating a machine's engine to the one this app carries, when the one there is too old for it. What its agents
- *  run goes on through the engine's restart. */
 function UpdateEngine({ machine }: { machine: Machine }) {
   const [busy, setBusy] = useState(false);
   const update = () => {
@@ -58,8 +53,6 @@ function UpdateEngine({ machine }: { machine: Machine }) {
   );
 }
 
-/** Signing in to a machine once: the person's password there adds this computer's key to it, and from then on the
- *  key is enough. The password is held only while it is typed and sent. */
 function SignIn({ machine }: { machine: Machine }) {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
@@ -122,7 +115,6 @@ function SignIn({ machine }: { machine: Machine }) {
   );
 }
 
-/** A machine's name, renamed in place: Return keeps the new one, Escape the old. */
 function Name({ machine, editing, done }: { machine: Machine; editing: boolean; done: () => void }) {
   const [typed, setTyped] = useState(machine.name);
   if (!editing) return <h2 className="clip">{machine.name}</h2>;
@@ -151,7 +143,6 @@ function Name({ machine, editing, done }: { machine: Machine; editing: boolean; 
   );
 }
 
-/** What each level lets the person's other computers do on a machine, in words. Each holds the one before it. */
 const remoteLevels: { id: RemoteLevel; name: string; note: string }[] = [
   { id: 'off', name: 'Off', note: 'Your other computers can’t reach its agents' },
   {
@@ -167,12 +158,9 @@ const remoteLevels: { id: RemoteLevel; name: string; note: string }[] = [
   { id: 'full', name: 'Full access', note: 'Also make, start, fork and end agents there' },
 ];
 
-/** What the person's other computers may do on a machine, read from its engine. Only that machine sets it: this
- *  computer's card has the picker, another's says its level. */
 export function RemoteAccess({ machine }: { machine: Machine }) {
   const ready = machine.state === 'ready';
   const here = machine.kind === 'this';
-  // As last read at once, and read again behind it while the machine is reached.
   const { value, change: setLevel } = useKept<RemoteLevel>(
     ready ? `remote-access\n${machine.id}` : null,
     () => engineOf(machine.id)?.remoteAccess() ?? Promise.reject(new Error('The engine isn’t reached.')),
@@ -204,7 +192,6 @@ export function RemoteAccess({ machine }: { machine: Machine }) {
   );
 }
 
-/** One machine: its name, how it is reached, its engine, and the agents it runs. */
 function MachineCard({ machine }: { machine: Machine }) {
   const all = useWorld((world) => world.agents);
   const agents = all.filter((agent) => agent.machine === machine.id);
@@ -329,7 +316,6 @@ function MachineCard({ machine }: { machine: Machine }) {
   );
 }
 
-/** Machines: this one and those reached over SSH, each with its engine and the agents it runs. */
 export function Machines() {
   const machines = useWorld((world) => world.machines);
   const asking = useStore(signingIn, (state) => state);

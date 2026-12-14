@@ -1,6 +1,3 @@
-/** Runs in the window before its page, in a world of its own: it hands the page the shell's few calls and nothing
- *  else of Electron or Node. */
-
 import { contextBridge, type IpcRendererEvent, ipcRenderer } from 'electron';
 import {
   type Command,

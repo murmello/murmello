@@ -12,15 +12,10 @@ import { useAskTwice } from './ask-twice.ts';
 import { Markdown } from './Markdown.tsx';
 import { Reload } from './Reload.tsx';
 
-/** How often what is shown is read again while its tab is shown: checks and reviews move on their own. Every `SOON`
- *  while something is under way (a check, or a workflow a merge started), every `EVERY` otherwise. */
 const EVERY = 30_000;
 const SOON = 8_000;
-/** How long after a merge the workflows it starts may take to show: until then, none yet doesn't mean none. */
 const STARTING = 120_000;
-/** How many checks that passed are listed before they fold into one row. */
 const PASSED_SHOWN = 5;
-/** How long a remark may be before it is cut to its first lines, with a way to read all of it. */
 const REMARK_SHOWN = 420;
 
 type Read =
@@ -38,7 +33,6 @@ const methods = [
 ] as const;
 type Method = (typeof methods)[number]['id'];
 
-/** How a check or a workflow run stands, as its row marks it. */
 type Standing = 'pass' | 'fail' | 'running' | 'queued' | 'skipped';
 const standingWords: Record<Standing, string> = {
   pass: 'Passed',
@@ -52,7 +46,6 @@ const kindOf = (pr: { state: PullRequestInfo['state']; draft: boolean }) =>
   pr.state === 'open' && pr.draft ? 'draft' : pr.state;
 const kindWords = { open: 'Open', draft: 'Draft', merged: 'Merged', closed: 'Closed' } as const;
 
-/** When a time was, as a person says it: "3 min ago", "yesterday". */
 function ago(at: string): string {
   const then = Date.parse(at);
   if (!Number.isFinite(then)) return '';
@@ -65,7 +58,6 @@ function ago(at: string): string {
   return days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
-/** How long something took, or has taken so far when it has no end: "42s", "3m 02s", "1h 04m". */
 function took(from: string | null, to: string | null): string {
   const start = from ? Date.parse(from) : Number.NaN;
   const end = to ? Date.parse(to) : Date.now();
@@ -77,15 +69,12 @@ function took(from: string | null, to: string | null): string {
   return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
 }
 
-/** "1 failing · 2 running · 4 passed", of the counts that aren't zero. */
 const counted = (...counts: [number, string][]) =>
   counts
     .filter(([count]) => count)
     .map(([count, word]) => `${count} ${word}`)
     .join(' · ');
 
-/** Whether something shown is still under way, so it is read again soon: a check running, GitHub still working out
- *  whether it merges, a workflow its merge started, or a merge so new that its workflows may not have started. */
 function underWay(pr: PullRequestInfo, runs: WorkflowRun[] | null): boolean {
   if (pr.state === 'open') return pr.mergeable === 'unknown' || pr.checks.some((check) => check.state === 'pending');
   if (!pr.merged || !runs) return false;
@@ -93,29 +82,17 @@ function underWay(pr: PullRequestInfo, runs: WorkflowRun[] | null): boolean {
   return !runs.length && Date.now() - Date.parse(pr.merged.at) < STARTING;
 }
 
-/**
- * Pull request: the one of the branch the agent works on, read through the GitHub CLI on its machine, and the others
- * asked from that branch, picked in the top row. Open, how far it is from merging: its checks and what reviewers said,
- * each failing check or remark handed to the agent in one press, and merging it. Merged, what the merge started: the
- * workflows run on the branch it went into, as they go. With none, a way to open one.
- */
 export function PullRequestPane({ agent, showing }: { agent: Agent; showing: boolean }) {
   const source = useSource();
-  // It opens on what was last read of this agent's, and reads again behind that.
   const [read, setRead] = useState<Read>(() => keptReading<Read>(`pull-request\n${agent.id}`) ?? { kind: 'reading' });
   useEffect(() => {
     if (read.kind !== 'reading' && read.kind !== 'failed') keepReading(`pull-request\n${agent.id}`, read);
   }, [agent.id, read]);
-  // The one kept in view among a branch's several: picked by the person, or the one just merged or marked ready. It
-  // holds while the repository stays on `branch` and no pull request newer than `newest` is opened from it.
   const [kept, setKept] = useState<{ number: number; branch: string | null; newest: number } | null>(null);
-  // The branch the repository was on at the last read, which a pick is kept for.
   const branch = useRef<string | null>(null);
-  // While another one was asked for and what is shown is still the one before.
   const [stale, setStale] = useState(false);
   const [doing, setDoing] = useState<'merge' | 'undraft' | null>(null);
   const [method, setMethod] = useState<Method>('squash');
-  // Counts the reads asked, so an answer that comes after a later one was asked is dropped.
   const asked = useRef(0);
   const [, tick] = useReducer((count: number) => count + 1, 0);
 
@@ -131,8 +108,6 @@ export function PullRequestPane({ agent, showing }: { agent: Agent; showing: boo
     );
   }, []);
 
-  /** Reads it again. Rejects with why, in words, when it couldn't be read; an answer a later ask overtook is dropped
-   *  without a word. */
   const readNow = useCallback((): Promise<void> => {
     asked.current += 1;
     const mine = asked.current;
@@ -141,7 +116,6 @@ export function PullRequestPane({ agent, showing }: { agent: Agent; showing: boo
         if (mine !== asked.current) return;
         if ('gh' in said) return setRead({ kind: 'gh', why: said.gh });
         const newer = (each: PullRequestBrief) => kept && each.number > kept.newest && each.state === 'open';
-        // What was kept in view is of another branch now, or a newer one was opened: the branch's own is read.
         if (kept && (said.branch !== kept.branch || said.all.some(newer))) return setKept(null);
         show(said);
       },
@@ -149,15 +123,12 @@ export function PullRequestPane({ agent, showing }: { agent: Agent; showing: boo
         if (mine !== asked.current) return;
         const why = error instanceof Error ? error.message : 'It couldn’t be read.';
         setStale(false);
-        // One already shown stays: a read that failed once is tried again by itself.
         setRead((now) => (now.kind === 'shown' ? now : { kind: 'failed', why }));
         throw new Error(why);
       },
     );
   }, [agent.id, kept, show, source]);
-  /** A read nobody pressed for: what it couldn't read is in the tab, or tried again by itself. */
   const readQuietly = useCallback(() => void readNow().catch(() => undefined), [readNow]);
-  /** A read pressed for from the tab's own words: why it failed is said. */
   const readAloud = () =>
     void readNow().catch((error: unknown) => toast(error instanceof Error ? error.message : 'It couldn’t be read.'));
 
@@ -175,7 +146,6 @@ export function PullRequestPane({ agent, showing }: { agent: Agent; showing: boo
     );
     return () => window.clearInterval(every);
   }, [showing, readQuietly, busy]);
-  // What is under way says how long it has been: drawn again each second.
   useEffect(() => {
     if (!showing || !busy) return;
     const each = window.setInterval(tick, 1000);
@@ -190,11 +160,9 @@ export function PullRequestPane({ agent, showing }: { agent: Agent; showing: boo
     setKept({ number, branch: branch.current, newest: Math.max(number, ...all.map((each) => each.number)) });
   const act = async (what: 'merge' | 'undraft', pr: PullRequestInfo) => {
     const done = (after: PullRequestShown) => {
-      // A read asked before this is older than what it answered.
       asked.current += 1;
       toast(what === 'merge' ? 'Merged' : 'Ready for review');
       show(after);
-      // It stays in view, where a branch with another one open would show that one next.
       keep(pr.number, after.all);
     };
     setDoing(what);
@@ -205,8 +173,6 @@ export function PullRequestPane({ agent, showing }: { agent: Agent; showing: boo
           : await source.undraftPullRequest(agent.id, pr.number),
       );
     } catch (error) {
-      // A merge is answered with the pull request read afterwards, so a merge that went through fails with that read:
-      // what GitHub says of it now decides whether it merged.
       const now = what === 'merge' ? await source.pullRequest(agent.id, pr.number).catch(() => null) : null;
       if (now && !('gh' in now) && now.pullRequest?.number === pr.number && kindOf(now.pullRequest) === 'merged')
         done(now);
@@ -345,7 +311,6 @@ function Mark({ standing, says }: { standing: Standing; says?: string }) {
   );
 }
 
-/** One check or one workflow run: how it stands, its name, a few quiet words after it, and what can be done with it. */
 function Row({
   standing,
   says,
@@ -356,11 +321,9 @@ function Row({
   open,
 }: {
   standing: Standing;
-  /** What the mark is read out as, where the standing's own word isn't it. */
   says?: string;
   name: string;
   note: string;
-  /** Hands it to the agent, on a button saying so: for one that failed. */
   give?: { words: string; run: () => void };
   url: string | null;
   open: (url: string) => void;
@@ -393,7 +356,6 @@ function Section({ title, summary, children }: { title: string; summary?: string
   );
 }
 
-/** What a pull request's description says, folded until asked for. What its template left in comments is left out. */
 function Description({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const said = text.replace(/<!--[\s\S]*?-->/g, '').trim();
@@ -409,7 +371,6 @@ function Description({ text }: { text: string }) {
   );
 }
 
-/** What someone said on the pull request: a long one cut to its first lines until asked for whole. */
 function Remark({
   author,
   verdict,
@@ -475,16 +436,13 @@ function Shown({
   undraft: () => void;
 }) {
   const [allPassed, setAllPassed] = useState(false);
-  // A merge isn't taken back from here, and may start a deploy: Merge asks once more, in place.
   const merges = useAskTwice(merge);
   const failing = pr.checks.filter((check) => check.state === 'fail');
   const pending = pr.checks.filter((check) => check.state === 'pending');
   const passed = pr.checks.filter((check) => check.state === 'pass');
   const rest = pr.checks.filter((check) => check.state === 'pass' || check.state === 'skipped');
-  // Those that passed fold into one row once there are many: what fails or still runs is what is looked for.
   const folded = rest.length > PASSED_SHOWN && !allPassed;
   const where = `pull request #${pr.number} (${pr.url})`;
-  // Remarks worth handing on: reviews that said something, and comments, the latest first.
   const remarks = [
     ...pr.reviews
       .filter((review) => review.body.trim())
@@ -492,7 +450,6 @@ function Shown({
     ...pr.comments.map((comment) => ({ ...comment, body: comment.body.trim(), verdict: '' })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
-  // What stands between it and merging, the first that does: said in the bar at the foot, beside the way to merge.
   const blocked: { words: string; bad: boolean } | null =
     pr.state !== 'open'
       ? null
@@ -664,8 +621,6 @@ function Shown({
   );
 }
 
-/** What the merge started: the workflows run on the branch it went into, the ones that failed first, each with how
- *  long it took or has been running. One that failed is handed to the agent in one press. */
 function AfterMerge({
   pr,
   runs,

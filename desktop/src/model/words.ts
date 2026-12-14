@@ -1,5 +1,3 @@
-/** What the engine's refusals say to the person, by their codes (the contract's `refusals`): a code with no words of its
- *  own is said in general words. */
 const said: Record<string, string> = {
   engine_unreachable:
     'Murmello can’t reach its engine on this machine. It starts again on its own; try again in a moment.',
@@ -82,13 +80,10 @@ const said: Record<string, string> = {
   update_failed: 'Bringing in the base’s changes failed. Try again in a moment.',
 };
 
-/** The words for a refusal's code. */
 export function errorWords(code: string): string {
   return said[code] ?? 'Something went wrong. Try again in a moment.';
 }
 
-/** What a conversation's refusal says (the contract's `refusedCodes`, and the codes `@murmello/client` sets): a message,
- *  an answer, a mode or a model that didn't go through. */
 export function conversationWords(code: string): string {
   switch (code) {
     case 'agent_unavailable':

@@ -47,11 +47,9 @@ import { ModelMenu } from './ModelMenu.tsx';
 import { ProfileSignInLine } from './ProfileSignIn.tsx';
 import { useCommands, useModels } from './useCommands.ts';
 
-/** The most files listed under `@`; every command that matches is listed under `/`, the list scrolling. */
 const LISTED = 8;
 const space = (character: string | undefined) => character === ' ' || character === '\n' || character === '\t';
 
-/** What `@` is looking up: the text after the last `@` that starts a word, while nothing typed since is a space. */
 export function mentionTyped(draft: string): string | null {
   const at = draft.lastIndexOf('@');
   if (at < 0 || (at > 0 && !space(draft[at - 1]))) return null;
@@ -59,18 +57,14 @@ export function mentionTyped(draft: string): string | null {
   return typed.length && ![...typed].some(space) ? typed : null;
 }
 
-/** What `@` is looking up among the shells: as for files, and also nothing yet, the `@` alone. */
 export function shellTyped(draft: string): string | null {
   return mentionTyped(draft) ?? (/(^|\s)@$/.test(draft) ? '' : null);
 }
 
-/** The draft with a path in place of what was typed after its `@`, and a space for the next word. */
 export function withMention(draft: string, path: string): string {
   return shellTyped(draft) === null ? draft : `${draft.slice(0, draft.lastIndexOf('@'))}@${path} `;
 }
 
-/** A message that mentions shells beside the agent (`@shell`, `@shell-2`) says so after it, for the agent to read them
- *  with its tools for shells: the person's words alone don't say a terminal is meant. */
 export function withShells(message: string, shells: readonly TerminalInfo[]): string {
   const named = shells.filter((each) => new RegExp(`(^|\\s)@${each.id}(?![\\w-])`).test(message));
   if (!named.length) return message;
@@ -82,9 +76,6 @@ export function withShells(message: string, shells: readonly TerminalInfo[]): st
   return `${message}\n\n(${which}.)`;
 }
 
-/** The draft in pieces, each said to be marked or not: a command it starts with (`/` and a name, a path's further `/`
- *  ruling it out, as the coding agent's commands are listed only once it has started) and every `@` mention (a file, a
- *  folder or a shell). */
 export function markedPieces(draft: string): { text: string; mark: boolean }[] {
   const pieces: { text: string; mark: boolean }[] = [];
   let rest = draft;
@@ -104,8 +95,6 @@ export function markedPieces(draft: string): { text: string; mark: boolean }[] {
   return pieces;
 }
 
-/** The draft drawn over the box, line for line, with its command and mentions in colour: a box draws its text in one
- *  colour, so its own is clear while this shows (the caret, the selection and the typing stay its own). */
 function Marked({
   pieces,
   field,
@@ -114,7 +103,6 @@ function Marked({
   field: RefObject<HTMLTextAreaElement | null>;
 }) {
   const over = useRef<HTMLDivElement>(null);
-  // Laid exactly over the field's text: beside the field's scrollbar where it shows one, and scrolled as it is.
   useLayoutEffect(() => {
     const box = field.current;
     const drawn = over.current;
@@ -139,18 +127,14 @@ function Marked({
           piece.text
         ),
       )}
-      {/* A last line that is empty is a line all the same, as it is in the field. */}
       {'\u200b'}
     </div>
   );
 }
 
-/** The Web pages a message mentions (`@web`, `@web-2`). */
 export const pagesNamed = (message: string, pages: readonly WebPageOpen[]) =>
   pages.filter((each) => new RegExp(`(^|\\s)@${each.tab}(?![\\w-])`).test(message));
 
-/** A message that mentions Web pages says after it which page each is, and that a screenshot of it goes with it
- *  (`shot`), or that none could be taken. */
 export function withPages(message: string, named: readonly { page: WebPageOpen; shot: boolean }[]): string {
   if (!named.length) return message;
   const lines = named.map(
@@ -160,8 +144,6 @@ export function withPages(message: string, named: readonly { page: WebPageOpen; 
   return `${message}\n\n${lines.join('\n')}`;
 }
 
-/** A line in the list over the box: a command or a file to put in it (`take`), or, in a list a command opened, a choice
- *  made at once (`pick`), ticked when it is the one now. */
 type Suggestion = {
   id: string;
   name: string;
@@ -170,18 +152,12 @@ type Suggestion = {
   take: string;
   pick?: () => void;
   on?: boolean;
-  /** What follows a command's name, and, on the first command of a group, the group's heading. */
   hint?: string;
   group?: string;
 };
 
-/** What a command the app answers itself opened in place of the suggestions: one of its choices to pick. */
 type Opened = 'model' | 'effort';
 const openedTitles: Record<Opened, string> = { model: 'Model', effort: 'Effort' };
-
-/** The reply box. Return sends, Shift-Return starts a new line, and the box grows with what is typed up to a few
- *  lines. While the agent is working the send button is a stop button. What is typed and not sent is kept for each
- *  agent, so going to another screen and back loses nothing; a tab can add to it (a file to mention, say). */
 
 export function Composer({
   agent,
@@ -200,7 +176,6 @@ export function Composer({
   const source = useSource();
   const field = useRef<HTMLTextAreaElement>(null);
   const runtime = useWorld((world) => world.runtimes.find((each) => each.type === agent.runtime));
-  // The models its coding agent offers, and the one it runs.
   const models = useModels(agent);
   const modelId = useWorld((world) => world.conversations[agent.id]?.modelId ?? null);
   const talk = useWorld((world) => world.conversations[agent.id]);
@@ -208,7 +183,6 @@ export function Composer({
   const pages = Object.values(useStore(webPages, (all) => all[agent.id] ?? noPages));
   const kept = useStore(ui, (state) => state.drafts[agent.id] ?? '');
   const asked = useStore(ui, (state) => state.replyAsked);
-  // A box that only answers one question keeps its words to itself.
   const [own, setOwn] = useState('');
   const text = plain ? own : kept;
   const setText = (next: string) => (plain ? setOwn(next) : setDraft(agent.id, next));
@@ -218,27 +192,23 @@ export function Composer({
   const picked = useStore(elements, (all) => all[agent.id] ?? noElements);
   const pickedList = useRef<HTMLUListElement>(null);
   const pickedBefore = useRef(picked.length);
-  // An element picked shows at once: the list, past a few rows, scrolls to its end, where the new one is.
   useEffect(() => {
     const list = pickedList.current;
     if (list && picked.length > pickedBefore.current) list.scrollTop = list.scrollHeight;
     pickedBefore.current = picked.length;
   }, [picked.length]);
-  // Words being dictated are in the box already, though not yet in the draft: there is something to send.
   const ready =
     dictation.shown.text.trim().length > 0 || (!plain && (files.length > 0 || quoted.length > 0 || picked.length > 0));
   const sending = useRef(false);
   const { own: ownCommands, groups } = useCommands(agent);
   const [found, setFound] = useState<FileMatch[]>([]);
   const [at, setAt] = useState(0);
-  /** Escape closes the suggestions until the draft changes. */
   const [closed, setClosed] = useState<string | null>(null);
   const [attaching, setAttaching] = useState(0);
   const [opened, setOpened] = useState<Opened | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
-  // `@` and part of a name: the agent's files that match, read a moment after the typing stops.
   const typed = plain ? null : mentionTyped(text);
   const shellAsked = plain ? null : shellTyped(text);
   useEffect(() => {
@@ -257,12 +227,6 @@ export function Composer({
     };
   }, [source, agent.id, typed]);
 
-  /**
-   * Murmello's own commands, which never reach the coding agent. `/model` and `/effort` open their choices over the
-   * box, or make the one named after them; one that can't here (no models listed yet) goes to the coding agent as it
-   * is. A command with a view of its own (`/context`, `/mcp`, a panel) opens it in the window's sheet, whatever follows
-   * it, except `/permissions <mode>`, which sets the mode, and `/output-style <style>`, which the coding agent sets.
-   */
   const modes = runtime?.modes ?? [];
   const efforts = talk?.efforts ?? noChoices;
   const choiceNamed = <T extends { id: string; name: string }>(choices: T[], said: string) => {
@@ -345,8 +309,6 @@ export function Composer({
       return true;
     },
   };
-  /** Runs one of Murmello's own commands; says whether it did, else it goes to the coding agent as typed. `kept` when
-   *  it put words in the box for more to be typed. */
   const runOwn = (draft: string): boolean | 'kept' => {
     if (plain) return false;
     const typedCommand = commandOf(draft);
@@ -359,7 +321,6 @@ export function Composer({
     return true;
   };
 
-  /** The choices a command opened, as lines to pick from: picked, made at once. */
   const openedList = (): Suggestion[] => {
     const choose = (patch: Parameters<typeof source.setAgent>[1]) => () => source.setAgent(agent.id, patch);
     if (opened === 'model')
@@ -385,7 +346,6 @@ export function Composer({
     return [];
   };
 
-  // A draft that is `/` and part of a name, and nothing more: every command that matches, in its group.
   const command = !plain && text.startsWith('/') && !/\s/.test(text) ? text.slice(1).toLowerCase() : null;
   const suggestions: Suggestion[] = opened
     ? openedList()
@@ -437,7 +397,6 @@ export function Composer({
             ]
           : [];
   const shown = Math.min(at, Math.max(0, suggestions.length - 1));
-  // A command and the mentions in what is typed, in colour.
   const pieces = plain ? [] : markedPieces(text);
   const marking = pieces.some((piece) => piece.mark);
   const take = (suggestion: Suggestion) => {
@@ -445,7 +404,6 @@ export function Composer({
     setAt(0);
     field.current?.focus();
   };
-  /** Return on a line: a choice made, a command run as it is, a file put in the box. */
   const enter = (suggestion: Suggestion) => {
     setAt(0);
     if (suggestion.pick) {
@@ -457,7 +415,6 @@ export function Composer({
     } else take(suggestion);
     field.current?.focus();
   };
-  // The line picked stays in view as the arrows move it through a long list.
   // biome-ignore lint/correctness/useExhaustiveDependencies: moved again each time the line picked or the list changes
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
@@ -482,7 +439,6 @@ export function Composer({
     attachAll([...event.dataTransfer.files]);
   };
 
-  // Something was put in the box from elsewhere: it takes the keyboard, with the caret after what was added.
   useEffect(() => {
     const box = field.current;
     if (!asked || plain || !box) return;
@@ -511,8 +467,6 @@ export function Composer({
     }
     field.current?.focus();
   };
-  /** A message mentioning Web pages goes once a screenshot of each is taken and attached; one that can't be taken is
-   *  said so, and the message goes without it. */
   const sendWithShots = async (
     named: WebPageOpen[],
     message: (shots: Attached[], taken: { page: WebPageOpen; shot: boolean }[]) => string,
@@ -541,8 +495,6 @@ export function Composer({
     }
     source.send(agent.id, message(shots, taken));
   };
-  /** Sends what the box holds. Sent while dictating, the dictation ends first, and its last words go with the rest
-   *  once they have settled (a moment); a second Return meanwhile sends nothing twice. */
   const send = () => {
     if (!ready || sending.current) return;
     if (!dictation.active && !plain) {
@@ -560,13 +512,11 @@ export function Composer({
       });
   };
 
-  /** A picture or a file pasted is attached; pasted words go in as words. */
   const pasted = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const pastedFiles = [...event.clipboardData.files];
     if (plain || !pastedFiles.length) return;
     event.preventDefault();
     attachAll(
-      // A picture copied from a screenshot or a page comes without a name of its own.
       pastedFiles.map((file) =>
         file.name && file.name !== 'image.png'
           ? file
@@ -576,7 +526,6 @@ export function Composer({
   };
 
   const key = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Return while an input method is still composing a character belongs to the input method.
     if (event.nativeEvent.isComposing) return;
     const listed = suggestions[shown];
     if (listed && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
@@ -699,13 +648,10 @@ export function Composer({
           <textarea
             ref={field}
             rows={1}
-            // While dictating, the words heard and not settled yet show where they will go in the draft.
             value={dictation.shown.text}
             placeholder={dictation.listening ? 'Listening…' : label}
             aria-label={label}
-            // Words still changing as they are heard are not misspellings to underline.
             spellCheck={!dictation.active}
-            // With its suggestions (commands, files) it is a combobox; answering one question, a plain box.
             {...(plain
               ? {}
               : { role: 'combobox', 'aria-autocomplete': 'list' as const, 'aria-expanded': suggestions.length > 0 })}
@@ -725,7 +671,6 @@ export function Composer({
           ) : null}
         </div>
         <div className="tools">
-          {/* Where the box only answers a question, the tools that shape a whole turn are left out. */}
           {plain ? null : (
             <>
               <IconButton
@@ -806,7 +751,6 @@ export function Composer({
   );
 }
 
-/** A mode in a narrow reply box: a letter or two. */
 const modeShorts: Record<string, string> = { auto: 'A', manual: 'M', 'accept-edits': 'AE', plan: 'P', bypass: 'BP' };
 const modeShort = (id: string, name: string) =>
   modeShorts[id] ??
@@ -823,16 +767,13 @@ const noChoices: { id: string; name: string }[] = [];
 const noShells: TerminalInfo[] = [];
 const noPages: Record<string, WebPageOpen> = {};
 
-/** A file attached to a message: a picture's preview where this window has it, else its kind's glyph, and its name. */
 export function AttachedChip({ file, agent }: { file: Attached; agent: string }) {
   const source = useSource();
   const preview = useStore(previews, (all) => all[file.path]);
-  // Nothing drawn here (a document, a message from before a reload): the system's thumbnail, where it can make one.
   useEffect(() => {
     const thumbnail = source.thumbnail;
     if (!preview && thumbnail) askThumbnail(file.path, () => thumbnail(agent, file.path));
   }, [preview, source, agent, file.path]);
-  // What kind of file it is, as its name's ending says it: PDF, ZIP, TXT.
   const kind = /\.([A-Za-z0-9]{1,5})$/.exec(file.name)?.[1]?.toUpperCase();
   return (
     <span

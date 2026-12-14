@@ -36,9 +36,6 @@ const tags: Record<ChangedFile['status'], { word: string; tone: string }> = {
   deleted: { word: 'Deleted', tone: 'gone' },
 };
 
-/** A file's lines as two columns, what was on the left and what is now on the right. A run of lines taken out is
- *  set beside the run put in its place, line for line; a line that did not change stands on both sides. Each side
- *  is the line's place in the file's list, or null where that side has nothing. */
 export function sideBySide(lines: DiffLine[]): { left: number | null; right: number | null }[] {
   const rows: { left: number | null; right: number | null }[] = [];
   let at = 0;
@@ -58,19 +55,13 @@ export function sideBySide(lines: DiffLine[]): { left: number | null; right: num
   return rows;
 }
 
-/** A file's lines in the order they are drawn side by side: row by row, what was before what is now. */
 const acrossOrder = (file: ChangedFile): number[] =>
   sideBySide(file.lines).flatMap(({ left, right }) =>
     [left, right === left ? null : right].filter((at) => at !== null),
   );
 
-/** A file with more lines than this is not drawn the moment it opens: it says how many changed, and waits to be
- *  asked. */
 const LONG = 2000;
 
-/** A part of a file's changes, at the line it begins: git's words for where it is, and putting it back, where a part
- *  can be (`revert`). Putting it back throws away changes that are nowhere else, so it asks once more, in place, each
- *  part for itself. */
 function PartHead({
   agent,
   file,
@@ -86,7 +77,6 @@ function PartHead({
 }) {
   const source = useSource();
   const reverts = useAskTwice(() => source.revertPart(agent.id, file.path, hunk));
-  // Git's header is the lines it spans, then the code it sits in, when git found some.
   const within = header.replace(/^@@[^@]*@@\s*/, '');
   const back = `Put this part of ${file.path} back`;
   return (
@@ -107,9 +97,6 @@ function PartHead({
   );
 }
 
-/** The line a comment is being written on, by its file, kind and number, and the words so far. The pane keeps the
- *  words, not the card they are typed in, so they stay when the agent's work moves the line to another place in its
- *  file's list. */
 interface Asking {
   path: string;
   kind: DiffLine['kind'];
@@ -117,8 +104,6 @@ interface Asking {
   text: string;
 }
 
-/** A comment on one line, being written or changed: a small card under the line. Return keeps it with the review's
- *  others (`model/review.ts`), to be sent together; with ⌘ or Ctrl it keeps it and sends them all at once. */
 function LineNote({
   line,
   text,
@@ -130,14 +115,12 @@ function LineNote({
   line: DiffLine;
   text: string;
   write: (text: string) => void;
-  /** The line has a comment already, which this changes. */
   changing: boolean;
   add: (sendNow: boolean) => void;
   close: () => void;
 }) {
   const empty = !text.trim();
   const field = useRef<HTMLTextAreaElement>(null);
-  // A comment opened to be changed takes typing at its end: left alone, the box puts the caret before its first word.
   useEffect(() => {
     const box = field.current;
     box?.setSelectionRange(box.value.length, box.value.length);
@@ -157,7 +140,6 @@ function LineNote({
           onChange={(event) => write(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') close();
-            // Return with Shift starts a new line of the comment, as the box does by itself.
             if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
             event.preventDefault();
             if (!empty) add(event.metaKey || event.ctrlKey);
@@ -178,8 +160,6 @@ function LineNote({
   );
 }
 
-/** A comment kept on a line, under it: its words, and changing or dropping it. `on` says which line it is on where
- *  the row above it holds two. */
 function KeptNote({
   agent,
   comment,
@@ -228,34 +208,24 @@ function FileChanges({
   agent: Agent;
   file: ChangedFile;
   open: boolean;
-  /** How the file stands in the view's marks: viewed, changed since it was, or neither. */
   standing: Standing;
-  /** Ticks the file off as viewed, or unticks it. */
   tick: (on: boolean) => void;
-  /** The review's comments on this file. */
   comments: LineComment[];
-  /** The line of this file a comment is being written on, and its words so far. */
   asking: Asking | null;
   ask: (line: DiffLine | null) => void;
   write: (text: string) => void;
-  /** Sends the whole review. */
   send: () => void;
   beside: boolean;
   alone: boolean;
-  /** Whether a part of the file can be put back. */
   revert: boolean;
-  /** The file is long (`LONG`) and has not been asked for: its lines wait to be. */
   waits: boolean;
   show: () => void;
-  /** A text of the file with what find found in it marked: a line's, by its place in the file's list, or the path's
-   *  (`PATH`). */
   mark: (text: string, line: number) => ReactNode;
 }) {
   const source = useSource();
   const [discarding, setDiscarding] = useState(false);
   const tag = tags[file.status];
   const back = `Put ${file.path} back as ${agent.base || 'the last commit'} has it`;
-  // Said once the engine has put it back: it refuses while the agent works, and says so itself then.
   const discard = () => {
     setDiscarding(true);
     void source
@@ -265,10 +235,7 @@ function FileChanges({
       })
       .finally(() => setDiscarding(false));
   };
-  // Changes not committed are nowhere else: Discard asks once more, in place.
   const discards = useAskTwice(discard);
-  /** Shows the file in Files. Changes names a file from the top of its repository and Files from the folder the agent
-   *  works in, which is that top unless the agent works in a folder inside the repository. */
   const openInFiles = async () => {
     const top = (await source.worktrees(agent.id).catch(() => null))?.find((each) => each.here)?.path;
     const place = agent.place.replace(/\/+$/, '');
@@ -282,11 +249,9 @@ function FileChanges({
       <span className="mono clip">{mark(file.path, PATH)}</span>
     </>
   );
-  // Each part's head is drawn above the line it begins at.
   const parts = new Map((file.hunks ?? []).map((hunk, place) => [hunk.at, { place, header: hunk.header }]));
   const head = (at: number | null) => {
     const part = at === null ? undefined : parts.get(at);
-    // Keyed by where git says the part is: one the agent's work has changed meanwhile is another part, and no longer asks.
     return part ? (
       <PartHead
         agent={agent}
@@ -298,19 +263,14 @@ function FileChanges({
       />
     ) : null;
   };
-  // A file's lines are drawn from the first time it is opened, and stay while its row eases shut.
   const [drawn, setDrawn] = useState(open);
   if (open && !drawn) setDrawn(true);
-  // Each comment by the line it is on, found as the lines are drawn; a file with none looks nothing up.
   const noted = new Map(comments.map((each) => [`${each.kind}${each.n}`, each]));
   const noteOn = (line: DiffLine) => (noted.size ? noted.get(`${line.kind}${line.n}`) : undefined);
   const asked = (line: DiffLine) => asking !== null && asking.kind === line.kind && asking.n === line.n;
-  /** A line's classes: its kind, that a comment is being written on it, that one is kept on it. */
   const looks = (line: DiffLine) =>
     cx(line.kind === 'plus' && 'plus', line.kind === 'minus' && 'minus', asked(line) && 'at', noteOn(line) && 'noted');
   const says = (line: DiffLine) => `Line ${line.n}: ${noteOn(line) ? 'change your comment' : 'comment on it'}`;
-  /** What stands under a line: the comment being written on it, else the one kept on it. `two` is for a row that
-   *  holds two lines, where a kept comment says which it is on. */
   const under = (line: DiffLine, two: boolean) => {
     const kept = noteOn(line);
     if (asking && asked(line))
@@ -427,7 +387,6 @@ function FileChanges({
                 );
               };
               const was = row.left === null ? undefined : file.lines[row.left];
-              // A line that did not change stands on both sides, and is one line.
               const now = row.right === null || row.right === row.left ? undefined : file.lines[row.right];
               const two = was !== undefined && now !== undefined;
               return (
@@ -474,10 +433,6 @@ function FileChanges({
   );
 }
 
-/** The review so far, along the pane's foot once a comment is kept: how many there are, sending them to the agent as
- *  one message, and throwing them away, which asks once more in place. The count opens the list of them, in order,
- *  each one leading to its file or dropped from there: a comment whose line the changes shown no longer hold is
- *  drawn nowhere else. */
 function ReviewBar({
   agent,
   comments,
@@ -486,9 +441,7 @@ function ReviewBar({
   send,
 }: {
   agent: Agent;
-  /** The review's comments, in the order they are sent. */
   comments: LineComment[];
-  /** Those whose line the changes shown still hold, by id. */
   held: Set<number>;
   goTo: (comment: LineComment) => void;
   send: () => void;
@@ -511,7 +464,6 @@ function ReviewBar({
     return () => node.removeEventListener('toggle', toggled);
   }, []);
 
-  // Placed again whenever a comment is dropped from it: a list that opened over the bar stays on the bar as it shortens.
   useLayoutEffect(() => {
     const node = list.current;
     const anchor = button.current;
@@ -591,9 +543,6 @@ function ReviewBar({
 
 const none: LineComment[] = [];
 
-/** What the pane says when it has no file to show: that its changes aren't read yet, that they couldn't be, or that
- *  its folder is no repository; and once they are read, each view in its own words, since "no changes yet" is only
- *  true of all of them. `again` offers to read them again; `files` leads to the Files tab. */
 function nothingShown(
   agent: Agent,
   workspace: Workspace,
@@ -620,9 +569,6 @@ function nothingShown(
   return { title: 'No changes yet', words: `What ${agent.name} edits shows up here, file by file.` };
 }
 
-/** How each changed file stands in the marks of the view shown (`model/viewed.ts`), by its path, and ticking one off
- *  or unticking it. The view is what Changes shows, taken as it comes whatever kind of view it is, and the branch it
- *  is compared with, as the picker names it. */
 function useViewed(agent: Agent, workspace: Workspace) {
   const files = workspace.changes;
   const view = viewKey(workspace.shown, agent.base || workspace.base || '');
@@ -632,9 +578,6 @@ function useViewed(agent: Agent, workspace: Workspace) {
   return { standing, tick };
 }
 
-/** An agent's review (`model/review.ts`): its comments in the order they are sent, those of them whose line the
- *  changes shown still hold (each is drawn under its line, the rest only in the review's list), and sending them all
- *  as one message. */
 function useReview(agent: Agent, files: ChangedFile[]) {
   const source = useSource();
   const kept = useStore(reviews, (all) => all[agent.id]) ?? none;
@@ -646,7 +589,6 @@ function useReview(agent: Agent, files: ChangedFile[]) {
     return new Set(drawn.map((each) => each.id));
   }, [files, comments]);
   const send = () => {
-    // Read as they are now, not as they were drawn: a comment kept by the same press of a key is among them.
     const all = reviews.get()[agent.id] ?? none;
     if (!all.length) return;
     source.send(agent.id, reviewMessage(all, paths));
@@ -656,20 +598,14 @@ function useReview(agent: Agent, files: ChangedFile[]) {
   return { comments, held, send };
 }
 
-/** How long a file's row is given to ease open (`.fd-wrap` in `design/app.css`) before what it holds is brought into
- *  view anyway (ms): well past the easing, for a row that never says it has opened. */
 const OPENING = 600;
 
-/** Something of a file to bring into view: what `of` finds in the list, else the file's head. `opens` is for what is
- *  among the file's lines, which are drawn first: the file opened when it is folded. */
 interface Goal {
   path: string;
   of: string;
   opens: boolean;
 }
 
-/** Whether a key press asks for find: F with ⌘ on a Mac or Ctrl elsewhere, and nothing else held (with Shift it is
- *  the search of Files). */
 const asksFind = (event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>): boolean =>
   event.key.toLowerCase() === 'f' &&
   !event.shiftKey &&
@@ -678,29 +614,20 @@ const asksFind = (event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'al
 
 const noneAsked: ReadonlySet<string> = new Set();
 
-/** Changes is one list of the changed files. A file opens in place: its changes show right under its row. A file read
- *  is ticked off as viewed, and comments on lines gather into a review that is sent as one message. Its top row holds
- *  what it compares, find, and a menu of the rest: how a diff is drawn is the same for every agent
- *  (`model/changes-view.ts`). */
 export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspace: Workspace; open: string[] }) {
   const source = useSource();
   const [asking, setAsking] = useState<Asking | null>(null);
-  /** The long files asked for, by path: once asked for, a file is drawn for as long as the pane lives. */
   const [asked, setAsked] = useState(noneAsked);
   const [goal, setGoal] = useState<Goal | null>(null);
   const view = useStore(changesView, (state) => state);
   const pane = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  /** Where the keyboard was when find opened: it goes back there when find closes. */
   const before = useRef<Element | null>(null);
   const files = workspace.changes;
   const added = files.reduce((sum, file) => sum + file.added, 0);
   const removed = files.reduce((sum, file) => sum + file.removed, 0);
-  // A file too large to show has nothing to open.
   const first = files.find((file) => !file.cut)?.path;
-  // Only all of the branch's changes can be put back from here: a commit, a run of them, the last turn, or what isn't
-  // committed yet is read alone.
   const alone = (workspace.shown?.kind ?? 'all') !== 'all';
   const { standing, tick } = useViewed(agent, workspace);
   const ticked = files.filter((file) => standing.get(file.path) !== 'none').length;
@@ -709,21 +636,16 @@ export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspac
   const find = useFind(files, view.beside ? acrossOrder : undefined);
   const nothing = nothingShown(agent, workspace);
 
-  // The first time an agent's changes are looked at, the first file is open; after that, what the person left open.
   useEffect(() => {
     if (first) openFirstFile(agent.id, first);
   }, [agent.id, first]);
   const reload = () => source.refreshChanges(agent.id);
 
-  /** Asks for something of a file to be brought into view (`Goal`), once the page has drawn it: a long file whose
-   *  lines hold it is drawn as if it had been asked for. */
   const bringTo = (path: string, of: string, opens: boolean) => {
     if (opens) setAsked((all) => (all.has(path) ? all : new Set(all).add(path)));
     setGoal({ path, of, opens });
   };
 
-  // What was asked for is brought into view after the page is drawn with it: its file opened when it is folded, then
-  // the thing itself, or its file's head when the list does not hold it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each thing asked for, with the files as they are then
   useLayoutEffect(() => {
     if (!goal) return;
@@ -736,8 +658,6 @@ export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspac
     };
     if (!goal.opens || files[place]?.cut || open.includes(goal.path)) return bring();
     toggleFile(agent.id, goal.path);
-    // A file just opened draws its lines and eases open: what it holds has its place once the row has opened all the
-    // way, which the row's own easing says as it ends. The lines' own easings pass through the row and are not it.
     const wrap = row?.querySelector(':scope > .fd-wrap');
     const stop = () => {
       wrap?.removeEventListener('transitionend', opened);
@@ -753,15 +673,12 @@ export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspac
     return stop;
   }, [goal]);
 
-  /** Brings a comment into view: its card, or its file's head when its line is no longer among the changes shown. A
-   *  comment on a file no longer listed has nowhere to lead, and says so. */
   const goTo = (comment: LineComment) =>
     files.some((file) => file.path === comment.path)
       ? bringTo(comment.path, `[data-comment="${comment.id}"]`, true)
       : toast(`${comment.path} is not in the changes shown`);
 
   const openFind = () => {
-    // A list open over the pane is put away: the keyboard is going to find's words.
     for (const up of pane.current?.querySelectorAll<HTMLElement>(':popover-open') ?? []) up.hidePopover();
     if (find.shown) return field.current?.select();
     before.current = document.activeElement;
@@ -771,16 +688,12 @@ export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspac
     find.close();
     const back = before.current;
     if (back instanceof HTMLElement) back.focus();
-    // What had the keyboard may be gone, or folded away: the pane takes it then, so that it stays in Changes.
     if (document.activeElement !== back) pane.current?.focus();
   };
-  /** Find starts from the file at the top of what shows: its place in the list. */
   const topFile = () => {
     const top = list.current?.getBoundingClientRect().top ?? 0;
     return [...(list.current?.children ?? [])].findIndex((row) => row.getBoundingClientRect().bottom > top);
   };
-  /** Goes to the place after or before the one find is on. A place in a file's path is its head, which a folded
-   *  file shows too. */
   const step = (by: 1 | -1) => {
     const place = find.step(by);
     if (place) bringTo(place.path, 'mark.at', place.line !== PATH);
@@ -795,7 +708,6 @@ export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspac
       tabIndex={-1}
       onKeyDownCapture={(event) => {
         if (!files.length || !asksFind(event)) return;
-        // Taken here, on its way down to whatever in the pane has the keyboard, so nothing else acts on it too.
         event.preventDefault();
         event.stopPropagation();
         openFind();
@@ -869,7 +781,6 @@ export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspac
                 standing={standing.get(file.path) ?? 'none'}
                 tick={(on) => {
                   tick(file.path, on);
-                  // A file ticked off folds away; unticked, it stays as it is.
                   if (on && open.includes(file.path)) toggleFile(agent.id, file.path);
                 }}
                 comments={comments.length ? comments.filter((each) => each.path === file.path) : none}
@@ -888,7 +799,6 @@ export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspac
                 send={send}
                 beside={view.beside}
                 alone={alone}
-                // With changes of spaces left out, a part is not drawn as git would put it back.
                 revert={!alone && !view.hideWhitespace}
                 waits={file.lines.length > LONG && !asked.has(file.path)}
                 show={() => setAsked((all) => new Set(all).add(file.path))}

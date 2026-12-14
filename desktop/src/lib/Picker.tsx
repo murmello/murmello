@@ -5,18 +5,12 @@ import { placeBy, showAsPopover } from './place.ts';
 export interface Option {
   id: string;
   name: string;
-  /** A few words under or after the name. */
   note?: string | undefined;
   icon?: string | undefined;
-  /** A choice to make with care: its name in red, in the list and on the chip once chosen. */
   danger?: boolean | undefined;
-  /** What the chip says in a narrow place instead of the name: a letter or two. */
   short?: string | undefined;
 }
 
-/** A choice of one out of a few: a chip that says what is chosen and, pressed, lists the rest right under it.
- *  The list is drawn above everything, so a sheet's edge never cuts it, and the platform closes it on Escape or a
- *  press elsewhere, before whatever it sits in. */
 const looks = { chip: 'chip pick', tool: 'tb keep pick', primary: 'btn pri sm pick', icon: 'ib pick' } as const;
 
 export function Picker({
@@ -41,19 +35,12 @@ export function Picker({
   onPick: (id: string) => void;
   icon?: string;
   lead?: ReactNode;
-  /** Words the button always shows, for a picker that does something with the choice and holds none itself. */
   says?: string;
   look?: keyof typeof looks;
-  /** A field at the top of the list that narrows it as it is typed in, saying this until then: for a long list. */
   search?: string;
-  /** With `search`, for a list found elsewhere by what is typed: told what is typed when the list opens and as it
-   *  changes. The options given are then the ones that fit, shown as they are, and the list opens with none yet. */
   onSearch?: (typed: string) => void;
-  /** What the list says while it has nothing to show, in place of "Nothing matches". */
   none?: string;
-  /** A line under the options: that there are more than these, say. */
   foot?: string;
-  /** The small glyph button, for a row of them under something (the `icon` look only). */
   small?: boolean;
   disabled?: boolean;
 }) {
@@ -68,7 +55,6 @@ export function Picker({
   const id = useId();
   const chosen = options.find((option) => option.id === value);
 
-  // The list is a popover where the platform has them, and the platform says when it has closed it itself.
   useEffect(() => {
     const node = list.current;
     if (!node) return;
@@ -79,8 +65,6 @@ export function Picker({
     return () => node.removeEventListener('toggle', toggled);
   }, []);
 
-  // Shown first, then placed: a list that is not showing has no size, and one placed without its size is put under
-  // its chip even where it does not fit there.
   useLayoutEffect(() => {
     const node = list.current;
     const anchor = button.current;
@@ -88,7 +72,6 @@ export function Picker({
     showAsPopover(node, open);
     if (!open || !anchor) return;
     placeBy(node, anchor);
-    // With a search the keyboard goes to it, to type at once; else to the one chosen, or the first where none is.
     if (search) field.current?.focus();
     else
       (
@@ -132,7 +115,6 @@ export function Picker({
         onClick={() => setOpen(!open)}
       >
         {look === 'icon' ? (
-          // A menu behind a glyph alone: its name is read out and shown on rest.
           <Icon name={icon ?? 'more'} {...(small ? { size: 'sm' as const } : {})} />
         ) : (
           <>
@@ -145,7 +127,6 @@ export function Picker({
         )}
       </button>
       <div
-        // A list of things to do, with no choice kept, is as wide as its words; a choice keeps its room for the tick.
         className={cx('menu picks', value === null && 'acts')}
         id={id}
         ref={list}
@@ -167,7 +148,6 @@ export function Picker({
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
               onKeyDown={(event) => {
-                // Return takes the first that fits; Down goes into the list.
                 if (event.key === 'Enter' && shown[0]) {
                   event.preventDefault();
                   pick(shown[0].id);

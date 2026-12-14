@@ -6,26 +6,18 @@ import { toast } from '../lib/toast.tsx';
 import type { FoundFolder } from '../model/types.ts';
 import { useSource } from '../world.tsx';
 
-/** A folder's path with nothing after its last name: `~/code/` is `~/code`. */
 export function tidyFolder(typed: string): string {
   const text = typed.trim();
-  // The home folder alone is said as `~/`, which every engine takes.
   if (text === '~') return '~/';
   return text.length > 1 ? text.replace(/\/+$/, '') || '/' : text;
 }
 
 interface Offer {
   path: string;
-  /** An agent was started here before. */
   used: boolean;
   repository: boolean;
 }
 
-/** A folder on the machine an agent will run on, typed as a path or found by a name. That machine's engine says what
- *  it could become: the folders beside the name being typed, or inside a folder once its `/` is typed, and for a bare
- *  name the folders under home that hold it. What the first of them adds to what was typed is written on after it,
- *  and Tab, → or Enter takes it; all of them are listed under the field. On this machine a button opens the system's
- *  own panel instead. */
 export function FolderField({
   id,
   value,
@@ -37,16 +29,12 @@ export function FolderField({
   id: string;
   value: string;
   onChange: (folder: string) => void;
-  /** Folders agents were started in before: offered first, until something is typed. */
   used: string[];
-  /** Whether the folder can be chosen in the system's panel. */
   choose: boolean;
-  /** The machine whose folders are offered. */
   machine: string;
 }) {
   const source = useSource();
   const around = shell();
-  // What a machine's engine found, kept with the machine: another machine's are never offered, even for a moment.
   const [answered, setAnswered] = useState<{ machine: string; folders: FoundFolder[] }>({ machine, folders: [] });
   const found = answered.machine === machine ? answered.folders : [];
   const [open, setOpen] = useState(false);
@@ -60,7 +48,6 @@ export function FolderField({
 
   const text = value.trim();
   const fresh = text === '' || text === '~';
-  // The part of a name typed so far: only while there is one is a folder offered without being asked for.
   const begun = fresh ? '' : text.slice(text.lastIndexOf('/') + 1);
   const offers: Offer[] = fresh
     ? [
@@ -70,14 +57,11 @@ export function FolderField({
     : found.map((each) => ({ ...each, used: false }));
   const shown = open && offers.length > 0;
   const chosen = shown && active >= 0 ? offers[active] : undefined;
-  // Written on whatever capitals were typed; taking it puts the folder's own in their place.
   const rest =
     chosen && begun && atEnd && fits && chosen.path.toLowerCase().startsWith(value.toLowerCase())
       ? chosen.path.slice(value.length)
       : '';
 
-  // Asked again at each change. An answer that arrives after a later question was asked is dropped. While the engine
-  // is still building its index, the same text is asked again shortly, for as long as it is what the field shows.
   useEffect(() => {
     let current = true;
     let again: ReturnType<typeof setTimeout> | undefined;
@@ -102,8 +86,6 @@ export function FolderField({
     };
   }, [source, value, begun, machine]);
 
-  // The list is drawn above everything, so the sheet's edge never cuts it: as wide as the field and under it, or over
-  // it when there is no room under. It is shown before it is placed, for a list that is not showing has no size.
   // biome-ignore lint/correctness/useExhaustiveDependencies: placed again when its offers change, which changes its height
   useLayoutEffect(() => {
     const node = list.current;
@@ -117,7 +99,6 @@ export function FolderField({
   useEffect(() => {
     if (active >= 0) list.current?.querySelector<HTMLElement>('.at')?.scrollIntoView?.({ block: 'nearest' });
   }, [active]);
-  // A path longer than the field scrolls inside it, and what is written on after it would no longer line up.
   // biome-ignore lint/correctness/useExhaustiveDependencies: measured again each time the path changes
   useLayoutEffect(() => {
     const node = input.current;
@@ -125,10 +106,8 @@ export function FolderField({
   }, [value]);
 
   const take = (offer: Offer) => {
-    // A folder used before is a whole choice. One completed from typing may be on the way to a folder inside it.
     onChange(offer.used ? offer.path : `${offer.path}/`);
     setAtEnd(true);
-    // The keyboard first: a field that takes it opens its list, and whether the list stays is decided after.
     input.current?.focus();
     setOpen(!offer.used);
   };
@@ -154,7 +133,6 @@ export function FolderField({
       event.preventDefault();
       take(chosen);
     } else if (event.key === 'Escape' && shown) {
-      // Escape puts the list away first; the sheet goes on the next one.
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
@@ -219,7 +197,6 @@ export function FolderField({
           onClick={browse}
         />
       ) : null}
-      {/* A press on the list must not take the keyboard from the field, or the list would close under the pointer. */}
       <div
         className="menu picks folders"
         id={listId}

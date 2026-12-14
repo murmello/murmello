@@ -1,7 +1,5 @@
 import { createStore } from './store.ts';
 
-/** Side questions asked of an agent with `/btw`: apart from its conversation, never in its log, kept for each agent
- *  while the window is open, the newest last. `answer` is undefined while it is asked, null when it couldn't be. */
 export interface Aside {
   id: number;
   question: string;
@@ -11,7 +9,6 @@ export interface Aside {
 export const asides = createStore<Record<string, Aside[]>>({});
 let serial = 0;
 
-/** Asks a side question and keeps it, its answer filled in once it comes. */
 export function askAside(agent: string, question: string, ask: (text: string) => Promise<string | null>): void {
   const id = ++serial;
   const set = (change: (all: Aside[]) => Aside[]) =>

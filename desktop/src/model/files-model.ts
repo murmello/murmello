@@ -1,11 +1,4 @@
-// An agent's files as its Files tab reads and says them: the answers of the engine's `…/files…` routes read
-// leniently, the tree read folder by folder, Find a file's rows, every word the tab says, and the tab's state.
-// Looking never wakes an agent: every request is a GET. No page code here.
-
-// MARK: what the server answers
-
 export type Version = { id: string; reason: string; savedAt?: Date };
-/** Where an answer's files came from: `live`, `version` (asleep, archived, ended, a Mac offline), `empty`, or a later server's kind. */
 export type Source = { kind: string; version?: Version };
 export type Entry = { name: string; kind: string; size?: number; modified?: Date };
 export type Listing = { source: Source; path: string; total: number; next?: string; entries: Entry[] };
@@ -28,7 +21,6 @@ type JSON = Record<string, unknown>;
 const record = (value: unknown): JSON =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as JSON) : {};
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
-/** A whole number, as a number or as its digits. */
 const whole = (value: unknown): number | undefined => {
   if (typeof value === 'number') return Number.isFinite(value) ? Math.trunc(value) : undefined;
   return typeof value === 'string' && /^-?\d{1,15}$/.test(value) ? Number(value) : undefined;
@@ -49,12 +41,10 @@ export function version(json: unknown): Version | undefined {
   if (!id) return undefined;
   return { id, reason: text(object.reason) ?? '', ...optional('savedAt', date(object.savedAt)) };
 }
-/** An answer's `source`; absent or unreadable is an unknown source, never a failure. */
 export function source(json: unknown): Source {
   const kind = text(record(json).kind) ?? '';
   return kind === 'version' ? { kind, ...optional('version', version(json)) } : { kind };
 }
-/** One entry; undefined without a name or a kind: it is skipped and the rest of the list kept. */
 function entry(json: unknown): Entry | undefined {
   const object = record(json),
     name = text(object.name),
@@ -129,13 +119,9 @@ export function preview(json: unknown): Preview {
     content,
   };
 }
-/** The page size the tree and Find a file read (the server's own default and maximum). */
 export const pageSize = 500;
 
-// MARK: the tree
-
 export type RowKind = 'folder' | 'file' | 'image' | 'link' | 'other' | 'more';
-/** One row the tree draws: a folder, a file, or the "Showing 500 of 12,431 · Show more" row under a folder with more pages. */
 export type Row = {
   id: string;
   path: string;
@@ -151,7 +137,6 @@ export type Row = {
 
 export const join = (folder: string, name: string) => (folder ? `${folder}/${name}` : name);
 const imageExtensions = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'tif', 'tiff', 'ico', 'heic', 'heif']);
-/** Whether a file's name is an image the preview shows, by its extension (SVG is text, previewed as code). */
 export function isImage(name: string): boolean {
   const last = name.split('/').pop() ?? '',
     dot = last.lastIndexOf('.');
@@ -169,13 +154,11 @@ const rowKind = (kind: string, name: string): RowKind =>
         : 'other';
 
 type Folder = { entries: Entry[]; total: number; next?: string };
-/** The browse tree: folders read as they open, a page of 500 at a time; rows flattened in the server's order. */
 export class Tree {
   readonly folders = new Map<string, Folder>();
   readonly open = new Set<string>();
   readonly loading = new Set<string>();
 
-  /** A page arrived: the first page of a folder replaces what it had, a page read with a cursor is appended. */
   received(page: Listing, appended: boolean) {
     this.loading.delete(page.path);
     const before = this.folders.get(page.path);
@@ -191,19 +174,16 @@ export class Tree {
   failed(path: string) {
     this.loading.delete(path);
   }
-  /** Opens or closes a folder; true when it must be read now (opened, never read, not being read). The top can't be toggled. */
   toggle(path: string): boolean {
     if (!path) return false;
     if (this.open.delete(path)) return false;
     this.open.add(path);
     return !this.folders.has(path) && !this.loading.has(path);
   }
-  /** A folder that is gone: closed and forgotten, with every folder under it. */
   forget(path: string) {
     for (const known of [this.folders, this.open, this.loading])
       for (const each of [...known.keys()]) if (each === path || each.startsWith(`${path}/`)) known.delete(each);
   }
-  /** Whether a folder's own folder still lists it as one (the top always is). */
   listed(path: string): boolean {
     if (!path) return true;
     const cut = path.lastIndexOf('/');
@@ -214,11 +194,9 @@ export class Tree {
         ?.entries.some((each) => each.name === name && each.kind === 'folder') === true
     );
   }
-  /** The cursor for a folder's next page, when it has one and isn't being read. */
   nextPage(path: string): string | undefined {
     return this.loading.has(path) ? undefined : this.folders.get(path)?.next;
   }
-  /** The rows to draw: the top's entries first, each open folder's under it. */
   get rows(): Row[] {
     const rows: Row[] = [];
     const walk = (path: string, depth: number) => {
@@ -255,7 +233,6 @@ export class Tree {
   }
 }
 
-/** The search's rows: each match as a row with its whole path. */
 export const searchRows = (result: SearchResult): Row[] =>
   result.matches.map((match) => ({
     id: match.path,
@@ -267,8 +244,6 @@ export const searchRows = (result: SearchResult): Row[] =>
     ...optional('modified', match.modified),
   }));
 
-// MARK: words
-
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const grouped = (value: number) => String(Math.trunc(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -277,7 +252,6 @@ export const words = {
   emptyTitle: 'No files yet',
   emptyBody: 'This agent’s folder is empty. Files appear here as it works.',
   noPreview: 'No preview',
-  /** Opening the file in the computer's own viewer, and what is said while a copy of it comes from its machine. */
   view: 'Open in Quick Look',
   viewThis: 'Open this file in Quick Look',
   stopBringing: 'Stop',
@@ -288,17 +262,14 @@ export const words = {
   showMore: 'Show more',
   noMatches: 'No file or folder has that in its name.',
 
-  /** "Showing 500 of 12,431. Refine with search." when a page shows fewer than there are; undefined when it shows them all. */
   showing(shown: number, total: number, partial = false): string | undefined {
     return shown < total || partial
       ? `Showing ${grouped(shown)} of ${partial ? 'more than ' : ''}${grouped(total)}. Refine with search.`
       : undefined;
   },
-  /** A folder that has more than its loaded rows: "Showing 500 of 12,431". */
   folderMore(shown: number, total: number): string {
     return `Showing ${grouped(shown)} of ${grouped(total)}`;
   },
-  /** "2.1 KB", "212 KB", "18.4 MB", "30 B" (1,024 to the next unit, a decimal under 100); "" when not known. */
   size(bytes: number | undefined): string {
     if (bytes === undefined || bytes < 0) return '';
     if (bytes < 100) return `${bytes} B`;
@@ -311,7 +282,6 @@ export const words = {
       }
     return `${value < 100 ? value.toFixed(1) : value.toFixed(0)} ${unit}`;
   },
-  /** "now", "2 min", "1 h", "Oct 2", "Oct 2024": when a row last changed; "" when not known. */
   age(at: Date | undefined, now: Date): string {
     if (!at) return '';
     const seconds = (now.getTime() - at.getTime()) / 1000;
@@ -322,7 +292,6 @@ export const words = {
       ? `${months[at.getMonth()]} ${at.getDate()}`
       : `${months[at.getMonth()]} ${at.getFullYear()}`;
   },
-  /** The preview's line: "2.1 KB · changed 2 min ago". */
   previewMeta(size: number | undefined, modified: Date | undefined, now: Date): string {
     const parts = [words.size(size)].filter(Boolean);
     if (modified) {
@@ -337,38 +306,31 @@ export const words = {
     }
     return parts.join(' · ');
   },
-  /** An image's line: "1600 × 838 · 212 KB". */
   imageMeta(width: number | undefined, height: number | undefined, size: number | undefined): string {
     return [width !== undefined && height !== undefined ? `${width} × ${height}` : '', words.size(size)]
       .filter(Boolean)
       .join(' · ');
   },
-  /** Why there's no preview: too large says so, binary says nothing more, an unknown kind nothing. */
   noPreviewDetail(content: PreviewContent): string | undefined {
     return content.kind === 'none' && content.why === 'too-large'
       ? 'It’s over 2 MB, too large to preview here.'
       : undefined;
   },
-  /** The line beside a preview's path: an image's pixels and size, else its size and when it changed. */
   previewLine(read: Preview, now: Date): string {
     return read.content.kind === 'image'
       ? words.imageMeta(read.content.width, read.content.height, read.size)
       : words.previewMeta(read.size, read.modified, now);
   },
-  /** A tree row's size column: a file's size, nothing for a folder. */
   sizeColumn(row: Row): string {
     return row.kind === 'folder' || row.kind === 'more' ? '' : words.size(row.size);
   },
 };
-
-// MARK: the tab's state
 
 export interface Reading {
   browse(path: string, cursor?: string, limit?: number): Promise<Listing>;
   search(query: string, cursor?: string): Promise<SearchResult>;
   preview(path: string): Promise<Preview>;
 }
-/** Something read for the panel: not asked yet, being read, read, or refused (the server's code). */
 export type Load<T> =
   | { state: 'idle' }
   | { state: 'loading' }
@@ -389,9 +351,7 @@ const settle = async <T>(work: () => Promise<T>): Promise<{ value: T } | { code:
 };
 const loaded = <T>(answer: { value: T } | { code: string }): Load<T> =>
   'value' in answer ? { state: 'loaded', value: answer.value } : { state: 'failed', code: answer.code };
-/** The codes that say the thing asked for is not there, where any other says only that it couldn't be read. */
 const gone = new Set(['file_not_found', 'files_not_a_folder', 'files_not_a_file']);
-/** Whether two reads of a file show the same thing. */
 const samePreview = (a: Preview, b: Preview): boolean =>
   a.path === b.path &&
   a.size === b.size &&
@@ -401,28 +361,21 @@ const samePreview = (a: Preview, b: Preview): boolean =>
   JSON.stringify(a.content) === JSON.stringify(b.content);
 
 export class Session {
-  /** Find a file waits this long after the last keystroke. */
   static readonly searchDelay = 250;
 
   tree = new Tree();
-  /** The top folder's read: what the whole panel waits for (loading, empty, refused). */
   root: Load<Source> = idle;
   selected: string | undefined;
   preview: Load<Preview> = idle;
   query = '';
   results: Load<SearchResult> = idle;
-  /** A refusal that didn't empty the panel (a folder that couldn't be read): its code, said once. */
   notice: string | undefined;
-  /** What the panel's files come from (the latest answer's source). */
   source: Source | undefined;
 
   private readonly listeners = new Set<() => void>();
   private timer: ReturnType<typeof setTimeout> | undefined;
-  /** Bumped by each preview asked, so a slower earlier answer never replaces a later one. */
   private asked = 0;
-  /** The top folder's latest read, for what waits on it. */
   private opening: Promise<void> = Promise.resolve();
-  /** The read of everything again that is under way, and whether it was asked for again meanwhile. */
   private again: Promise<string | undefined> | undefined;
   private againAsked = false;
 
@@ -440,13 +393,11 @@ export class Session {
   private told() {
     for (const listener of [...this.listeners]) listener();
   }
-  /** The panel closed: nothing waits to search. */
   stop() {
     if (this.timer !== undefined) clearTimeout(this.timer);
     this.timer = undefined;
   }
 
-  /** The tab opened (or Try again): the top folder is read. */
   load(): Promise<void> {
     this.opening = this.readTop();
     return this.opening;
@@ -470,7 +421,6 @@ export class Session {
     }
     this.told();
   }
-  /** A folder clicked: opened (read the first time) or closed. */
   async toggle(path: string) {
     const read = this.tree.toggle(path);
     this.told();
@@ -487,10 +437,6 @@ export class Session {
     }
     this.told();
   }
-  /**
-   * Something written in `folder` (a file, a folder in it): the folders down to it opened, each read again where it
-   * wasn't read yet and `folder` itself always, and `select`, a file, shown.
-   */
   async wrote(folder: string, select?: string) {
     const parts = folder ? folder.split('/') : [];
     const chain = ['', ...parts.map((_, at) => parts.slice(0, at + 1).join('/'))];
@@ -512,8 +458,6 @@ export class Session {
     this.told();
     if (select !== undefined) await this.select(select);
   }
-  /** A file asked to be shown from outside the tab (a path in the conversation, a changed file): once the top folder
-   *  is read, the folders down to it open, its own is read again, and the file is shown. What else is open stays. */
   async reveal(path: string) {
     let opening: Promise<void>;
     do {
@@ -524,12 +468,6 @@ export class Session {
     const cut = path.lastIndexOf('/');
     await this.wrote(cut < 0 ? '' : path.slice(0, cut), path);
   }
-  /**
-   * Everything shown is read again where it stands: the top folder and each open one (as many pages as were shown),
-   * the file that is open, and what Find a file found. Nothing closes but a folder that is gone, and a read that fails
-   * leaves what was there. The answer is the code the top folder's read was refused with, when it was. A read asked
-   * for while one is under way is followed by another, so the answer is always of a read begun after the ask.
-   */
   refresh(): Promise<string | undefined> {
     if (this.again) {
       this.againAsked = true;
@@ -556,7 +494,6 @@ export class Session {
       return this.root.state === 'failed' ? this.root.code : undefined;
     }
     const tree = this.tree;
-    // Outermost first, so a folder's own listing is in before the folders in it are judged by it.
     const paths = ['', ...[...tree.open].filter((path) => tree.folders.has(path)).sort()];
     const [answers] = await Promise.all([
       Promise.all(paths.map((path) => this.pages(path, tree.folders.get(path)?.entries.length ?? 0))),
@@ -578,7 +515,6 @@ export class Session {
     this.told();
     return refused;
   }
-  /** A folder's pages from the first, until as many entries are read as were shown. */
   private async pages(path: string, shown: number): Promise<{ value: Folder; source: Source } | { code: string }> {
     const first = await settle(() => this.reader.browse(path, undefined, pageSize));
     if (!('value' in first)) return first;
@@ -592,8 +528,6 @@ export class Session {
     }
     return { value: { entries, total: first.value.total, ...optional('next', next) }, source: first.value.source };
   }
-  /** The open file read again without emptying its view: kept as it is when it reads the same, and when it couldn't be
-   *  read for any reason but its being gone. */
   private async previewAgain() {
     const path = this.selected;
     if (path === undefined) return;
@@ -605,7 +539,6 @@ export class Session {
     this.preview = loaded(answer);
     this.told();
   }
-  /** What Find a file found, found again without emptying its rows; a search that fails leaves them. */
   private async searchAgain() {
     const wanted = this.query.trim().slice(0, 200);
     if (!wanted || this.results.state !== 'loaded') return;
@@ -614,7 +547,6 @@ export class Session {
     this.results = loaded(answer);
     this.told();
   }
-  /** A folder's next page. */
   async more(path: string) {
     const cursor = this.tree.nextPage(path);
     if (cursor === undefined) return;
@@ -630,7 +562,6 @@ export class Session {
     }
     this.told();
   }
-  /** Whether `path` is a folder the tree or the search knows. */
   isFolder(path: string): boolean {
     if (this.tree.folders.has(path)) return true;
     const cut = path.lastIndexOf('/'),
@@ -643,7 +574,6 @@ export class Session {
       this.results.value.matches.some((match) => match.path === path && match.kind === 'folder')
     );
   }
-  /** A file clicked: its preview is read. A folder is never previewed. */
   async select(path: string) {
     if (this.isFolder(path)) return;
     this.selected = path;
@@ -655,14 +585,12 @@ export class Session {
     this.preview = loaded(answer);
     this.told();
   }
-  /** The file is closed: the tree has the tab again. */
   deselect() {
     this.selected = undefined;
     this.preview = idle;
     this.asked += 1;
     this.told();
   }
-  /** Find a file's text changed: searched once typing pauses for the delay; empty clears it. */
   type(written: string) {
     this.query = written;
     this.stop();
@@ -677,7 +605,6 @@ export class Session {
       void this.searchNow();
     }, this.delay);
   }
-  /** Searches for the current text now (at most the 200 characters the server takes). */
   async searchNow() {
     const wanted = this.query.trim().slice(0, 200);
     if (!wanted) {
@@ -696,7 +623,6 @@ export class Session {
   get searching() {
     return this.query.trim() !== '';
   }
-  /** The tab's empty state ("No files yet"): read, and nothing there to browse (never while a search shows). */
   get isEmpty() {
     return this.root.state === 'loaded' && !this.searching && this.tree.rows.length === 0;
   }

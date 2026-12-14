@@ -1,31 +1,7 @@
-// Murmello's dictation helper: sound in, words out, by the speech recognizer macOS keeps on the computer itself.
-//
-// The app's shell starts it for one dictation and writes the microphone's sound to its standard input (16 kHz, mono,
-// 16-bit little-endian samples). It answers on standard output, one JSON object a line:
-//
-//   {"type":"preparing","progress":0.4}             the system is fetching the language's model (the first time only)
-//   {"type":"ready","locale":"en-US"}               the recognizer is loaded and reading the sound
-//   {"type":"heard","settled":"…","unsettled":"…"}  `settled`: words that will not change again, to add to what was
-//                                                   said; `unsettled`: every word heard after them, as it stands now
-//   {"type":"failed","code":"…"}                    it cannot listen: `unsupported_system`, `unsupported_language`,
-//                                                   `failed`; a `message` beside it says more to a person reading
-//   {"type":"done"}                                 everything given was read and settled; the helper ends
-//
-// The end of standard input ends the dictation: what was heard and not settled is settled, then `done`.
-//
-// It asks macOS for no permission. It never opens the microphone (the app's page does, and hands the sound over), and
-// SpeechAnalyzer's transcribers work on the computer without the speech recognition permission SFSpeechRecognizer
-// needs. So the privacy system has nothing to attribute to the helper or to the app that starts it, and the helper
-// needs no bundle, usage description or entitlement of its own, in a run from the sources or in a packaged app.
-//
-// `--file <path>` reads a sound file instead of standard input and `--pace` gives it at the speed it was spoken, so
-// the recognizer can be checked without a microphone. `--locale <id>` names the language instead of the system's.
-
 import AVFoundation
 import Foundation
 import Speech
 
-/// The sound as the shell writes it.
 let wireFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true)!
 
 let output = FileHandle.standardOutput
@@ -36,7 +12,6 @@ func say(_ event: [String: Any]) {
   line.append(0x0A)
   outputLock.lock()
   defer { outputLock.unlock() }
-  // The shell gone (a closed pipe) ends the helper quietly.
   do { try output.write(contentsOf: line) } catch { exit(0) }
 }
 
@@ -63,7 +38,6 @@ struct Options {
   }
 }
 
-/// The languages to try, the one asked for first: the system's own, the person's preferred ones, then English.
 func candidates(_ asked: String?) -> [Locale] {
   var all = asked.map { [Locale(identifier: $0)] } ?? []
   all.append(Locale.current)
@@ -72,7 +46,6 @@ func candidates(_ asked: String?) -> [Locale] {
   return all
 }
 
-/// What recognizes: the module the analyzer runs, its language, and its results as plain words.
 @available(macOS 26, *)
 struct Recognizer {
   let module: any SpeechModule
@@ -80,8 +53,6 @@ struct Recognizer {
   let results: AsyncThrowingStream<(text: String, range: CMTimeRange, final: Bool), Error>
 }
 
-/// The recognizer for the first language the system can transcribe: the transcriber made for live speech where it
-/// knows the language, else the one behind the system's dictation, which knows more of them.
 @available(macOS 26, *)
 func recognizer(for locales: [Locale]) async -> Recognizer? {
   if SpeechTranscriber.isAvailable {
@@ -127,7 +98,6 @@ func plain<Results: AsyncSequence & Sendable>(
   }
 }
 
-/// Turns the shell's sound into the format the analyzer asks for.
 final class Converter {
   private let converter: AVAudioConverter?
   private let target: AVAudioFormat
@@ -158,7 +128,6 @@ final class Converter {
   }
 }
 
-/// A piece of the shell's sound as a buffer.
 func wireBuffer(_ bytes: Data) -> AVAudioPCMBuffer? {
   let frames = AVAudioFrameCount(bytes.count / 2)
   guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: wireFormat, frameCapacity: frames) else { return nil }
@@ -169,8 +138,6 @@ func wireBuffer(_ bytes: Data) -> AVAudioPCMBuffer? {
   return buffer
 }
 
-/// The shell's sound from standard input, a piece at a time, until it closes. Read on a thread of its own, since a
-/// read waits.
 func soundFromInput() -> AsyncStream<Data> {
   AsyncStream { continuation in
     let reading = Thread {
@@ -178,7 +145,6 @@ func soundFromInput() -> AsyncStream<Data> {
       while true {
         let piece = FileHandle.standardInput.availableData
         if piece.isEmpty { break }
-        // Samples are two bytes: one cut in half by the pipe waits for its other half.
         var whole = odd + piece
         odd = whole.count % 2 == 1 ? whole.suffix(1) : Data()
         if !odd.isEmpty { whole.removeLast() }
@@ -191,7 +157,6 @@ func soundFromInput() -> AsyncStream<Data> {
   }
 }
 
-/// A sound file as the shell would have written it, at once or at the speed it was spoken.
 func soundFromFile(_ path: String, paced: Bool) -> AsyncStream<Data> {
   AsyncStream { continuation in
     Task.detached {
@@ -202,7 +167,6 @@ func soundFromFile(_ path: String, paced: Bool) -> AsyncStream<Data> {
         let wire = Converter(from: file.processingFormat, to: wireFormat).convert(whole)
       else { fail("failed", "The sound file could not be read.") }
       let samples = Data(bytes: wire.int16ChannelData![0], count: Int(wire.frameLength) * 2)
-      // A tenth of a second a piece, as the page sends it.
       let piece = Int(wireFormat.sampleRate / 10) * 2
       var at = 0
       while at < samples.count {
@@ -219,7 +183,6 @@ func dictate(_ options: Options) async {
   guard let recognizer = await recognizer(for: candidates(options.locale)) else { fail("unsupported_language") }
   let modules = [recognizer.module]
 
-  // The language's model is the system's to keep: asked for once, it is fetched and every app shares it.
   if await AssetInventory.status(forModules: modules) == .unsupported { fail("unsupported_language") }
   do {
     if let request = try await AssetInventory.assetInstallationRequest(supporting: modules) {
@@ -242,8 +205,6 @@ func dictate(_ options: Options) async {
   let converter = Converter(from: wireFormat, to: format)
   let sound = options.file.map { soundFromFile($0, paced: options.pace) } ?? soundFromInput()
 
-  // The words, as they come. A result that is not final replaces the last one for its stretch of sound; a final one
-  // settles its stretch, and what was heard after it stays unsettled.
   let reading = Task {
     var unsettled: [(range: CMTimeRange, text: String)] = []
     var told = ""
@@ -284,7 +245,6 @@ func dictate(_ options: Options) async {
   say(["type": "done"])
 }
 
-// A closed pipe is an error to handle where it is written, not a signal that ends the helper mid-word.
 signal(SIGPIPE, SIG_IGN)
 
 if #available(macOS 26, *) {

@@ -1,11 +1,7 @@
 import { createStore } from './store.ts';
 
-/** The Web tab's settings, in its menu under More settings: kept on this machine, for every agent at once. */
 export interface WebSettings {
-  /** A link in an agent's reply opens in a Web tab beside it, not in the person's own browser. */
   linksInside: boolean;
-  /** What an agent makes opens as it makes it: a page, picture or note it writes in its folder in its Files tab, a page
-   *  it publishes in a Web tab. */
   openWritten: boolean;
 }
 
@@ -31,12 +27,9 @@ function read(): WebSettings {
 
 export const webSettings = createStore<WebSettings>(read());
 
-/** Changes a setting; kept at once. */
 export function setWeb(change: Partial<WebSettings>): void {
   webSettings.set((now) => webFrom({ ...now, ...change }));
   try {
     localStorage.setItem(KEY, JSON.stringify(webSettings.get()));
-  } catch {
-    // Not kept: it holds until the page closes.
-  }
+  } catch {}
 }

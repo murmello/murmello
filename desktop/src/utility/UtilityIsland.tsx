@@ -68,25 +68,21 @@ export const tabLooks: Record<TabKind, TabLook> = {
   workspace: { name: 'Workspace agent', icon: 'chat', about: 'A chat with the agent that directs your agents' },
 };
 
-/** How a tab looks: its kind's look, and after the first of its kind, its number in its name ("Files 2"). */
 export function lookOf(tab: TabId): TabLook {
   const look = tabLooks[kindOf(tab)];
   const number = numberOf(tab);
   return number > 1 ? { ...look, name: `${look.name} ${number}` } : look;
 }
 
-/** What a tab's own light says, if it has one to show. A Terminal tab's speaks of its own shell (`shell`). */
 function light(tab: TabKind, workspace: Workspace, shell: string | null): { tone: Tone; says: string } | null {
   if (tab === 'terminal' && workspace.terminals.some((terminal) => terminal.program && terminal.id === shell))
     return { tone: 'working', says: 'A program is working' };
   return null;
 }
 
-/** The + button's menu: another of something already open, or one of the tabs that are not open. */
 function AddMenu({ agent, open, close }: { agent: Agent; open: TabId[]; close: () => void }) {
   const source = useSource();
   const menu = useRef<HTMLDivElement>(null);
-  // Drawn above everything, by the + it opened from, so the island's edge never cuts it, wherever the + stands.
   useLayoutEffect(() => {
     const node = menu.current;
     const button = node?.parentElement?.querySelector('button');
@@ -113,7 +109,6 @@ function AddMenu({ agent, open, close }: { agent: Agent; open: TabId[]; close: (
       </span>
     </button>
   );
-  // The tools not open yet come first, once each; a kind already open can be opened again beside it.
   const more = allTabs.filter((kind) => !open.includes(kind));
   const opened = new Set(open.map(kindOf));
   const again = [
@@ -141,7 +136,6 @@ function AddMenu({ agent, open, close }: { agent: Agent; open: TabId[]; close: (
   );
 }
 
-/** Each tool the island opens, with the key that opens it from anywhere on the agent's page. */
 const tools: { kind: TabKind; keys: () => string }[] = [
   { kind: 'workspace', keys: () => shiftedShortcut('K') },
   { kind: 'changes', keys: () => shiftedShortcut('G') },
@@ -152,15 +146,10 @@ const tools: { kind: TabKind; keys: () => string }[] = [
   { kind: 'issues', keys: () => shiftedShortcut('I') },
 ];
 
-/**
- * The island with no tab open: its top bar (+ for another tab, and the button that hides the panel), and in its
- * middle the tools it opens, each with its key. With no agent yet (the page when nothing is picked) they wait for one.
- */
 export function Launcher({ agent }: { agent: Agent | null }) {
   const [menu, setMenu] = useState(false);
   const corner = useRef<HTMLDivElement>(null);
   useDismiss(corner, menu, () => setMenu(false));
-  // The agent's info opens here too, with no tab open: over the tools, as it opens over a tab.
   const info = useStore(ui, (state) => (agent ? viewOf(state, agent.id).info : false));
   const workspace = useWorld((world) => (agent ? world.workspaces[agent.id] : undefined));
   return (
@@ -208,16 +197,13 @@ export function Launcher({ agent }: { agent: Agent | null }) {
   );
 }
 
-/** A tab being dragged: which one, the island it came from, and the island the pointer is over, if it is the other. */
 interface Drag {
   tab: TabId;
   from: Where;
   over: Where | null;
 }
 
-/** How far a press on a tab must travel before it is a drag and not a click. */
 const SLOP = 5;
-/** With one island, the share of it at its bottom where a tab is dropped to open below. */
 const BELOW = 0.42;
 
 interface Box {
@@ -227,7 +213,6 @@ interface Box {
   bottom: number;
 }
 
-/** Where a tab dragged from `from` may be dropped: the other island, or with only one island, its lower part. */
 export function dropBox(from: Where, upper: Box, lower: Box | null): Box {
   if (from === 'lower') return upper;
   if (lower) return lower;
@@ -239,27 +224,20 @@ export function dropBox(from: Where, upper: Box, lower: Box | null): Box {
   };
 }
 
-/** Dragging a tab out of its island. The tab takes the pointer when pressed; once it has travelled, a copy of the tab
- *  follows the pointer and the place it can be dropped is shown. Let go there, the tab moves to that island; let go
- *  anywhere else, or press Escape, and nothing changes. */
 function useTabDrag(agent: string, stack: RefObject<HTMLDivElement | null>, upperCount: number) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const ghost = useRef<HTMLSpanElement>(null);
   const at = useRef({ x: 0, y: 0 });
-  /** Whether the press now ending was a drag: the click that ends a drag is the drag's, not a press on the tab. */
   const dragged = useRef(false);
-  /** Ends the drag under way, which the islands going away does too: nothing it listens with is left behind. */
   const ending = useRef<((drop: boolean) => void) | null>(null);
   useEffect(() => () => ending.current?.(false), []);
   const place = () => {
     if (ghost.current)
       ghost.current.style.transform = `translate(${at.current.x + 10}px, ${at.current.y + 8}px) rotate(-2deg)`;
   };
-  // The copy is drawn where the pointer already is, not where it was when the drag began.
   useLayoutEffect(place);
 
   const grab = (event: PointerEvent<HTMLElement>, tab: TabId, from: Where) => {
-    // The last tab of the upper island stays: an island is never left empty.
     if (event.button !== 0 || (from === 'upper' && upperCount < 2)) return;
     const handle = event.currentTarget;
     const start = { x: event.clientX, y: event.clientY };
@@ -312,7 +290,6 @@ function useTabDrag(agent: string, stack: RefObject<HTMLDivElement | null>, uppe
     ending.current = end;
   };
 
-  /** Asked by a tab when it is clicked: true once after a drag, for the click that ended it. */
   const endedDrag = () => {
     const was = dragged.current;
     dragged.current = false;
@@ -328,21 +305,15 @@ interface IslandProps {
   view: AgentView;
   where: Where;
   tabs: TabId[];
-  /** Whether there is a second island under the first. */
   split: boolean;
-  /** The utility panel is on the screen at all. */
   shown: boolean;
   drag: Drag | null;
   grab: (event: PointerEvent<HTMLElement>, tab: TabId, from: Where) => void;
   endedDrag: () => boolean;
-  /** Where this island's first tab falls among all the tabs, for its shortcut. */
   first: number;
-  /** The shell each open Terminal tab shows; null for one that opens a new one. */
   shells: Map<string, string | null>;
 }
 
-/** One island of tabs. Every tab is laid out the same way: its tools on top, what it shows, and at the bottom what
- *  you can do with it. The upper island also holds the + button and Info; a lower one holds what was dragged out. */
 function TabIsland({
   agent,
   workspace,
@@ -365,14 +336,12 @@ function TabIsland({
   const [menu, setMenu] = useState(false);
   const corner = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  // A Terminal tab is its shell: closing the tab ends it. One left as the last tab open gets a new shell.
   const shut = (tab: TabId) => {
     const shell = kindOf(tab) === 'terminal' ? shells.get(tab) : null;
     if (shell) source.closeTerminal(agent.id, shell);
     closeTab(agent.id, tab);
   };
   useDismiss(corner, menu, () => setMenu(false));
-  // The tabs the row has no room to show whole, listed under the › beside it.
   const [unseen, setUnseen] = useState<TabId[]>([]);
   const [listing, setListing] = useState(false);
   const overflowCorner = useRef<HTMLDivElement>(null);
@@ -381,7 +350,6 @@ function TabIsland({
     if (corner?.contains(document.activeElement)) corner.querySelector('button')?.focus();
     setListing(false);
   });
-  // Opened, the list has the keys: its first row, then the arrows among them.
   useLayoutEffect(() => {
     if (listing) overflowCorner.current?.querySelector<HTMLElement>(`.tabs-more ${MENU_ROWS}`)?.focus();
   }, [listing]);
@@ -389,14 +357,11 @@ function TabIsland({
   const upper = where === 'upper';
   const tab = (upper ? view.tab : view.lowerTab) ?? tabs[0];
 
-  // The tab shown is scrolled into a row too narrow for all of them, when it is picked and when the row's width
-  // changes; only the row moves, never what is around it.
   const order = tabs.join();
   // biome-ignore lint/correctness/useExhaustiveDependencies: revealed again when the tabs change
   useLayoutEffect(() => {
     const row = strip.current;
     if (!row) return;
-    // Which tabs the row shows only in part, or not at all, as it is scrolled now.
     const count = () => {
       const out = [...row.querySelectorAll<HTMLElement>('[data-tab]')]
         .filter((each) => {
@@ -434,7 +399,6 @@ function TabIsland({
   const canClose = closable(view);
 
   const keys = (event: KeyboardEvent<HTMLDivElement>) => {
-    // Delete closes the tab that has the keyboard, which then goes to the tab shown in its place.
     const named = (event.target as HTMLElement).dataset.tab as TabId | undefined;
     if ((event.key === 'Delete' || event.key === 'Backspace') && named && canClose) {
       event.preventDefault();
@@ -487,8 +451,6 @@ function TabIsland({
     }
   };
 
-  // Where a dragged tab can be dropped in this island: its lower part while there is one island, all of it when the
-  // tab comes from the other.
   const moving = drag ? lookOf(drag.tab).name : '';
   const drop = !drag
     ? null
@@ -500,7 +462,6 @@ function TabIsland({
           ? { whole: true, says: `Drop here to open ${moving} here` }
           : null;
 
-  // The › beside the row, while some tabs don't fit: a list of those, each shown at a press.
   const unseenList = unseen.length ? (
     <div className="anchor" ref={overflowCorner}>
       <IconButton
@@ -550,7 +511,6 @@ function TabIsland({
           aria-label={upper ? 'What the utility island shows' : 'What the lower island shows'}
           ref={strip}
           onKeyDown={keys}
-          // A mouse's wheel turns the row sideways; a trackpad's sideways swipe already does.
           onWheel={(event) => {
             if (strip.current && Math.abs(event.deltaY) > Math.abs(event.deltaX))
               strip.current.scrollLeft += event.deltaY;
@@ -562,7 +522,6 @@ function TabIsland({
             const lit = light(kindOf(each), workspace, shells.get(each) ?? null);
             const place = first + index;
             return (
-              // Each tab keeps a place at its end for its light, where its × shows while the pointer is on it.
               <span className="tabbox" key={each}>
                 <button
                   type="button"
@@ -645,8 +604,6 @@ function TabIsland({
       </header>
 
       {upper ? <InfoPanel agent={agent} workspace={workspace} open={view.info} /> : null}
-      {/* Every tab's pane stays made while its tab is open, the one shown in view: a tab keeps what it shows when another
-          is picked. */}
       {tabs.map((each) => (
         <div className="tabslot" hidden={each !== tab} key={each}>
           {pane(each)}
@@ -661,8 +618,6 @@ function TabIsland({
   );
 }
 
-/** The utility panel beside the conversation: one island of tabs, and under it a second island for any tab dragged
- *  out of the first. The gap between the two sets how the column's height is shared. */
 export function UtilityIsland({ agent }: { agent: Agent }) {
   const workspace = useWorld((world) => world.workspaces[agent.id]);
   const view = useStore(ui, (state) => viewOf(state, agent.id));
@@ -671,7 +626,6 @@ export function UtilityIsland({ agent }: { agent: Agent }) {
   const { upper, lower } = tabsOf(view);
   const { drag, ghost, grab, endedDrag } = useTabDrag(agent.id, stack, upper.length);
   const present = workspace?.terminals.map((each) => each.id).join(' ') ?? '';
-  // A Terminal tab kept from when a tab held several shells gives each of the others a tab of its own, after it.
   useEffect(() => {
     const there = new Set(present.split(' '));
     const { upper: top, lower: bottom } = tabsOf(viewOf(ui.get(), agent.id));
@@ -689,7 +643,6 @@ export function UtilityIsland({ agent }: { agent: Agent }) {
   if (!upper.length && !lower.length) return <Launcher agent={agent} />;
   if (!workspace) return null;
 
-  // The share is a variable on the column, written directly while the gap is dragged, and kept when it is let go.
   const share = (event: PointerEvent<HTMLDivElement>) => {
     const node = stack.current;
     if (!node || event.button !== 0) return;
@@ -721,7 +674,6 @@ export function UtilityIsland({ agent }: { agent: Agent }) {
     setSplit(agent.id, view.split + step);
   };
 
-  // In the order of their numbers, wherever each is: which island a tab is in never moves a shell.
   const terminalTabs = [...upper, ...lower]
     .filter((tab) => kindOf(tab) === 'terminal')
     .sort((a, b) => numberOf(a) - numberOf(b));

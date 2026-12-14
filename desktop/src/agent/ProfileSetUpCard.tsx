@@ -2,11 +2,6 @@ import { useState } from 'react';
 import { Icon } from '../kit.tsx';
 import type { SentSetUp } from '../model/profile-setup.ts';
 
-/**
- * A profile given to the agent to set up, as the message that asked shows: the profile's name, what it held then and
- * its folder. What the agent was asked after it is folded under Show what was sent, so the card stays small in the
- * conversation. It is drawn as an issue given to the agent is (`IssueCard.tsx`).
- */
 export function ProfileSetUpCard({ setUp, told }: { setUp: SentSetUp; told: string }) {
   const [open, setOpen] = useState(false);
   return (

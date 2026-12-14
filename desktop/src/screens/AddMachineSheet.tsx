@@ -6,7 +6,6 @@ import { closeSheet, go, ui } from '../model/ui.ts';
 import { asked } from './Machines.tsx';
 import { Sheet } from './Sheet.tsx';
 
-/** Adding a machine: how SSH reaches it, and the name it goes by here. */
 function AddMachineForm() {
   const [host, setHost] = useState('');
   const [name, setName] = useState('');

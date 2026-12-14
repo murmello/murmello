@@ -32,19 +32,16 @@ export interface Found {
   id: string;
   group: 'Agents' | 'Go to' | 'Commands';
   name: string;
-  /** A few quiet words after the name. */
   hint: string | null;
   lead: ReactNode;
   keys: string | null;
   run: () => void;
 }
 
-/** Everything that can be found: every agent, every screen, and the commands that make sense right now. */
 export function everything(world: World, view: UI): Found[] {
   const glyph = (name: string) => <Icon name={name} />;
   const route = view.route;
   const here = route.screen === 'agent' ? world.agents.find((agent) => agent.id === route.agent) : undefined;
-  // What dragging a tab does, for the keyboard: the tab being shown out to an island of its own, or back.
   const tabs = here ? viewOf(view, here.id) : null;
   const islands = tabs ? tabsOf(tabs) : null;
 
@@ -133,7 +130,6 @@ function FindBox() {
   const [typed, setTyped] = useState('');
   const [at, setAt] = useState(0);
   const list = useRef<HTMLDivElement>(null);
-  // What can be found is fixed when search opens: running a command must not reorder the list under the pointer.
   const [all] = useState(() => everything(world, ui.get()));
   const found = ranked(typed, all, (item) => item.name);
   const chosen = found[Math.min(at, found.length - 1)];
@@ -145,7 +141,6 @@ function FindBox() {
 
   const run = (item: Found | undefined) => {
     if (!item) return;
-    // Search closes first, so a command that opens a sheet of its own is not closed with it.
     closeSheet();
     item.run();
   };
@@ -188,7 +183,6 @@ function FindBox() {
       <div className="find-list" id="find-results" role="listbox" aria-label="Results" ref={list}>
         {found.map((item, index) => (
           <div role="presentation" key={item.id}>
-            {/* While nothing is typed the list keeps its groups, each under its name; a search is one ranked list. */}
             {!typed.trim() && item.group !== found[index - 1]?.group ? <h3>{item.group}</h3> : null}
             <button
               type="button"
@@ -215,7 +209,6 @@ function FindBox() {
   );
 }
 
-/** Search: go to an agent, a board or a screen, or run a command, by typing a few letters of its name. */
 export function Find() {
   const open = useStore(ui, (state) => state.sheet?.kind === 'find');
   return (

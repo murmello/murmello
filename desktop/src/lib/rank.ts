@@ -1,6 +1,3 @@
-/** How well a name answers what was typed: higher is better, and below zero is no match at all. A name that starts
- *  with the letters comes first, then one with a word that starts with them, then one that holds them anywhere, then
- *  one that only has the letters in order ("apb" finds "API builder"). */
 export function score(typed: string, name: string): number {
   const wanted = typed.trim().toLowerCase();
   const text = name.toLowerCase();
@@ -17,8 +14,6 @@ export function score(typed: string, name: string): number {
   return 1;
 }
 
-/** The items that answer what was typed, the best first; items that answer equally well keep the order given.
- *  Nothing typed keeps them all, as they came. */
 export function ranked<T>(typed: string, items: T[], nameOf: (item: T) => string): T[] {
   return items
     .map((item, order) => ({ item, order, fit: score(typed, nameOf(item)) }))

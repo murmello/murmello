@@ -1,13 +1,9 @@
 import { createStore } from './store.ts';
 
-/** Settings → Terminal, as the Swift app's (`Sources/Murmur/TerminalPreferences.swift`): the font's size, a blinking
- *  cursor, Option as Alt and how much each terminal keeps. Kept on this machine and applied to every terminal at once. */
 export interface TerminalSettings {
   fontSize: number;
   cursorBlink: boolean;
-  /** Option sends what it would to a terminal on Linux (Meta), so its combinations reach the shell. */
   optionAsAlt: boolean;
-  /** History kept in each terminal, in megabytes. */
   scrollbackMB: number;
 }
 
@@ -20,12 +16,9 @@ export const DEFAULT_TERMINAL: TerminalSettings = {
   scrollbackMB: 10,
 };
 
-/** What one line of a terminal's history costs the emulator: twelve bytes a cell on a line 120 cells wide. */
 const LINE_BYTES = 12 * 120;
-/** The lines of history `megabytes` hold. */
 export const scrollbackLines = (megabytes: number) => Math.round((megabytes * 1_000_000) / LINE_BYTES);
 
-/** The settings as the emulator takes them. */
 export const xtermOptions = (settings: TerminalSettings) => ({
   fontSize: settings.fontSize,
   cursorBlink: settings.cursorBlink,
@@ -35,7 +28,6 @@ export const xtermOptions = (settings: TerminalSettings) => ({
 
 const KEY = 'murmello.terminal.1';
 
-/** What was kept, taking only what is one of the settings. */
 export function terminalFrom(value: unknown): TerminalSettings {
   const kept = (value ?? {}) as Record<string, unknown>;
   const size =
@@ -62,15 +54,11 @@ function read(): TerminalSettings {
 
 export const terminalSettings = createStore<TerminalSettings>(read());
 
-/** Changes a setting; kept at once. */
 export function setTerminal(change: Partial<TerminalSettings>): void {
   terminalSettings.set((now) => terminalFrom({ ...now, ...change }));
   try {
     localStorage.setItem(KEY, JSON.stringify(terminalSettings.get()));
-  } catch {
-    // Not kept: it holds until the page closes.
-  }
+  } catch {}
 }
 
-/** Reads what was kept again: for a page that opens anew, and for the checks. */
 export const restoreTerminal = () => terminalSettings.set(read());

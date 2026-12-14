@@ -42,9 +42,7 @@ import { Prose } from './Prose.tsx';
 import { QuoteSelection } from './Quote.tsx';
 import { Widget } from './Widget.tsx';
 
-/** Words with `code` between backticks set in the code face. */
 export function words(text: string): ReactNode[] {
-  // Between backticks is every other part: the odd ones.
   return keyed(
     text.split('`').map((part, at) => ({ part, code: at % 2 === 1 })),
     (each) => `${each.code}:${each.part}`,
@@ -53,7 +51,6 @@ export function words(text: string): ReactNode[] {
   );
 }
 
-/** What an agent is waiting on the person for, if anything: its first question still unanswered. */
 export function waitingOn(conversation: Conversation | undefined): Question | null {
   const found = conversation?.entries.find(
     (entry) => (entry.kind === 'ask' || entry.kind === 'choice') && entry.answer === null,
@@ -63,23 +60,15 @@ export function waitingOn(conversation: Conversation | undefined): Question | nu
 
 const stepGlyph: Record<Step['kind'], string> = { read: 'file', edit: 'changes', run: 'terminal' };
 
-/** A path of the agent's, from the top of the folder it works in; null for one outside it. */
 function inFolder(path: string, place: string): string | null {
   const top = place.replace(/\/+$/, '');
   return top && path.startsWith(`${top}/`) ? path.slice(top.length + 1) : null;
 }
 
-/** What a person reads by looking at it: a page, a picture or a note. */
 const LOOKED_AT = /\.(html?|mdx?|markdown|svg|png|jpe?g|gif|webp|avif)$/i;
 
-/** A page an agent published, as a reply links it: a Claude artifact. */
 const PUBLISHED = /https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+/g;
 
-/** What the agent makes, opened as it makes it, where the person keeps that on (the Web tab's More settings): a page,
- *  picture or note it writes in its folder in its Files tab, for a write that ends while its turn runs; a page it
- *  publishes in a new Web tab, as the step that published it ends (or, where the step doesn't say, as a reply links it
- *  after that step), while the turn goes on. What is read with the conversation stays where it is, and code, read in
- *  Changes, isn't opened at every edit. */
 function useShowMade(agent: string, conversation: Conversation) {
   const on = useStore(webSettings, (all) => all.openWritten);
   const place = useWorld((world) => agentIn(world, agent)?.place ?? '');
@@ -117,7 +106,6 @@ function useShowMade(agent: string, conversation: Conversation) {
   }, [agent, conversation.entries, conversation.working, on, place]);
 }
 
-/** The files a step read or changed, each a link that shows it in the Files tab when it is in the agent's folder. */
 function StepPaths({ agent, paths }: { agent: string; paths: string[] }) {
   const place = useWorld((world) => agentIn(world, agent)?.place ?? '');
   return (
@@ -146,9 +134,7 @@ function StepPaths({ agent, paths }: { agent: string; paths: string[] }) {
   );
 }
 
-/** What a run of steps did, in one line: "Read 2 files, ran 3 commands, edited README.md". */
 function stepsWords(steps: Step[]): string {
-  // One step says what it did in its own words.
   const only = steps.length === 1 ? steps[0] : undefined;
   if (only) return named(only.label, only.paths);
   const count = (kind: Step['kind']) => steps.filter((step) => step.kind === kind).length;
@@ -169,14 +155,11 @@ function stepsWords(steps: Step[]): string {
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
-/** The pictures a run of steps read, by path, at most `most`. */
 const picturesOf = (steps: Step[], most = 3) =>
   [...new Set(steps.filter((step) => step.kind === 'read').flatMap((step) => step.paths ?? []))]
     .filter((path) => PICTURE.test(path))
     .slice(0, most);
 
-/** A run of steps' line: what they did, their lines added and removed, how many failed, and at its far end the
- *  pictures they read. */
 function StepsLine({
   steps,
   agent,
@@ -220,7 +203,6 @@ function StepsLine({
   );
 }
 
-/** A run of steps, folded to one quiet line of what they did, opened at a press to each step. */
 function Steps({ steps, agent }: { steps: Step[]; agent: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -241,7 +223,6 @@ function StepList({ steps, agent }: { steps: Step[]; agent: string }) {
   );
 }
 
-/** A step's words with each file it names said by its name alone: "Read shot.png", not its whole path. */
 const named = (label: string, paths: string[] | undefined) =>
   (paths ?? []).reduce((words, path) => words.split(path).join(path.split('/').at(-1) ?? path), label);
 
@@ -255,7 +236,6 @@ function StepRow({ step, agent }: { step: Step; agent: string }) {
         {...(opens ? { onClick: () => setOpen(!open), 'aria-expanded': open } : {})}
       >
         <Icon name={stepGlyph[step.kind]} />
-        {/* What it did in words, and under them the command it ran or the files it named, which open. */}
         <span className="step-text">
           <span className="step-label">{named(step.label, step.paths)}</span>
           {step.paths?.length ? (
@@ -301,7 +281,6 @@ function StepRow({ step, agent }: { step: Step; agent: string }) {
   );
 }
 
-/** A picture the agent looked at, small, read from its folder as the Files tab reads it; a press shows it big. */
 function Picture({ agent, path }: { agent: string; path: string }) {
   const place = useWorld((world) => agentIn(world, agent)?.place ?? '');
   const inside = inFolder(path, place);
@@ -319,7 +298,6 @@ function Picture({ agent, path }: { agent: string; path: string }) {
   );
 }
 
-/** Its reasoning, folded to a quiet line that opens to it. */
 function Thought({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -340,7 +318,6 @@ const subagentWords: Record<SubagentView['state'], string> = {
   stopped: 'Stopped',
 };
 
-/** A subagent it set going: its task, and what it is doing now, or what it found once done (opened at a press). */
 export function SubagentRow({ subagent }: { subagent: SubagentView }) {
   const [open, setOpen] = useState(false);
   const running = subagent.state === 'running';
@@ -368,8 +345,6 @@ export function SubagentRow({ subagent }: { subagent: SubagentView }) {
   );
 }
 
-/** Its plan, at the foot of the conversation: each step ticked as it is done, the one in hand marked; gone once all
- *  of it is done. */
 function Plan({ plan }: { plan: NonNullable<Conversation['plan']> }) {
   if (plan.every((entry) => entry.status === 'completed')) return null;
   return (
@@ -385,8 +360,6 @@ function Plan({ plan }: { plan: NonNullable<Conversation['plan']> }) {
   );
 }
 
-/** The files a turn changed, at its end, each as a chip: its name and lines added and removed, opened at a press to
- *  its changes, and Undo, which takes the turn's changes back out of it. */
 function Changed({ files, agent }: { files: ChangedInTurn[]; agent: string }) {
   const source = useSource();
   const [open, setOpen] = useState<string | null>(null);
@@ -394,15 +367,12 @@ function Changed({ files, agent }: { files: ChangedInTurn[]; agent: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const place = useWorld((world) => agentIn(world, agent)?.place ?? '');
 
-  // Each change put back as it was, the last first: its text found where it put it, and what it replaced written
-  // there. A file it wrote whole has nothing to put back, so it goes back to how it was last committed (or away).
   const undo = async (file: ChangedInTurn) => {
     const inside = inFolder(file.path, place);
     if (!inside) return;
     setBusy(file.path);
     try {
       if (file.edits.some((edit) => !edit.before)) {
-        // One that failed has said why itself, and the file stays one that can be put back.
         if (!(await source.discard(agent, inside))) return;
         toast(`Put ${inside.split('/').at(-1)} back as it was last committed`);
       } else {
@@ -434,7 +404,6 @@ function Changed({ files, agent }: { files: ChangedInTurn[]; agent: string }) {
         {added ? <span className="add">+{added}</span> : null}
         {removed ? <span className="del">&minus;{removed}</span> : null}
       </header>
-      {/* As many files as it holds, a few in view and the rest a scroll away. */}
       <div className="changed-list">
         {files.map((file) => {
           const inside = inFolder(file.path, place);
@@ -501,7 +470,6 @@ function Changed({ files, agent }: { files: ChangedInTurn[]; agent: string }) {
 
 const answered: Record<Answer, string> = { once: 'Allowed once', always: 'Always allowed', deny: 'Denied' };
 
-/** A question once it is answered: one quiet line that says what was decided. */
 function Decided({ glyph, children }: { glyph: string; children: ReactNode }) {
   return (
     <ul className="steps">
@@ -513,9 +481,6 @@ function Decided({ glyph, children }: { glyph: string; children: ReactNode }) {
   );
 }
 
-/** The answers to a question as a list to pick from, the first picked, and Answer to give the one picked (or Enter on
- *  it, or ⌘↩). Each says what it does where that isn't plain; `small` is for where the question sits in a card or a
- *  narrow pane, and leaves that out. */
 export function Answers({
   agent,
   question,
@@ -627,7 +592,6 @@ function Asked({ entry, agent, small }: { entry: Question; agent: string; small?
   );
 }
 
-/** Starts a new agent with the conversation up to an event and goes to it, the words it hands back in its reply box. */
 function ForkButton({ agent, event, label }: { agent: string; event: number; label: string }) {
   const source = useSource();
   const [forking, setForking] = useState(false);
@@ -648,7 +612,6 @@ function ForkButton({ agent, event, label }: { agent: string; event: number; lab
   return <IconButton icon="fork" label={label} small disabled={forking} onClick={fork} />;
 }
 
-/** The two ways back to before one of the person's messages: with its files, or the conversation alone. */
 const rewindWays = [
   {
     id: 'files',
@@ -658,8 +621,6 @@ const rewindWays = [
   { id: 'conversation', name: 'Conversation only', note: 'Goes back to before this message. Files stay as they are' },
 ];
 
-/** Takes the conversation back to before one of the person's messages, its words back in the reply box; a menu at
- *  the button asks whether its files go back too. Not while a turn runs, which has to be stopped first. */
 function RewindButton({ agent, event, text }: { agent: string; event: number; text: string }) {
   const source = useSource();
   const working = useWorld((world) => !!world.conversations[agent]?.working);
@@ -691,7 +652,6 @@ function RewindButton({ agent, event, text }: { agent: string; event: number; te
   );
 }
 
-/** Reads a reply aloud, or stops it; it stops too when the reply leaves the page. */
 function SpeakButton({ id, text }: { id: string; text: string }) {
   const speaking = useSpeaking(id);
   useEffect(() => () => stopSpeaking(id), [id]);
@@ -705,8 +665,6 @@ function SpeakButton({ id, text }: { id: string; text: string }) {
   );
 }
 
-/** A message with what can be done to it in a row of small glyphs under it, shown while the pointer or the keyboard is
- *  on the message, and always under the reply the conversation ends with (`ends`). */
 function WithActions({
   children,
   acts,
@@ -728,10 +686,6 @@ function WithActions({
   );
 }
 
-/** One entry of a conversation. An entry that did not change is not drawn again, so words arriving in the last one
- *  cost only that one. `fresh` is an entry that arrived while the conversation was open: it rises into place. `ends`
- *  is the reply the conversation ends with, once its turn is over. `small` (a card) leaves out what can be done to a
- *  message. */
 const EntryView = memo(function EntryView({
   entry,
   agent,
@@ -748,11 +702,6 @@ const EntryView = memo(function EntryView({
   const rise = fresh && 'rise';
   switch (entry.kind) {
     case 'mine': {
-      // Files attached to it show as what they are, not as the paths the agent was given: above its words, as the
-      // reply box has them.
-      // Elements picked on a page show as they did in the reply box, each with its screenshot.
-      // An issue given from the Issues tab shows as a card, the instructions sent after it folded into the card; so
-      // does a profile given to set up.
       const { text: asked, setUp } = splitSetUp(entry.text);
       const { text: after, issue } = splitIssue(asked);
       const { text: words, files: all } = splitAttachments(after);
@@ -808,7 +757,6 @@ const EntryView = memo(function EntryView({
         </div>
       );
       if (!acting) return bubble;
-      // Another agent's message can only be copied: rewinding to it or forking from it is the person's own to do.
       const own = !entry.from && entry.event !== undefined ? entry.event : null;
       return (
         <WithActions
@@ -910,8 +858,6 @@ const EntryView = memo(function EntryView({
   }
 });
 
-/** What the agent is doing while a turn runs, after the mark at work (the chat's at 16, a card's smaller, at 14),
- *  and the time on the turn, ticking each second. */
 function Working({
   conversation,
   small,
@@ -932,7 +878,6 @@ function Working({
     return () => window.clearInterval(timer);
   }, [ticking]);
   if (!conversation.working) return null;
-  // It opens to the steps it is taking, or, while it thinks, to its thinking as it comes.
   const thinking = conversation.thinkingNow?.trim();
   const opens = !small && agent !== undefined && (!!steps?.length || !!thinking);
   const words = conversation.working.replace(/…$/, '');
@@ -976,7 +921,6 @@ function Working({
   );
 }
 
-/** Why what was last sent to the agent didn't go through, under the conversation. */
 function Problem({ conversation }: { conversation: Conversation }) {
   return conversation.problem ? (
     <p className="notice problem" role="alert">
@@ -985,8 +929,6 @@ function Problem({ conversation }: { conversation: Conversation }) {
   ) : null;
 }
 
-/** The entries that were already there when a conversation was first drawn: they don't rise in. Nor do the first to
- *  arrive in one drawn before it was read: they are its history, there all along. */
 function useSeen(conversation: Conversation): Set<string> {
   const seen = useRef<Set<string> | null>(null);
   const unread = useRef(conversation.entries.length === 0);
@@ -995,49 +937,36 @@ function useSeen(conversation: Conversation): Set<string> {
     unread.current = false;
     for (const entry of conversation.entries) seen.current.add(entry.id);
   }
-  // Entries read from earlier in the log arrive before those seen: they were there all along, so they don't rise.
   const known = seen.current;
   const firstKnown = conversation.entries.findIndex((entry) => known.has(entry.id));
   for (const entry of conversation.entries.slice(0, Math.max(0, firstKnown))) known.add(entry.id);
   return known;
 }
 
-/** How long a conversation takes to settle as it opens, in milliseconds. */
 const OPENING = 600;
 
-/** Keeps a conversation's view at its end as it grows, gliding after a reply as it is written, until the person
- *  scrolls up; scrolled back to the end, or sent there by `toEnd`, it follows again (`lib/follow.ts`). With no reply
- *  being written the view is put at the end at once, so a conversation opens at its end without scrolling there. A
- *  message the person sends to `agent` sends it there too. Earlier pages read in front leave what is being read where
- *  it was. */
 function useStayAtEnd(agent: string, conversation: Conversation, earlier?: () => void) {
   const scroller = useRef<HTMLDivElement>(null);
   const kept = useRef<Following | null>(null);
-  // Far from the end, as the person sees it: a way back is offered.
   const [away, setAway] = useState(false);
   const before = useRef<{ first: string | undefined; height: number }>({ first: undefined, height: 0 });
   const asks = useRef(earlier);
   asks.current = earlier;
   const writing = useRef(false);
   writing.current = conversation.working !== null;
-  // When the view was made: what grows in its first moments is the conversation settling as it opens (the reply box
-  // measured, a block drawn), not a reply, and isn't glided after.
   const made = useRef(0);
 
-  // Before the effect that follows each drawing, so the view is followed from its first one.
   useLayoutEffect(() => {
     const view = scroller.current;
     if (!view) return;
     const following = follow(view, {
       content: view.firstElementChild as HTMLElement | null,
-      // The reply box stands over the conversation's foot, which keeps room as tall as the box at its end.
       sized: [view.parentElement?.querySelector(':scope > .composer')],
       onAway: setAway,
       glides: () => writing.current && performance.now() - made.current > OPENING,
     });
     made.current = performance.now();
     kept.current = following;
-    // Near the top, the page before is read, so it is there before the person gets to it.
     const scrolled = () => {
       if (view.scrollTop < view.clientHeight) asks.current?.();
     };
@@ -1055,19 +984,14 @@ function useStayAtEnd(agent: string, conversation: Conversation, earlier?: () =>
     if (!view || !following) return;
     const first = conversation.entries[0]?.id;
     const was = before.current;
-    // The first drawing is put at the end at once; after it the end is glided to.
     if (was.first === undefined && following.following) following.toEnd();
     else if (following.following) following.grown();
-    // Earlier entries put in front: the place read stays where it was, the new height above it.
     else if (was.first !== undefined && first !== was.first) view.scrollTop += view.scrollHeight - was.height;
     else following.grown();
     before.current = { first, height: view.scrollHeight };
-    // The top already in view (a short page, or a tall window): the page before is read without a scroll.
     if (view.scrollTop < view.clientHeight) asks.current?.();
   }, [conversation]);
 
-  // A message the person sends takes the view to its end, wherever they had scrolled to, and it follows again: what
-  // they sent is in sight, and so is the reply as it comes. After the effect above, so the end is the one just drawn.
   const sentCount = useStore(sent, (counts) => counts[agent] ?? 0);
   const sentBefore = useRef({ agent, count: sentCount });
   useLayoutEffect(() => {
@@ -1080,10 +1004,6 @@ function useStayAtEnd(agent: string, conversation: Conversation, earlier?: () =>
   return { scroller, away, toEnd };
 }
 
-/** Messages sent while the agent was busy. First those handed to the turn that runs, which it reads at its next step:
- *  each can go at once, be taken back into the box to change, or not be sent, until the agent has read it. Then those
- *  kept here, each going as a turn ends: taken back into the box, or not sent. A row names its own text, as the queue
- *  moves under it. */
 function Queued({
   agent,
   queued,
@@ -1094,7 +1014,6 @@ function Queued({
   handed: { id: string; text: string }[];
 }) {
   const source = useSource();
-  // The handed messages being taken back, by id: their rows wait for the answer.
   const [taking, setTaking] = useState<ReadonlySet<string>>(new Set());
   const takeBack = (message: { id: string; text: string }, edit: boolean) => {
     setTaking((now) => new Set(now).add(message.id));
@@ -1171,8 +1090,6 @@ function Queued({
   );
 }
 
-/** A whole conversation, on an agent's own page. */
-/** Where the person last left each conversation: the last entry they had seen, by agent, kept on this computer. */
 const SEEN = 'murmello.seen';
 function seenUpTo(agent: string): string | null {
   try {
@@ -1185,19 +1102,9 @@ function keepSeen(agent: string, id: string): void {
   try {
     const all = JSON.parse(localStorage.getItem(SEEN) ?? '{}') as Record<string, string>;
     localStorage.setItem(SEEN, JSON.stringify({ ...all, [agent]: id }));
-  } catch {
-    // Kept for this window only.
-  }
+  } catch {}
 }
-/**
- * Where the "New" line goes: before what came while the person was away from the conversation. Its place is decided
- * once each time they come to it (it is opened, or the window shows again), from the entries there at that moment, so
- * nothing that arrives while they are in it ever goes under the line: neither the agent's reply nor their own
- * message. The line stays while they stay, and goes once they write. What they see counts as seen when they leave
- * (or the window hides).
- */
 function useNewSince(agent: string, entries: Entry[]): string | null {
-  // Each coming to the conversation: its opening, then each time the window shows again.
   const [coming, setComing] = useState(0);
   const decided = useRef<{ coming: number; first: string | null } | null>(null);
   const latest = useRef<string | null>(null);
@@ -1216,16 +1123,12 @@ function useNewSince(agent: string, entries: Entry[]): string | null {
       keep();
     };
   }, [agent]);
-  // Decided once the conversation has anything to show: one still being read has no entries yet, and those it then
-  // shows are what was there while the person was away.
   if (decided.current?.coming !== coming && entries.some(logged))
     decided.current = { coming, first: newAfter(entries, seenUpTo(agent)) };
   const first = decided.current?.coming === coming ? decided.current.first : null;
   return first && stillNew(entries, first) ? first : null;
 }
 
-/** What lies below a conversation the person has scrolled away from, which the way back to its end shows: the agent
- *  still answering, something that arrived since they scrolled away, or nothing they haven't seen. */
 type Below = 'working' | 'new' | 'nothing';
 const toEndWords: Record<Below, string> = {
   working: 'It’s still answering: go to the latest',
@@ -1234,7 +1137,6 @@ const toEndWords: Record<Below, string> = {
 };
 
 function useBelow(conversation: Conversation, away: boolean): Below {
-  // The last entry there as the person scrolled away: what came after it is new to them.
   const latest = useRef<string | null>(null);
   latest.current = conversation.entries.findLast(logged)?.id ?? null;
   const [leftAt, setLeftAt] = useState<string | null>(null);
@@ -1254,10 +1156,8 @@ export function Chat({ agent, conversation }: { agent: string; conversation: Con
   useShowMade(agent, conversation);
   const firstNew = useNewSince(agent, conversation.entries);
   const below = useBelow(conversation, away);
-  // While a turn runs, its latest run of steps is drawn as the line of what it is doing, not apart from it.
   const last = conversation.entries.at(-1);
   const live = conversation.working && last?.kind === 'steps' ? last : null;
-  // The reply the conversation ends with, once its turn is over: what can be done to it stays shown.
   const final = conversation.working ? undefined : conversation.entries.findLast((entry) => entry.kind === 'say');
   const ends = final?.kind === 'say' && final.last ? final.id : null;
   return (
@@ -1296,7 +1196,6 @@ export function Chat({ agent, conversation }: { agent: string; conversation: Con
           )}
           {conversation.plan?.length ? <Plan plan={conversation.plan} /> : null}
           <Working conversation={conversation} agent={agent} steps={live?.kind === 'steps' ? live.steps : null} />
-          {/* Shown between turns too: subagents in the background run on after the turn that started them ends. */}
           {conversation.subagentsRunning?.length ? (
             <p className="notice subagents-working">
               {conversation.subagentsRunning.length === 1
@@ -1322,8 +1221,6 @@ export function Chat({ agent, conversation }: { agent: string; conversation: Con
   );
 }
 
-/** The end of a conversation, where an agent is one of several on the screen: what was last said, anything it asks,
- *  and what it is doing. The steps it took are left to its own page. */
 export function Glance({
   agent,
   conversation,

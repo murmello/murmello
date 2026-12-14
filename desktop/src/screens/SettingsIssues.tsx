@@ -16,7 +16,6 @@ import {
 } from '../model/issue-actions.ts';
 import { useStore } from '../model/store.ts';
 
-/** How long Restore waits for its second press before it is the first again. */
 const SURE = 4000;
 
 function Action({ action, at, count, fresh }: { action: IssueAction; at: number; count: number; fresh: boolean }) {
@@ -81,9 +80,6 @@ function Action({ action, at, count, fresh }: { action: IssueAction; at: number;
   );
 }
 
-/** Settings → Issues: what an issue can be given to an agent for. Each action is a zone an issue dragged over a
- *  conversation can be dropped on and a choice under the Issues tab's Give to, in the order they are in here. A change
- *  takes hold as it is made. */
 export function IssueActions() {
   const actions = useStore(issueActions, (state) => state);
   const [fresh, setFresh] = useState<string | null>(null);

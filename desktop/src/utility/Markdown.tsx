@@ -2,7 +2,6 @@ import { Fragment, type ReactNode } from 'react';
 import { keyed } from '../lib/keyed.ts';
 import { blocksOf, type Inline, inlineOf, type Token } from '../model/syntax.ts';
 
-/** A line of code, each token in its colour. */
 export function Tokens({ tokens }: { tokens: Token[] }) {
   return (
     <>
@@ -35,7 +34,6 @@ function Words({ parts }: { parts: Inline[] }): ReactNode {
           <Words parts={part.children} />
         </em>
       );
-    // An agent wrote it: a link opens in the person's browser, and only on the web.
     return part.href ? (
       <a href={part.href} target="_blank" rel="noopener noreferrer" key={at}>
         <Words parts={part.children} />
@@ -48,8 +46,6 @@ function Words({ parts }: { parts: Inline[] }): ReactNode {
   });
 }
 
-/** A Markdown file rendered: headings, paragraphs, lists, code, quotes and rules, as the Swift app's preview drew them.
- *  Nothing is drawn as HTML: what the file says is text. */
 export function Markdown({ text, label }: { text: string; label: string }) {
   return (
     <div className="md-view" role="document" aria-label={label}>

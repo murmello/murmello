@@ -28,10 +28,8 @@ import { type Editing, EditView, editProblem, NewThing } from './FilesWrite.tsx'
 import { Markdown, Tokens } from './Markdown.tsx';
 import { Reload } from './Reload.tsx';
 
-/** How many lines are drawn at once; more as the end comes into sight, so a long file opens at once. */
 const PIECE = 1000;
 
-/** The tab's session: read when the tab opens, drawn again whenever it says something changed. */
 function useFiles(files: AgentFiles): Session {
   const session = useMemo(() => new Session(files), [files]);
   const [, told] = useReducer((count: number) => count + 1, 0);
@@ -43,7 +41,6 @@ function useFiles(files: AgentFiles): Session {
   return session;
 }
 
-/** How many of `total` lines to draw, and the mark to put after them that draws more once it is in sight. */
 function useShown(total: number, start: unknown) {
   const [shown, setShown] = useState(PIECE);
   const end = useRef<HTMLDivElement>(null);
@@ -64,7 +61,6 @@ function useShown(total: number, start: unknown) {
   return { shown, more: shown < total ? <div ref={end} aria-hidden="true" /> : null };
 }
 
-/** Rows while a tree is read: six, by depth and width. */
 function Skeleton() {
   const rows: [number, number][] = [
     [0, 40],
@@ -92,10 +88,6 @@ function Skeleton() {
   );
 }
 
-/** One row of the tree: a folder, opened or closed; a file, read under the tree; or a folder's "Showing 500 of
- *  12,431 · Show more". Tab stops at one row of the tree (`stop`); the arrows move among them as in any tree: Up and
- *  Down by a row, Right opens a folder or steps into it, Left closes it or steps out to the folder it is in, Home and
- *  End to the ends. */
 function RowView({
   row,
   session,
@@ -172,10 +164,8 @@ function RowView({
   );
 }
 
-/** The tree: Find a file's matches with "Showing 500 of 12,431", or the folder, read as its folders open. */
 function TreeView({ session, now }: { session: Session; now: Date }) {
   const said = (text: string) => <li className="none">{text}</li>;
-  // The row Tab stops at: the one the keys were last on, else the file that is open, else the first.
   const [last, stopAt] = useState<string | null>(null);
   const found = session.searching && session.results.state === 'loaded' ? session.results.value : null;
   const rows = found
@@ -224,15 +214,12 @@ function TreeView({ session, now }: { session: Session; now: Date }) {
   );
 }
 
-/** A pane's sentence in place of what it couldn't show. */
 const Said = ({ text }: { text: string }) => (
   <div className="diff reads">
     <p className="said">{text}</p>
   </div>
 );
 
-/** What the file's view needs to edit the file it reads: the file being edited, and how to begin, change and end
- *  that. */
 type Editor = {
   files: AgentFiles;
   editing: Editing | null;
@@ -241,15 +228,10 @@ type Editor = {
   done: (saved: boolean) => void;
 };
 
-/** The file being read: its head (its path, its size and age, what can be done with it), then its text with its
- *  lines numbered (or being edited), its picture, or why there is no preview. A drawing (an SVG) is shown as its
- *  picture first, and as its code when asked. */
 function FileView({ agent, session, now, editor }: { agent: Agent; session: Session; now: Date; editor: Editor }) {
   const source = useSource();
   const path = session.selected ?? '';
   const read = session.preview;
-  // The file in the computer's own viewer. One on another machine is brought here first: how much of it is here is
-  // kept by its path, so another file picked meanwhile doesn't show it as its own. Pressed again, the bringing stops.
   const [arriving, setArriving] = useState<{ path: string; part: number } | null>(null);
   const bringing = arriving?.path === path ? arriving.part : null;
   const view = source.viewFile
@@ -288,13 +270,10 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
     [read],
   );
   const { shown, more } = useShown(lines.length, lines);
-  // Its picture, where it is one: read once for each read of the file, since a drawing's is made from its text.
   const picture = useMemo(() => (read.state === 'loaded' ? pictureUrl(read.value) : null), [read]);
   const drawing = picture !== null && isSvg(path);
-  // The drawing shown as its code, by its path: the next file opened starts as its picture again.
   const [codeOf, setCodeOf] = useState<string | null>(null);
   const asCode = drawing && codeOf === path;
-  // Only the lines shown are coloured, each in the light of those before it.
   const coloured = useMemo(() => linesOf(lines.slice(0, shown), path), [lines, shown, path]);
   let body: ReactNode;
   if (editing) {
@@ -302,7 +281,6 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
   } else if (read.state === 'loaded') {
     const content = read.value.content;
     if (picture && !asCode) {
-      // Only as an `<img>` of its own data (`pictureUrl`): never an address the file chose.
       body = (
         <div className="fimg">
           <img className={cx(drawing && 'vector')} src={picture} alt={path.split('/').pop() ?? path} />
@@ -400,21 +378,16 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
   );
 }
 
-/** Files: the agent's folder as a tree, Find a file, and under the tree the file picked from it, read or edited. The
- *  line between the two is dragged to share the height. Looking never wakes the agent. */
 export function FilesPane({ agent, tab }: { agent: Agent; tab: TabId }) {
   const source = useSource();
   const files = useMemo(() => source.files(agent.id), [source, agent.id]);
   const session = useFiles(files);
-  // A file asked for from outside the tab is taken once, by the agent's first Files tab (the one the ask brings
-  // forward), and shown with the folders down to it open.
   const asked = useStore(revealed, (state) => (tab === 'files' && state?.agent === agent.id ? state : null));
   useEffect(() => {
     if (!asked) return;
     const path = takeRevealed(agent.id);
     if (path !== null) void session.reveal(path);
   }, [asked, session, agent.id]);
-  // What a turn wrote is read once it ends: the open folders and the open file, where they stand.
   const working = agent.status === 'working';
   const wasWorking = useRef(working);
   useEffect(() => {
@@ -437,7 +410,6 @@ export function FilesPane({ agent, tab }: { agent: Agent; tab: TabId }) {
       if (saved && path !== undefined) void session.wrote(folderOf(path), path);
     },
   };
-  /** A new file is there: its folder read again, and the file opened to write in. */
   const madeFile = (path: string) => {
     void session.wrote(folderOf(path), path).then(() => {
       const read = session.preview;
@@ -459,18 +431,14 @@ export function FilesPane({ agent, tab }: { agent: Agent; tab: TabId }) {
   const now = new Date();
   const picked = session.selected ?? null;
 
-  // A folder that couldn't be read is said once.
   useEffect(() => {
     if (!session.notice) return;
     toast(errorWords(session.notice));
     session.notice = undefined;
   });
 
-  // The tree's share of the height is a variable on the two's box, written directly while the line between them is
-  // dragged, and kept when it is let go.
   const share = useStore(filesView, (view) => view.tree);
   const split = useRef<HTMLDivElement>(null);
-  // The picked file's row stays in sight as the tree gives the file its room.
   // biome-ignore lint/correctness/useExhaustiveDependencies: brought into sight each time another file is picked
   useEffect(() => {
     split.current?.querySelector<HTMLElement>('.tree .f.on')?.scrollIntoView?.({ block: 'nearest' });

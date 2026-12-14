@@ -50,18 +50,8 @@ import {
 import { type Json, number, object, objects, string, strings } from './json.ts';
 import { profileSource } from './profiles.ts';
 
-/**
- * The world as this machine's engine keeps it, and what the person does to it, each through the engine's routes
- * (declared in `contract/`): its agents, read once and then kept as its events say (`/v1/events`); each agent's
- * conversation, open while it shows or waits; and the workspace of the agent on screen (its changes, branches,
- * worktree, shells), read as it shows and again after each of its turns.
- */
-
-/** How many of a conversation's latest events it opens with, and how many more each scroll up reads. */
 const PAGE = 200;
-/** At most this many conversations stay open at once: the agents on screen and those waiting on the person first. */
 const OPEN_AT_MOST = 8;
-/** How often the workspace on screen is read again while it shows. */
 const WORKSPACE_EVERY = 5_000;
 
 const emptyWorkspace = (): Workspace => ({
@@ -74,7 +64,6 @@ const emptyWorkspace = (): Workspace => ({
   worktree: null,
 });
 
-/** An agent's face: one of five tints, the same every time for its id. */
 function faceOf(id: string): FaceTint {
   let sum = 0;
   for (const char of id) sum = (sum * 31 + char.charCodeAt(0)) >>> 0;
@@ -88,13 +77,10 @@ const ms = (iso: string | undefined): number | null => {
   return Number.isNaN(at) ? null : at;
 };
 
-/** A shell's place among an agent's: `shell` 1, `shell-2` 2 … */
 const shellNumber = (name: string) => (name === 'shell' ? 1 : Number(name.slice(6)) || 1);
 const shellName = (number: number) => (number === 1 ? 'shell' : `shell-${number}`);
 const shellTitle = (name: string) => (name === 'shell' ? 'Shell' : `Shell ${shellNumber(name)}`);
 
-/** A repository's changes as the Changes tab shows them: each file new, edited or deleted, its lines numbered as the
- *  file has them now (a removed line by where it was). A file the engine cut has its counts and no lines. */
 function changesOf(changes: Json | undefined): ChangedFile[] {
   return objects(changes, 'files').map((file) => {
     const lines: DiffLine[] = [];
@@ -128,7 +114,6 @@ function changesOf(changes: Json | undefined): ChangedFile[] {
   });
 }
 
-/** A repository's branches, the one its folder is on first: its own, then those only on origin, as `origin/<name>`. */
 function branchesOf(listed: Json | undefined): Branch[] {
   const current = string(listed, 'current');
   const all = objects(listed, 'branches');
@@ -218,30 +203,21 @@ export function createEngineSource(): Source {
     runtimes: [],
     machines: [],
   });
-  /** The engines' records, by id, as they last said them, and the machine each is on. */
   const records = new Map<string, Json>();
   const recordMachine = new Map<string, string>();
-  /** Each machine's engine's version, as it last said it. */
   const versions = new Map<string, string>();
-  /** How many days each machine's engine keeps an agent that ended, where it removes them. */
   const keptDays = new Map<string, number>();
   const open = new Map<string, { conversation: Conversation; stop: () => void }>();
-  /** The branch each agent's changes are compared with, where the person chose one. */
   const bases = new Map<string, string>();
-  /** The commit each agent's Changes shows alone, where the person chose one. */
   const shownBy = new Map<string, ChangesShown>();
-  /** The shells opened here and not seen by the engine yet. */
   const opened = new Map<string, Set<string>>();
 
   const says = (error: unknown) =>
     error instanceof Error ? error.message : 'Something went wrong. Try again in a moment.';
   const report = (error: unknown) => toast(says(error));
-  /** Does something of the engine's; a refusal is said where the person sees it. */
   const act = (work: () => Promise<unknown>) => {
     void work().catch(report);
   };
-
-  // The agents as the interface shows them, from the engine's records and their open conversations.
 
   function agentOf(record: Json): Agent {
     const id = string(record, 'id') ?? '';
@@ -272,12 +248,10 @@ export function createEngineSource(): Source {
       folder: string(record, 'folder') ?? '',
       place: string(worktree, 'path') ?? string(record, 'folder') ?? '',
       branch,
-      // The person's choice, else what the engine compared with: the usual base.
       base: bases.get(id) ?? workspace?.base ?? '',
       waitingTerminals,
       worktree: !!worktree,
       runtime: runtimeType,
-      // Its model by name, as the picker lists it.
       model: (held?.models.find((each) => each.id === held.model)?.name ?? held?.model) || '',
       mode: held?.mode ?? runtime?.defaultMode ?? '',
       notices: objects(record, 'notices').map((notice) => ({
@@ -291,7 +265,6 @@ export function createEngineSource(): Source {
 
   function endedOf(record: Json): EndedAgent {
     const id = string(record, 'id') ?? '';
-    // One that ended on an engine that keeps no time for it counts from its last change.
     const endedAt = ms(string(record, 'endedAt')) ?? ms(string(record, 'updatedAt'));
     const unlanded = string(record, 'unlanded');
     const holds = unlanded === 'changes' || unlanded === 'commits' ? unlanded : null;
@@ -308,11 +281,8 @@ export function createEngineSource(): Source {
     };
   }
 
-  /** Whether a record is a Workspace agent's: every agent on that profile is one. */
   const onWorkspace = (record: Json | undefined) => string(record, 'profile') === WORKSPACE_PROFILE;
 
-  /** The world's agents again, from the records: those running or idle newest first, those ended apart. A Workspace
-   *  agent is among neither: this machine's newest that hasn't ended is the side chat. */
   function showAgents() {
     const sorted = [...records.values()].sort((a, b) =>
       (string(b, 'createdAt') ?? '').localeCompare(string(a, 'createdAt') ?? ''),
@@ -334,22 +304,14 @@ export function createEngineSource(): Source {
     keepOpen();
   }
 
-  /** This machine's coding agents, as the engine says them. */
   const runtimesOf = (listed: unknown) =>
-    // The engine's `terminal` runtime is a program in a terminal, with no conversation, which is all this app makes
-    // agents of: it isn't offered here.
     objects(listed, 'runtimes')
       .filter((each) => string(each, 'surface') !== 'terminal')
       .map(runtimeOf);
 
   let watching: number | undefined;
-  /** How many times the coding agents are read again for the models of one that hasn't said them: forty seconds, a
-   *  little longer than the engine waits for them itself. */
   const MODEL_LOOKS = 20;
   let modelLooks = 0;
-  /** Reads this machine's coding agents again in a moment while something is still to come: the outcome of a look for
-   *  a newer release, or the models of one the engine hasn't asked yet. It asks as it starts, which takes a few
-   *  seconds, so a window opened with its engine would otherwise offer no model until it is loaded again. */
   function watchRuntimes(runtimes: Runtime[]) {
     window.clearTimeout(watching);
     const unsaid = runtimes.some((each) => each.installed && each.usable && !each.models.length);
@@ -357,7 +319,6 @@ export function createEngineSource(): Source {
     if (runtimes.some((each) => each.update?.checking) || (unsaid && modelLooks++ < MODEL_LOOKS))
       watching = window.setTimeout(readRuntimes, 2000);
   }
-  /** This machine's coding agents read again. */
   async function readRuntimes() {
     const runtimes = runtimesOf(await call('GET', '/v1/runtimes', undefined, 'this').catch(() => null));
     if (!runtimes.length) return;
@@ -365,7 +326,6 @@ export function createEngineSource(): Source {
     watchRuntimes(runtimes);
   }
 
-  /** A machine's records again, whole: those it no longer has are gone. */
   async function readAll(machine: string) {
     try {
       const [engine, runtimes, agents] = await Promise.all([
@@ -396,7 +356,6 @@ export function createEngineSource(): Source {
       }
       showMachines();
       showAgents();
-      // The agent open when the window loaded is shown before its record is known: its workspace is read now it is.
       for (const agent of shownAgents()) if (!world.get().workspaces[agent]) void readWorkspace(agent);
     } catch (error) {
       if (machine === 'this')
@@ -412,7 +371,6 @@ export function createEngineSource(): Source {
     placeAgent(id, machine);
   }
 
-  /** A machine's records dropped: it was read again, or it can't be reached. */
   function forget(machine: string) {
     for (const [id, on] of recordMachine)
       if (on === machine) {
@@ -420,9 +378,6 @@ export function createEngineSource(): Source {
         recordMachine.delete(id);
       }
   }
-
-  // Each machine's engine's events: each record as it changes. The client follows them across lost connections and
-  // resumes where it was; where it can't, or the engine says more changed than it kept, everything is read again.
 
   const links = new Map<string, { url: string; events: EngineEvents }>();
 
@@ -434,12 +389,10 @@ export function createEngineSource(): Source {
       const was = string(records.get(id), 'state');
       keep(record, machine);
       const now = string(record, 'state');
-      // A turn ended: what it changed is read again.
       if ((was === 'running' || was === 'waiting-user') && now === 'idle' && shownAgents().includes(id))
         void readWorkspace(id);
       showAgents();
     } else if (event.type === 'agent.waiting' || event.type === 'agent.failed') {
-      // The Workspace agent has no page of its own for a notification to open: its chat says it.
       if (!onWorkspace(records.get(string(object(event, 'agent'), 'id') ?? ''))) notifyHappened(event as Happened);
     } else if (event.type === 'agent.removed') {
       const id = string(event, 'id');
@@ -457,7 +410,6 @@ export function createEngineSource(): Source {
     if (!engine) return;
     let first = true;
     const events = engine.events({
-      // The lists are read once, as the stream first opens; after that only what the stream says changes them.
       onOpen: () => {
         if (first) void readAll(machine);
         first = false;
@@ -475,7 +427,6 @@ export function createEngineSource(): Source {
     held.events.close();
   }
 
-  /** The machines as the interface shows them, with what each engine said of itself. */
   function showMachines(views: MachineView[] = machinesNow()) {
     world.set((state) => ({
       ...state,
@@ -493,7 +444,6 @@ export function createEngineSource(): Source {
     }));
   }
 
-  /** Follows each machine reached, from the moment it is, and lets go of each one lost or removed. */
   function machinesChanged(views: MachineView[]) {
     for (const view of views) {
       const held = links.get(view.id);
@@ -520,9 +470,6 @@ export function createEngineSource(): Source {
   onMachines(machinesChanged);
   machinesChanged(machinesNow());
 
-  // Conversations: open for the agents on screen and those waiting, the rest closed.
-
-  /** The agents the window shows now: the one open, and the one beside it. */
   function shownAgents(): string[] {
     return agentsShown(ui.get());
   }
@@ -533,7 +480,6 @@ export function createEngineSource(): Source {
     const engine = engineOfAgent(agent);
     if (!engine) throw new EngineError('engine_unreachable');
     const conversation = engine.conversation(agent);
-    // A long conversation opens at its latest events; the rest is read as the person scrolls up.
     conversation.pageSize = PAGE;
     const draw = () => {
       world.set((state) => ({
@@ -548,9 +494,6 @@ export function createEngineSource(): Source {
           ...(state.workspaceAgent?.id === agent ? { workspaceAgent: agentOf(record) } : {}),
         }));
     };
-    // A reply that streams changes the conversation many times a second, more often than the screen draws. The page
-    // is told once a frame, with everything there is by then. A window that is hidden draws no frames and still has
-    // to know (a turn that ended is said to the person), so a short wait tells it when no frame comes.
     let frame = 0;
     let wait: ReturnType<typeof setTimeout> | undefined;
     const told = () => {
@@ -579,7 +522,6 @@ export function createEngineSource(): Source {
     return conversation;
   }
 
-  /** How many views of the Workspace agent's chat show now. */
   let sideViews = 0;
 
   function keepOpen() {
@@ -601,15 +543,8 @@ export function createEngineSource(): Source {
     }
   }
 
-  // The workspace of the agent on screen: read as it shows, every few seconds while it does, and after each turn.
-
-  /** Each agent's read under way, done once nothing more was asked of it. */
   const reading = new Map<string, Promise<void>>();
-  /** Asked for while being read: what it is read with (the base, what is shown, whitespace hidden or not) may have
-   *  changed since that read began, so it is read once more after. */
   const readAgain = new Set<string>();
-  /** Reads an agent's workspace. The answer is done after a read that began no earlier than the ask, so what the world
-   *  holds then is no older than it. */
   function readWorkspace(agent: string): Promise<void> {
     if (!records.has(agent)) return Promise.resolve();
     const under = reading.get(agent);
@@ -631,16 +566,12 @@ export function createEngineSource(): Source {
     return whole;
   }
 
-  /** A read's answer, or the engine's code for why it has none. */
   const tried = (asked: Promise<unknown>): Promise<{ said: unknown } | { code: string }> =>
     asked.then(
       (said) => ({ said }),
       (error: unknown) => ({ code: error instanceof EngineError ? error.code : 'engine_unreachable' }),
     );
 
-  /** One read of an agent's workspace: its changes, branches, shells and worktree, each asked apart. A part that was
-   *  read replaces what was known of it; a part whose read failed stays as it was known, so one lost answer never
-   *  empties the list of changes or takes a shell from its tab. */
   async function readOnce(agent: string) {
     const base = bases.get(agent);
     const shown = shownBy.get(agent) ?? { kind: 'all' as const };
@@ -660,7 +591,6 @@ export function createEngineSource(): Source {
       tried(call('GET', agentPath(agent, '/terminals'))),
       records.get(agent)?.worktree ? tried(call('GET', agentPath(agent, '/worktree'))) : null,
     ]);
-    // As it is now, after the answers: a shell opened or closed meanwhile is in it.
     const was = world.get().workspaces[agent];
 
     const listed = 'said' in changes ? object(changes.said, 'changes') : undefined;
@@ -707,8 +637,6 @@ export function createEngineSource(): Source {
       };
     } else {
       changesRead = { changesProblem: errorWords(refused) };
-      // The commits or the branch the person chose are gone (rebased away, deleted): the choice is let go of and the
-      // changes read once more without it, or no later read could succeed either.
       if (refused === 'git_commit_not_found' && shownBy.delete(agent)) readAgain.add(agent);
       if (refused === 'git_branch_not_found' && bases.delete(agent)) readAgain.add(agent);
     }
@@ -719,7 +647,6 @@ export function createEngineSource(): Source {
       shells = objects(terminals.said, 'terminals').map((each) => string(each, 'name') ?? 'shell');
       for (const name of shells) mine.delete(name);
     } else shells = was?.terminals.map((each) => each.id) ?? [];
-    // Its first shell is always there: the engine opens it the first time it is named.
     const names = [...new Set(['shell', ...shells, ...mine])].sort((a, b) => shellNumber(a) - shellNumber(b));
     const terminalsShown: TerminalInfo[] = names.map((name) => ({
       id: name,
@@ -764,8 +691,6 @@ export function createEngineSource(): Source {
   window.setInterval(() => {
     if (document.visibilityState === 'visible') for (const agent of shownAgents()) void readWorkspace(agent);
   }, WORKSPACE_EVERY);
-  // Leaving out the changes that are only of whitespace is the engine's to do: the agents on screen are read again
-  // as that is turned on or off. The store's other fields only change how the page draws what it has.
   let whitespaceHidden = changesView.get().hideWhitespace;
   changesView.subscribe(() => {
     const hidden = changesView.get().hideWhitespace;
@@ -774,14 +699,11 @@ export function createEngineSource(): Source {
     for (const agent of shownAgents()) void readWorkspace(agent);
   });
 
-  /** The branch an agent's changes are compared with as they show: a file is put back as that branch has it, the one
-   *  the person saw it against, even where the usual base has moved since. */
   const comparedWith = (agent: string) => {
     const base = bases.get(agent) ?? world.get().workspaces[agent]?.base;
     return base ? { base } : {};
   };
 
-  /** A git operation, then the workspace read again. */
   const git = (agent: string, method: string, path: string, body?: unknown) =>
     act(async () => {
       try {
@@ -791,8 +713,6 @@ export function createEngineSource(): Source {
       }
     });
 
-  /** One of the branch menu's operations: how it went, once the workspace is read again. A refusal is said where the
-   *  person sees it. */
   const branchGit = async (agent: string, method: string, path: string, body?: unknown): Promise<BranchOutcome> => {
     try {
       const said = await call(method, agentPath(agent, path), body);
@@ -806,13 +726,11 @@ export function createEngineSource(): Source {
   };
 
   const lower = (value: string | undefined) => (value ?? '').toLowerCase();
-  /** Whether a pull request is open, merged or closed, as the GitHub CLI says it. */
   const pullRequestState = (json: Json): PullRequestInfo['state'] => {
     const state = lower(string(json, 'state'));
     return state === 'merged' ? 'merged' : state === 'closed' ? 'closed' : 'open';
   };
 
-  /** A pull request as the GitHub CLI says it (`gh pr view --json`), in the interface's words. */
   const pullRequestOf = (json: Json | undefined): PullRequestInfo | null => {
     if (!json) return null;
     const mergeable = lower(string(json, 'mergeable'));
@@ -835,7 +753,6 @@ export function createEngineSource(): Source {
             : review === 'REVIEW_REQUIRED'
               ? 'required'
               : null,
-      // A check run says its status and conclusion; a commit status says its state alone.
       checks: objects(json, 'statusCheckRollup').map((each) => {
         const said = lower(string(each, 'conclusion') || string(each, 'state') || string(each, 'status'));
         const checkState: PullRequestInfo['checks'][number]['state'] = ['success', 'neutral'].includes(said)
@@ -883,13 +800,11 @@ export function createEngineSource(): Source {
     };
   };
 
-  /** A time the GitHub CLI gave, when it is one: it says a time that hasn't come as year 1. */
   const time = (json: Json, key: string): string | null => {
     const said = string(json, key);
     return said && !said.startsWith('0001-') ? said : null;
   };
 
-  /** A workflow run as the GitHub CLI says it (`gh run list --json`), in the interface's words. */
   const workflowRunOf = (json: Json): WorkflowRun => {
     const status = lower(string(json, 'status'));
     const ended = lower(string(json, 'conclusion'));
@@ -915,7 +830,6 @@ export function createEngineSource(): Source {
     };
   };
 
-  /** What a pull-request route answered, as the Pull request tab shows it. */
   const pullRequestShown = (said: unknown): PullRequestShown => {
     const json = said as Json;
     return {
@@ -935,7 +849,6 @@ export function createEngineSource(): Source {
     };
   };
 
-  /** A fetch, pull or push, said when done; the workspace read again either way. */
   const remoteGit = (agent: string, op: 'fetch' | 'pull' | 'push', done: string) =>
     act(async () => {
       try {
@@ -946,7 +859,6 @@ export function createEngineSource(): Source {
       }
     });
 
-  /** The worktrees an answer lists; a refusal is said where the person sees it when `loud`, and answers null. */
   const worktreesOf = async (asked: Promise<unknown>, loud = false): Promise<GitWorktree[] | null> => {
     try {
       return objects((await asked) as Json, 'worktrees').map((each) => {
@@ -977,8 +889,6 @@ export function createEngineSource(): Source {
     }
   };
 
-  // Shells: live over a WebSocket each, the engine opening one the first time it is named.
-
   function connectTerminal(agent: string, terminal: string, size: { cols: number; rows: number }): TerminalLink {
     const outputs = new Set<(bytes: Uint8Array) => void>();
     const closes = new Set<(why: string) => void>();
@@ -1004,9 +914,7 @@ export function createEngineSource(): Source {
           const said = JSON.parse(String(message.data)) as Json;
           if (said.type === 'exit') end('The shell ended.');
           else if (said.type === 'refused') end('The shell couldn’t open.');
-        } catch {
-          // Not one of the engine's messages.
-        }
+        } catch {}
       };
       link.onclose = (event) => end(event.code === 1012 ? 'The engine is restarting.' : 'The shell closed.');
       link.onopen = () => {
@@ -1032,9 +940,6 @@ export function createEngineSource(): Source {
     };
   }
 
-  // The Web tab: localhost in it is this machine. An agent that works here has its ports here, reached as they are;
-  // one on another machine has them there, where no Web tab reaches.
-
   const browser: BrowserSource = {
     unreachable: (agent) => {
       const machine = machineOfAgent(agent);
@@ -1044,7 +949,6 @@ export function createEngineSource(): Source {
       const where = machines.find((each) => each.id === machine)?.name ?? 'another machine';
       return `${who} works on ${where}, and localhost in a Web tab is this computer, so its servers can’t be shown here yet.`;
     },
-    // The person's browser from the app; a new tab where the page is itself in a browser.
     outside: (url) => {
       if (!/^https?:\/\//i.test(url)) return;
       const app = shell();
@@ -1061,7 +965,6 @@ export function createEngineSource(): Source {
       const text = made.toString();
       return text ? `?${text}` : '';
     };
-    // The panel reads a refusal's code from what it is given.
     const coded = async <T>(work: () => Promise<T>): Promise<T> => {
       try {
         return await work();
@@ -1105,7 +1008,6 @@ export function createEngineSource(): Source {
   return {
     world,
     async folders(typed, machine) {
-      // An engine without the route (an older one on another machine) refuses it, and offers nothing.
       const found = await call('GET', `/v1/folders?${new URLSearchParams({ q: typed })}`, undefined, machine).catch(
         () => null,
       );
@@ -1167,7 +1069,6 @@ export function createEngineSource(): Source {
       keep(agent, machine);
       if (!spec.forgetFolder) rememberFolder(machine, spec.folder);
       showAgents();
-      // Its conversation opening starts it; its task is its first message.
       const conversation = conversationFor(id);
       if (spec.task.trim()) conversation.send(spec.task.trim());
       return id;
@@ -1430,7 +1331,6 @@ export function createEngineSource(): Source {
       };
     },
     browser,
-    // An agent on another machine has its files there: no editor here opens them, and Finder doesn't show them.
     editorsFor: async (agent) => (machineOfAgent(agent) === 'this' ? ((await shell()?.editor.list()) ?? null) : null),
     async openInEditor(agent, editor, file) {
       const folder = world.get().agents.find((each) => each.id === agent)?.place;
@@ -1455,8 +1355,6 @@ export function createEngineSource(): Source {
       const folder = world.get().agents.find((each) => each.id === agent)?.place;
       if (folder && machineOfAgent(agent) === 'this') shell()?.showInFolder(folder);
     },
-    // A file opens in this computer's own viewer: the file itself where the agent works here, else a copy its
-    // machine's engine sends. A page with no shell around it has no viewer to offer.
     ...(shell()?.files
       ? {
           async viewFile(agent: string, path: string, arriving: (part: number) => void) {
@@ -1543,7 +1441,6 @@ export function createEngineSource(): Source {
           code === 'fork_unavailable' ? 'That point can’t be forked from.' : 'The agent couldn’t be forked.',
         );
       });
-      // In the world as a new agent is, before the answer: the page goes to it as soon as it has its id.
       keep(made.agent as unknown as Json, machine);
       showAgents();
       return { agent: made.agent.id, draft: made.draft ?? null };

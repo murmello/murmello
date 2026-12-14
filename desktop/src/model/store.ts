@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-/** A value that changes, and a way to hear that it did. State is replaced, never edited in place, so a part that is
- *  the same object as before is a part that did not change. */
 export interface Store<T> {
   get(): T;
   set(next: T | ((state: T) => T)): void;
@@ -28,8 +26,6 @@ export function createStore<T>(initial: T): Store<T> {
   };
 }
 
-/** The part of a store a component shows; the component draws again only when that part changes. `pick` returns
- *  something already in the state or a plain value, never an object made on the spot (which would differ every time). */
 export function useStore<T, S>(store: Store<T>, pick: (state: T) => S): S {
   return useSyncExternalStore(store.subscribe, () => pick(store.get()));
 }

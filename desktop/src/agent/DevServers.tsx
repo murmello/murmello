@@ -6,9 +6,6 @@ import { showTab } from '../model/ui.ts';
 import type { Port } from '../model/web.ts';
 import { useSource } from '../world.tsx';
 
-/** The dev servers it runs, in the reply box's line, as the Swift app's (`DevServerChips`): up to two of the ports its
- *  machine listens on, leaving out what a person never opens (databases, debuggers), read every 15 seconds: none while
- *  its machine sleeps, which listing them never wakes. Pressed, a chip opens its port in the Web tab. */
 export function DevServers({ agent }: { agent: Agent }) {
   const source = useSource();
   const [ports, setPorts] = useState<Port[]>([]);
@@ -24,9 +21,7 @@ export function DevServers({ agent }: { agent: Agent }) {
         (found) => {
           if (!gone) setPorts(found.asleep ? [] : worth(found.ports).slice(0, shown));
         },
-        () => {
-          // The next read.
-        },
+        () => {},
       );
     read();
     const timer = setInterval(read, every);
@@ -44,7 +39,6 @@ export function DevServers({ agent }: { agent: Agent }) {
       aria-label={words.help(port)}
       data-tip={words.help(port)}
       onClick={() => {
-        // Where the Web tab is a browser, it opens the port; the demo's shows its own page.
         if (source.browser) opening.ask(agent.id, port.port);
         showTab(agent.id, 'web');
       }}

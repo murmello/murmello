@@ -1,23 +1,3 @@
-/**
- * The machines the app reaches: this one, whose engine `engine.ts` finds, and others reached over SSH.
- *
- * Another machine is reached with the person's own SSH (their keys, their `~/.ssh/config`, a name on their private
- * network) and with a key of the app's own, which the person puts on a machine by signing in there once with their
- * password (`machine-key.ts`); the app keeps no password. Over SSH the shell asks the engine installed there what it
- * is and whether it runs (`murmello engine status`), and starts it when it doesn't (`murmello engine start`): the
- * engine's own command, as on this machine. Where no engine is installed, it sends the release this app carries and
- * runs the release's installer there, which is how a person installs the engine by hand. The engine started this way
- * allows the person's other computers to start agents there (`MURMELLO_REMOTE`), since they added the machine to use
- * it. Its contract is checked before it is used; one too old is updated only at the person's word.
- *
- * Then the shell forwards a port on this machine's loopback to the engine's, so the page reaches that engine as it
- * reaches this one's, and adds to every request (`serveEngines`) the token that engine wrote for the person's other
- * computers (`remote.json`): what it allows is that machine's level, set there. Its owner's token (`engine.json`) is
- * never read here. Nothing listens on a network.
- *
- * What the person names and adds is kept in `machines.json` in the app's data folder.
- */
-
 import { type ChildProcess, execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -30,26 +10,18 @@ import { type Engine, unfitWords } from './engine.ts';
 import { identityOptions, installKey, ownKey } from './machine-key.ts';
 
 interface Kept {
-  /** The name this machine goes by, when the person gave it one. */
   thisName?: string;
   ssh: { id: string; name: string; host: string }[];
 }
 
-/** What the probe says of a machine (`PROBE`). */
 interface Probe {
   os: string;
   arch: string;
-  /** Its login shell finds Node.js. */
   node: boolean;
-  /** What the engine installed there says of itself, and of where it listens for other computers; null where none
-   *  is installed. */
   status: EngineStatus | null;
 }
 
-/** The SSH program: `MURMELLO_SSH`, else the system's. */
 const SSH = process.env.MURMELLO_SSH ?? '/usr/bin/ssh';
-/** Never asks the person anything (no password prompt the app couldn't show), trusts a host's key the first time it
- *  is seen and refuses one that changed, and notices a connection gone quiet within about 45 seconds. */
 const SSH_OPTIONS = [
   '-o',
   'BatchMode=yes',
@@ -62,15 +34,11 @@ const SSH_OPTIONS = [
   '-o',
   'ServerAliveCountMax=3',
 ];
-/** How often a connected machine is looked at, and how long a reconnection waits at most. */
 const LOOK_EVERY = 15_000;
 const RETRY_AT_MOST = 60_000;
 
-/** The engine's command on a machine, where its installer puts it. */
 const COMMAND = '"$HOME/.murmello/bin/murmello"';
 
-/** Says, as one line of JSON: the machine's kind, whether its login shell finds Node.js, and what the engine
- *  installed there says of itself, with where it listens and its token for other computers when it runs. */
 const PROBE = `
 status=null
 if [ -x ${COMMAND} ]; then status=$(${COMMAND} ${engineCommand.remoteStatus.join(' ')} 2>/dev/null) || true; fi
@@ -78,30 +46,23 @@ has() { if "\${SHELL:-sh}" -lc "command -v $1" >/dev/null 2>&1; then echo true; 
 printf '{"os":"%s","arch":"%s","node":%s,"status":%s}\\n' "$(uname -s)" "$(uname -m)" "$(has node)" "\${status:-null}"
 `;
 
-/** Starts the engine installed there, in the background: it outlives the connection. */
 const START = `MURMELLO_REMOTE=full ${COMMAND} ${engineCommand.start.join(' ')} >/dev/null`;
 
-/** Unpacks the release that arrives on its input and runs its installer, which also restarts a running engine onto
- *  it. */
 const INSTALL = `
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 tar -xf - -C "$tmp" && sh "$tmp/install.sh" "$tmp" >/dev/null
 `;
 
-/** A host as the person types it for SSH: a name, an alias, `user@host`, an address. Never an option. */
 const isHost = (host: string) => /^[A-Za-z0-9_][A-Za-z0-9._@:%-]*$/.test(host) && host.length <= 200;
 const nameOf = (name: string) => name.trim().replace(/\s+/g, ' ').slice(0, 60);
 
-/** What the person can do about a machine that refused the sign-in: sign in once with their password there, or,
- *  where it takes keys only, add this computer's key there by hand. Null for any other failure. */
 function needsOf(said: string): MachineView['needs'] {
   const ways = /Permission denied \(([^)]*)\)/i.exec(said)?.[1];
   if (ways === undefined) return /Permission denied/i.test(said) ? 'password' : null;
   return /password|keyboard-interactive/.test(ways) ? 'password' : 'key';
 }
 
-/** What SSH said when it failed, in the person's words. */
 function sshWords(said: string, host: string): string {
   if (/Permission denied/i.test(said))
     return needsOf(said) === 'key'
@@ -118,7 +79,6 @@ function sshWords(said: string, host: string): string {
   return last ? `${host}: ${last}` : `Couldn’t reach ${host}.`;
 }
 
-/** A machine not reached: why, in words, and what the person can do about a sign-in refused. */
 class Failure extends Error {
   constructor(
     message: string,
@@ -128,11 +88,8 @@ class Failure extends Error {
   }
 }
 
-/** What SSH said when it failed, as a failure. */
 const refused = (said: string, host: string) => new Failure(sshWords(said, host), needsOf(said));
 
-/** Runs a script on the machine with `sh`, with `input` on its input: what it printed. `keyFile` is the app's own key,
- *  offered where it is made. */
 function run(host: string, keyFile: string, script: string, input?: Buffer): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = execFile(
@@ -175,14 +132,11 @@ async function answers(url: string, token: string): Promise<boolean> {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** A machine's kind as a release names its builds: `darwin-arm64`, `linux-x64`. */
 function targetOf(probe: Probe): string {
   const arch = probe.arch === 'aarch64' ? 'arm64' : probe.arch === 'x86_64' ? 'x64' : probe.arch;
   return `${probe.os.toLowerCase()}-${arch}`;
 }
 
-/** The release's files a machine of one kind needs, as one archive: its list, its installer and that kind's build.
- *  Refused where this app carries no release, or none built for that kind. */
 function releaseFor(release: string, probe: Probe, host: string): Promise<Buffer> {
   let file: string | undefined;
   try {
@@ -211,7 +165,6 @@ function releaseFor(release: string, probe: Probe, host: string): Promise<Buffer
   });
 }
 
-/** Another machine, reached over SSH: connected, or connecting again, until it is removed. */
 class Remote {
   state: MachineView['state'] = 'connecting';
   problem: string | null = null;
@@ -229,7 +182,6 @@ class Remote {
     readonly id: string,
     public name: string,
     readonly host: string,
-    /** The engine's release this app carries, which may not be there. */
     private readonly release: string,
     private readonly keyFile: string,
     private readonly changed: () => void,
@@ -249,7 +201,6 @@ class Remote {
     };
   }
 
-  /** Connects, and keeps the connection: looked at every while, connected again when it is lost. */
   async connect(): Promise<void> {
     if (this.connecting || this.ended) return;
     this.connecting = true;
@@ -300,11 +251,8 @@ class Remote {
     }
   }
 
-  /** The engine running on the machine: installed first where there is none, started where it is stopped, and used
-   *  only when the contract it speaks fits this app. */
   private async engine(): Promise<{ url: string; token: string }> {
     let probe = await this.probe();
-    // The engine there fetches its own copy of each coding agent; what it can't do without is Node.js for the drivers.
     this.missing = probe.node ? [] : ['Node.js'];
     if (!probe.status) {
       await this.install(probe);
@@ -325,13 +273,10 @@ class Remote {
     return status.remote;
   }
 
-  /** Sends the release this app carries and runs its installer there. */
   private async install(probe: Probe): Promise<void> {
     await run(this.host, this.keyFile, INSTALL, await releaseFor(this.release, probe, this.host));
   }
 
-  /** Puts the release this app carries in place of the machine's engine, at the person's word, then connects again:
-   *  the installer restarts a running engine onto it, and what its agents run goes on. */
   async update(): Promise<Outcome> {
     try {
       await this.install(await this.probe());
@@ -353,7 +298,6 @@ class Remote {
     }
   }
 
-  /** Whether the engine still answers through the connection; when not, it is reached again. */
   private async look(): Promise<void> {
     if (this.connecting || this.state !== 'ready' || !this.url || !this.token) return;
     if (await answers(this.url, this.token)) return;
@@ -361,7 +305,6 @@ class Remote {
     this.lost(new Failure(`${this.host}’s engine stopped answering.`));
   }
 
-  /** Not reached: tried again after a while, unless it refused the sign-in, which only the person changes. */
   private lost(why: Failure): void {
     if (this.ended) return;
     clearInterval(this.timer);
@@ -386,7 +329,6 @@ class Remote {
     this.changed();
   }
 
-  /** Ends the connection; the engine on the machine, and its agents, run on. */
   end(): void {
     this.ended = true;
     clearInterval(this.timer);
@@ -403,11 +345,8 @@ export class Machines {
   constructor(
     private readonly file: string,
     private readonly here: Engine,
-    /** The engine's release this app carries (`release.json`, its archives, `install.sh`), which a run from the
-     *  sources has only once one is built. */
     private readonly release: string,
     private readonly hereName: string,
-    /** Where the app's own SSH key is kept (`machine-key.ts`). */
     private readonly keyFile: string,
   ) {
     this.kept = this.read();
@@ -415,7 +354,6 @@ export class Machines {
     here.onChange(() => this.tell());
   }
 
-  /** Connects to every machine added. */
   start(): void {
     for (const remote of this.remotes.values()) void remote.connect();
   }
@@ -447,8 +385,6 @@ export class Machines {
     return () => this.listeners.delete(listener);
   }
 
-  /** The token for the engine at an address the page asks: this machine's owner token, or another machine's token for
-   *  other computers, through its forwarded port. */
   tokenFor(url: string): string | null {
     const origin = originOf(url);
     if (!origin) return null;
@@ -506,14 +442,12 @@ export class Machines {
     void remote?.connect();
   }
 
-  /** Updates a machine's engine to the release this app carries: this machine's, or one reached over SSH. */
   async updateEngine(id: unknown): Promise<Outcome> {
     if (id === 'this') return this.here.update();
     const remote = typeof id === 'string' ? this.remotes.get(id) : undefined;
     return remote ? remote.update() : { failed: 'machine_not_found' };
   }
 
-  /** This computer's public key, as the line a machine's `authorized_keys` takes: made first where there is none. */
   async key(): Promise<Outcome<string>> {
     try {
       return { done: await ownKey(this.keyFile, `Murmello on ${this.kept.thisName ?? this.hereName}`) };
@@ -522,8 +456,6 @@ export class Machines {
     }
   }
 
-  /** Signs in to a machine once with the person's password there, to add this computer's key to it, then connects
-   *  with the key. The password is used for that one sign-in and not kept. */
   async signIn(id: unknown, password: unknown): Promise<Outcome> {
     const remote = typeof id === 'string' ? this.remotes.get(id) : undefined;
     if (!remote) return { failed: 'machine_not_found' };

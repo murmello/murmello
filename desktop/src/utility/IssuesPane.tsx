@@ -26,7 +26,6 @@ import { useSource } from '../world.tsx';
 import { Markdown } from './Markdown.tsx';
 import { Reload } from './Reload.tsx';
 
-/** What a tracker's failure says to the person. */
 const said: Record<string, string> = {
   issues_unauthorized: 'The tracker didn’t accept those keys. Check them, then try again.',
   issues_unreachable: 'The tracker couldn’t be reached. Check the connection, then try again.',
@@ -39,22 +38,12 @@ const said: Record<string, string> = {
 const words = (code: string) => said[code] ?? said.issues_failed ?? '';
 
 const names = TRACKER_NAMES;
-/** What a list is of, in the tracker's words for the person: a Linear team is called a workspace, a Jira board a board. */
 const scopeWord: Record<Tracker, string> = { linear: 'workspace', jira: 'board' };
 
-/**
- * Issues: the person's Linear or Jira, connected with their own keys (kept encrypted by this computer; Settings'
- * Connections changes them). A workspace (Linear's team) or board found by typing, only theirs or everyone's, only the
- * active cycle's or sprint's, words to find; the issues by the states they are in, the board's own columns for Jira. An
- * issue opens to its description. It is given to an agent for one of the person's actions (Work on it, Plan, Review…,
- * `model/issue-actions.ts`): dragged onto a conversation and dropped on the action's zone, or picked under Give to.
- */
 export function IssuesPane({ agent, showing }: { agent: Agent; showing: boolean }) {
   const known = useStore(issueConnections, (state) => state);
   const demo = useStore(issuesDemo, (state) => state);
   const choices = useStore(issueChoices, (state) => state);
-  // Asked as the tab opens. Every place that shows the trackers hears the answer, and hears of one connected or
-  // disconnected anywhere else.
   useEffect(readIssueConnections, []);
 
   const app = shell();
@@ -66,7 +55,6 @@ export function IssuesPane({ agent, showing }: { agent: Agent; showing: boolean 
         </Empty>
       </Pane>
     );
-  // An app whose shell is older than this page has no trackers to ask: said, not waited on forever.
   if (known === 'unanswered')
     return (
       <Pane>
@@ -115,7 +103,6 @@ function Pane({ children }: { children: ReactNode }) {
   );
 }
 
-/** Connecting a tracker when none is: Linear or Jira, one form at a time. */
 function Connect() {
   const [tracker, setTracker] = useState<Tracker>('linear');
   return (
@@ -142,7 +129,6 @@ function Connect() {
 
 const kindOrder: IssueStateKind[] = ['review', 'doing', 'todo', 'backlog', 'other', 'done'];
 
-/** What stands in a failed read's place when the tracker's own answer has no code. */
 const FAILED = 'issues_failed';
 
 function Board({
@@ -159,7 +145,6 @@ function Board({
   tracker: Tracker;
   trackers: Tracker[];
   issues: IssuesSource;
-  /** The made-up Jira, said in the list's summary. */
   demo: boolean;
   choices: IssueChoices;
 }) {
@@ -171,7 +156,6 @@ function Board({
   const [reading, setReading] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [shut, setShut] = useState<Record<string, boolean>>({});
-  // Sprints only where the board runs them; Linear's teams have cycles, the question asked of every team.
   const periods = tracker === 'linear' || scope?.sprints === true;
   const what = scopeWord[tracker];
   const alive = useRef(true);
@@ -184,8 +168,6 @@ function Board({
     };
   }, []);
 
-  // The workspaces or boards to pick from, found as the picker opens and by what is typed in it. Each ask is counted,
-  // so an answer that comes after a later one was asked is dropped.
   const [scopes, setScopes] = useState<{ found: IssueScope[]; more: boolean; says: string }>({
     found: [],
     more: false,
@@ -200,7 +182,6 @@ function Board({
         if (mine === scopesAsked.current && alive.current) setScopes({ found, more, says });
       };
       window.clearTimeout(scopesSoon.current);
-      // Words a moment after the last key; the list as it opens, at once.
       scopesSoon.current = window.setTimeout(
         () =>
           void issues.scopes(tracker, typed).then(
@@ -216,8 +197,6 @@ function Board({
     [issues, tracker, what],
   );
 
-  // Each issue's description, asked of the tracker once between two reads of the list: opening an issue and giving
-  // it read the same one. One that couldn't be read rejects with why, and is asked again the next time.
   const described = useRef(new Map<string, Promise<string>>());
   const describe = useCallback(
     (issue: Issue): Promise<string> => {
@@ -241,21 +220,14 @@ function Board({
     [issues, tracker],
   );
 
-  // Counts the reads asked, so an answer that comes after a later one was asked is dropped.
   const asked = useRef(0);
-  // What a list is kept under for this run of the app: its workspace or board and its filters, without words to find.
   const listName = scope ? ['issues', tracker, scope.id, choices.mine, periods && choices.current].join('\n') : null;
-  // Another workspace or board, or another filter: the list before was of something else, and isn't shown under this
-  // one's name while its own is read. Its own as last read shows meanwhile, in any agent's tab. Words to find narrow
-  // the same list, which stays until the narrowed one is in.
   useEffect(() => {
     asked.current += 1;
     setList((listName ? keptReading<IssueList>(listName) : undefined) ?? null);
     setWrong(null);
   }, [listName]);
 
-  /** Reads the list again. Rejects with why, in words, when it couldn't be read; an answer a later ask overtook is
-   *  dropped without a word. A list already shown stays through a read that failed. */
   const read = useCallback((): Promise<void> => {
     if (!scope) return Promise.resolve();
     asked.current += 1;
@@ -263,8 +235,6 @@ function Board({
     const late = () => mine !== asked.current || !alive.current;
     const failed = (code: string) => {
       setReading(false);
-      // A workspace or board the tracker doesn't have (gone since, or never this account's) is let go of, so the
-      // person picks one again.
       if (code === 'issues_not_found') return forgetIssueScope(tracker);
       setWrong(words(code));
       throw new Error(words(code));
@@ -287,10 +257,8 @@ function Board({
         },
       );
   }, [issues, tracker, scope, choices.mine, choices.current, periods, text, listName]);
-  /** A read nobody pressed for: what it couldn't read is in the tab. */
   const readQuietly = useCallback(() => void read().catch(() => undefined), [read]);
 
-  // Read as the choices change, words a moment after the last key; again every minute while shown.
   useEffect(() => {
     if (!showing) return;
     const soon = window.setTimeout(readQuietly, 250);
@@ -410,7 +378,6 @@ function Board({
           <p className="is-summary">
             {[
               list.period && periods && choices.current ? list.period : '',
-              // The tracker gives the ones changed last first, and no more than these at once.
               list.more ? `the first ${total} issues, of more` : `${total} issue${total === 1 ? '' : 's'}`,
               choices.mine ? 'assigned to you' : '',
               demo ? 'demo data' : '',
@@ -474,7 +441,6 @@ function Board({
   );
 }
 
-/** Initials of a name, for an assignee's small badge. */
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -483,14 +449,10 @@ const initials = (name: string) =>
     .map((word) => word[0]?.toUpperCase())
     .join('');
 
-/** The choice under Give to that opens Settings where the actions are changed; no action's id starts as it does. */
 const EDIT = ':edit';
 
-/** An issue's description as its row has it: its words, or why they couldn't be read. */
 type Described = { text: string } | { failed: string };
 
-/** One issue: its row, which opens it and can be dragged onto a conversation, and opened, its description and what
- *  can be done with it. */
 function IssueRow({
   issue,
   tracker,
@@ -504,7 +466,6 @@ function IssueRow({
 }: {
   issue: Issue;
   tracker: Tracker;
-  /** The state it is in, as its tracker names it. */
   state: string;
   describe: (issue: Issue) => Promise<string>;
   open: boolean;
@@ -554,7 +515,6 @@ function IssueRow({
         onClick={toggle}
         draggable
         onDragStart={(event) => {
-          // Its address goes too, for a drop on a text box or another app.
           event.dataTransfer.setData(ISSUE_DRAG, issue.key);
           event.dataTransfer.setData('text/plain', issue.url);
           event.dataTransfer.effectAllowed = 'copy';
@@ -589,7 +549,6 @@ function IssueRow({
           ) : !description.text.trim() ? (
             <p className="is-quiet">No description.</p>
           ) : tracker === 'linear' ? (
-            // Linear's descriptions are Markdown; Jira's come as plain words.
             <Markdown text={description.text.trim()} label={`The description of ${issue.key}`} />
           ) : (
             <p className="is-desc">{description.text.trim()}</p>
@@ -625,7 +584,6 @@ function IssueRow({
   );
 }
 
-/** A priority as a short mark: Urgent and Highest stand out, the rest are quiet. */
 function priorityMark(priority: string): string {
   const name = priority.toLowerCase();
   if (/urgent|highest|blocker|critical/.test(name)) return '!!';

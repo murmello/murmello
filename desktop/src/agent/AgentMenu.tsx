@@ -7,11 +7,9 @@ import { go, setRenaming } from '../model/ui.ts';
 import { askToDelete } from '../screens/Ending.tsx';
 import { useSource, useWorld } from '../world.tsx';
 
-/** What can be done to an agent as a whole, behind the three dots in its head. */
 export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
   const source = useSource();
   const keptDays = useWorld((world) => world.engine.keptDays);
-  /** Archive is asked twice: picked from the menu, it asks here, in the menu's place, before anything is done. */
   const [ending, setEnding] = useState<'asking' | 'ending' | null>(null);
   const end = () => {
     setEnding('ending');

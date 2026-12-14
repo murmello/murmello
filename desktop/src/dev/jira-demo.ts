@@ -1,9 +1,3 @@
-/**
- * A made-up Jira, in the dev build only (`npm run dev`): while no Jira is connected, the Issues tab lists it as Jira, so
- * Jira's look can be seen without an account: its boards (Scrum and Kanban), each board's own columns, the active
- * sprint, priorities and assignees, and a description to open. Everything in it is invented; its addresses are on
- * example.com.
- */
 import type { IssueConnections, IssueScope, IssueStateKind, ShellBridge } from '../../shell/bridge.ts';
 
 type Issues = Pick<ShellBridge['issues'], 'scopes' | 'list' | 'detail'>;
@@ -11,14 +5,11 @@ type Issues = Pick<ShellBridge['issues'], 'scopes' | 'list' | 'detail'>;
 const ME = 'Sam Rivera';
 const SITE = 'https://jira.example.com';
 
-/** The made-up account the demo is connected as. */
 const demoAccount: NonNullable<IssueConnections['jira']> = { site: SITE, email: 'sam@example.com', name: ME };
 
-/** The trackers connected, with the demo as Jira where none is, in the dev build. */
 export const withJiraDemo = (connections: IssueConnections): IssueConnections =>
   import.meta.env.DEV && !connections.jira ? { ...connections, jira: demoAccount } : connections;
 
-/** Whether the Jira connected is the demo: known by its site, on example.com, where no real Jira is. */
 export const isJiraDemo = (connections: IssueConnections): boolean => connections.jira?.site === SITE;
 
 interface Board extends IssueScope {
@@ -69,8 +60,6 @@ const boards: Board[] = [
   },
 ];
 
-/** An issue: its board, its column there (by name), whether it is in the board's active sprint, and how many days ago
- *  it last changed. */
 type Made = [
   key: string,
   board: string,
@@ -340,7 +329,6 @@ const issues = made.map(([key, board, column, title, assignee, priority, sprint,
   description,
 }));
 
-/** The demo's answers, as the shell's would be for a Jira site. */
 export const jiraDemo: Issues = {
   scopes: async (_tracker, text) => {
     const words = text.trim().toLowerCase();

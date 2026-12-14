@@ -7,13 +7,6 @@ import { issueConnectionChanged, issueConnections, readIssueConnections } from '
 import { useKept } from '../model/kept.ts';
 import { useStore } from '../model/store.ts';
 
-/**
- * The services the app reaches for the person: GitHub (through this computer's GitHub CLI), Linear and Jira (with
- * their own keys, kept encrypted by this computer). Settings lists them all; the Issues tab offers Linear's and Jira's
- * forms when neither is connected. A connected tracker's own tools are given to the agents on this computer too
- * (`shell/issues.ts`).
- */
-
 export type Service = 'github' | Tracker;
 const names: Record<Service, string> = { github: 'GitHub', linear: 'Linear', jira: 'Jira' };
 
@@ -27,7 +20,6 @@ const said: Record<string, string> = {
 };
 export const connectionWords = (code: string) => said[code] ?? said.issues_failed ?? '';
 
-/** One labelled field: its name over it, a line of help under it. */
 function Field({
   label,
   help,
@@ -67,9 +59,6 @@ function Field({
   );
 }
 
-/** Connecting one service: its fields, where to make its key, and Connect, which tries the key before keeping it. A
- *  tracker connected is known at once wherever the trackers show (`model/issue-connections.ts`); `connected` is for
- *  what else its place does then. */
 export function ConnectForm({
   service,
   connected,
@@ -190,13 +179,11 @@ export function ConnectForm({
   );
 }
 
-/** Settings' Connections: each service, as whom it is connected, and connecting or disconnecting it. */
 export function ConnectionsSettings() {
   const known = useStore(issueConnections, (state) => state);
   const issues = known === 'unanswered' ? null : known;
   const [open, setOpen] = useState<Service | null>(null);
   const bridge = shell();
-  // GitHub's state as last read at once, and read again behind it: the GitHub CLI takes a moment to answer.
   const { value, again } = useKept<GitHubState>(
     bridge ? 'github' : null,
     () => bridge?.github.state() ?? Promise.reject(new Error('Murmello’s app isn’t there to ask.')),

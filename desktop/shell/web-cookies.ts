@@ -1,10 +1,3 @@
-/** Cookies brought into the Web tabs' store from another browser on this computer: the person picks the browser (and
- *  its profile), then the sites whose cookies come over. Chromium browsers (Chrome, Arc, Dia, Comet, Brave, Edge,
- *  Vivaldi, Opera, Chromium) keep their cookies encrypted with a key in the login keychain, which macOS asks the person
- *  to share the first time; Firefox and Zen keep them plain, and Safari in a file of its own, which macOS lets only an
- *  app with Full Disk Access read. A browser whose data macOS keeps from this app is still offered, said to be kept
- *  from it, so the person can allow it. The databases are read from a copy, so a browser that is open keeps its own. */
-
 import { execFile } from 'node:child_process';
 import { createDecipheriv, pbkdf2Sync } from 'node:crypto';
 import { closeSync, copyFileSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -16,9 +9,7 @@ import type { CookieSite, CookieSource, Outcome } from './bridge.ts';
 interface Chromium {
   kind: 'chromium';
   name: string;
-  /** Its folder under Application Support. */
   folder: string;
-  /** The keychain item its key is kept under. */
   keychain: string;
 }
 interface Firefox {
@@ -32,7 +23,6 @@ interface Safari {
 }
 type Browser = Chromium | Firefox | Safari;
 
-// Each Chromium browser keeps its key under its own name and "Safe Storage", as Chromium names it.
 const browsers: Browser[] = [
   { kind: 'safari', name: 'Safari' },
   { kind: 'chromium', name: 'Chrome', folder: 'Google/Chrome', keychain: 'Chrome Safe Storage' },
@@ -48,7 +38,6 @@ const browsers: Browser[] = [
   { kind: 'firefox', name: 'Zen', folder: 'zen' },
 ];
 
-/** Safari's cookies: in its container since Safari 13, before that in the person's own Cookies folder. */
 const safariFiles = () => [
   path.join(homedir(), 'Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies'),
   path.join(homedir(), 'Library/Cookies/Cookies.binarycookies'),
@@ -56,8 +45,6 @@ const safariFiles = () => [
 
 const support = () => path.join(homedir(), 'Library', 'Application Support');
 
-/** A browser's profile with cookies: the browser, its profile's folder, and the name the person gave it; or a browser
- *  whose data macOS keeps from this app (`blocked`), with no profile known. */
 interface Found {
   id: string;
   browser: Browser;
@@ -66,7 +53,6 @@ interface Found {
   blocked: boolean;
 }
 
-/** The error macOS gives an app it keeps from a folder: its privacy settings, or a sandbox it runs in. */
 const isBlocked = (error: unknown) => ['EPERM', 'EACCES'].includes((error as { code?: string } | null)?.code ?? '');
 const blockedOne = (browser: Browser, database = ''): Found => ({
   id: browser.name,
@@ -90,10 +76,7 @@ function chromiumProfiles(browser: Chromium): Found[] {
       profile?: { info_cache?: Record<string, { name?: string }> };
     };
     names = state.profile?.info_cache ?? {};
-  } catch {
-    // No list of profiles: their folders' names say them.
-  }
-  // Profiles have folders of their own; a browser with one profile only may keep it at its top (Opera).
+  } catch {}
   const folders = entries.filter((each) => each === 'Default' || /^Profile \d+$/.test(each));
   return (folders.length ? folders : ['']).flatMap((folder) => {
     const database = [path.join(root, folder, 'Network', 'Cookies'), path.join(root, folder, 'Cookies')].find(
@@ -123,7 +106,6 @@ function firefoxProfiles(browser: Firefox): Found[] {
   return folders.flatMap((folder) => {
     const database = path.join(root, folder, 'cookies.sqlite');
     if (!existsSync(database)) return [];
-    // Its folder is `<random>.<name>`.
     return [
       {
         id: `${browser.name}:${folder}`,
@@ -139,7 +121,6 @@ function firefoxProfiles(browser: Firefox): Found[] {
 function safariProfiles(browser: Safari): Found[] {
   for (const file of safariFiles()) {
     try {
-      // Opened, not only looked at: macOS shows a protected file's details and refuses only its opening.
       closeSync(openSync(file, 'r'));
       return [{ id: browser.name, browser, database: file, profile: '', blocked: false }];
     } catch (error) {
@@ -159,14 +140,11 @@ function found(): Found[] {
   );
 }
 
-/** The browsers on this computer with cookies to bring over, one entry for each profile, those this app may read
- *  first. */
 export function cookieSources(): CookieSource[] {
   const all = found();
   const sources = all.map((each) => ({
     id: each.id,
     browser: each.browser.name,
-    // A profile is named only where the browser has more than one.
     profile: all.filter((other) => other.browser === each.browser).length > 1 ? each.profile : null,
     blocked: each.blocked,
   }));
@@ -178,7 +156,6 @@ const run = (program: string, args: string[]) =>
     execFile(program, args, { maxBuffer: 256 * 1024 * 1024 }, (error, out) => (error ? reject(error) : resolve(out))),
   );
 
-/** Rows of a query on a copy of a cookie database (with its journal), as the system's sqlite3 reads them. */
 async function query(database: string, sql: string): Promise<Record<string, unknown>[]> {
   const folder = mkdtempSync(path.join(tmpdir(), 'murmello-cookies-'));
   try {
@@ -192,27 +169,18 @@ async function query(database: string, sql: string): Promise<Record<string, unkn
   }
 }
 
-/** A cookie as Safari keeps it. */
 interface SafariCookie {
   host: string;
   name: string;
   value: string;
   path: string;
-  /** In seconds from 1970. */
   expires: number;
   secure: boolean;
   httpOnly: boolean;
 }
 
-/** Safari's seconds count from 2001. */
 const FROM_2001 = 978_307_200;
 
-/**
- * Safari's cookies file (`Cookies.binarycookies`): `cook`, the number of its pages and each page's size (big-endian),
- * then the pages. A page: its mark, its cookies' count and each one's place in it (little-endian). A cookie: its size,
- * its flags (1 secure, 4 HTTP only), where its host, name, path and value start in it (each ended by a zero), and its
- * expiry, in seconds from 2001. A file that isn't one throws.
- */
 export function safariCookies(data: Buffer): SafariCookie[] {
   if (data.subarray(0, 4).toString('latin1') !== 'cook') throw new Error('not a cookies file');
   const pages = data.readUInt32BE(4);
@@ -246,14 +214,10 @@ export function safariCookies(data: Buffer): SafariCookie[] {
   return cookies;
 }
 
-/** A cookie's host without the dot that shares it with the host's subdomains. */
 const hostOf = (host: string) => host.replace(/^\./, '');
 
-/** The second-level names a country's domains are sold under (`example.co.uk`). */
 const underCountry = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu', 'ne', 'or', 'go']);
 
-/** The site a cookie's host belongs to, as the person knows it: `accounts.google.com` is google.com. An address or a
- *  one-word host is its own. */
 export function siteOf(host: string): string {
   const name = hostOf(host).toLowerCase();
   if (/^[\d.]+$/.test(name) || name.includes(':')) return name;
@@ -262,7 +226,6 @@ export function siteOf(host: string): string {
   return labels.slice(country ? -3 : -2).join('.');
 }
 
-/** The sites a browser's profile has cookies for, the most first. */
 export async function cookieSites(id: unknown): Promise<Outcome<CookieSite[]>> {
   const source = found().find((each) => each.id === id);
   if (!source) return { failed: 'cookies_source_missing' };
@@ -287,7 +250,6 @@ export async function cookieSites(id: unknown): Promise<Outcome<CookieSite[]>> {
   }
 }
 
-/** Chromium's key for its cookies, from the login keychain: macOS asks the person to share it. */
 async function chromiumKey(browser: Chromium): Promise<Buffer | null> {
   try {
     const secret = (await run('/usr/bin/security', ['find-generic-password', '-w', '-s', browser.keychain])).trim();
@@ -297,8 +259,6 @@ async function chromiumKey(browser: Chromium): Promise<Buffer | null> {
   }
 }
 
-/** A Chromium cookie's value: plain, or encrypted (`v10`) with the browser's key. A database of version 24 or later
- *  puts a hash of the cookie's host before the value. */
 function chromiumValue(plain: string, encrypted: string, key: Buffer, hashed: boolean): string | null {
   if (!encrypted) return plain;
   const bytes = Buffer.from(encrypted, 'hex');
@@ -313,13 +273,8 @@ function chromiumValue(plain: string, encrypted: string, key: Buffer, hashed: bo
 }
 
 const sameSites = ['no_restriction', 'lax', 'strict'] as const;
-/** Chromium's times count microseconds from 1601. */
 const fromChromium = (micro: number) => micro / 1_000_000 - 11_644_473_600;
 
-/** Brings the cookies of the sites chosen over from a browser's profile into `into`, the Web tabs' store. The count
- *  brought over, or why none were: `cookies_source_missing`, `cookies_unreadable`, `cookies_blocked` (macOS keeps
- *  the browser's data from this app), `cookies_key_refused` (the person didn't let the keychain share the browser's
- *  key). */
 export async function importCookies(id: unknown, chosen: unknown, into: Session): Promise<Outcome<number>> {
   const source = found().find((each) => each.id === id);
   if (!source) return { failed: 'cookies_source_missing' };
@@ -383,7 +338,6 @@ export async function importCookies(id: unknown, chosen: unknown, into: Session)
       cookies = rows.flatMap((row) => {
         const host = String(row.host ?? '');
         if (!sites.has(siteOf(host))) return [];
-        // Firefox counted its expiries in seconds, and counts them in milliseconds since version 136.
         const expiry = Number(row.expiry);
         const expires = expiry > 1e11 ? expiry / 1000 : expiry;
         return [
@@ -409,16 +363,12 @@ export async function importCookies(id: unknown, chosen: unknown, into: Session)
     try {
       await into.cookies.set(cookie);
       brought += 1;
-    } catch {
-      // One the store won't take (a name or path it refuses): the rest still come over.
-    }
+    } catch {}
   }
   await into.cookies.flushStore().catch(() => undefined);
   return { done: brought };
 }
 
-/** A cookie as the store takes it: one for a host and its subdomains (a host starting with a dot) keeps its domain;
- *  one for its host alone has none, so the store keeps it to that host. */
 function made(
   host: string,
   name: string,

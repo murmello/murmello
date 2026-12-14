@@ -10,13 +10,10 @@ import { Tokens } from '../utility/Markdown.tsx';
 import { useSource } from '../world.tsx';
 import { FileCode, openFile, openWords, useFile } from './FileLinks.tsx';
 
-/** The agent whose words these are: a shell block's Run types into a new shell beside it. */
 const Speaker = createContext<string | null>(null);
 
-/** The languages a block can be run as, in a shell beside the agent. */
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'shell', 'console', 'shellscript']);
 
-/** A fenced block's bar: its language, Copy, and for a shell's commands, Run. */
 function CodeBar({ language, text }: { language: string | null; text: string }) {
   const source = useSource();
   const agent = useContext(Speaker);
@@ -55,13 +52,8 @@ function CodeBar({ language, text }: { language: string | null; text: string }) 
   );
 }
 
-/** A fenced block's language as a file's ending the code colours know: `ts`, `py`, `json`, `sh`… */
 const endingOf = (className: string | undefined) => /language-([\w+-]+)/.exec(className ?? '')?.[1] ?? 'txt';
 
-/** Code in a reply: inline as `code`, a fenced block in the colours its language takes, with its language named. */
-/** A link an agent wrote. One to a file of its own opens it: a picture big, anything else in its Files tab. Of the
- *  rest only an address on the web opens, in a Web tab beside the agent or in the person's browser, as the Web tab's
- *  settings say (`openLink`). */
 function Link({ href, children }: { href?: string | undefined; children?: ReactNode }) {
   const agent = useContext(Speaker);
   const file = useFile(agent, href ?? '', true);
@@ -80,7 +72,6 @@ function Link({ href, children }: { href?: string | undefined; children?: ReactN
   );
 }
 
-/** A code span in a reply: one that names a file of the speaker's opens it. */
 function Span({ text, children }: { text: string; children?: ReactNode }) {
   return (
     <FileCode agent={useContext(Speaker)} text={text}>
@@ -94,7 +85,6 @@ const parts: Components = {
   pre: ({ children }) => <>{children}</>,
   code: ({ className, children }) => {
     const text = String(children ?? '');
-    // A fenced block ends with its line break; an inline span never holds one.
     if (!className && !text.includes('\n')) return <Span text={text}>{children}</Span>;
     const ending = endingOf(className);
     const lines = text.replace(/\n$/, '').split('\n');
@@ -121,11 +111,8 @@ const parts: Components = {
   img: ({ alt }) => <span className="prose-quiet">{alt ? `[${alt}]` : '[image]'}</span>,
 };
 
-/** The Markdown read as GitHub writes it (tables, task lists, struck text); one list, so a part isn't read again for
- *  a list made anew. */
 const plugins = [remarkGfm];
 
-/** One run of Markdown drawn as the page's elements. It is read again only when its text changes. */
 const Parsed = memo(function Parsed({ text }: { text: string }) {
   return (
     <ReactMarkdown remarkPlugins={plugins} components={parts} skipHtml>
@@ -134,12 +121,6 @@ const Parsed = memo(function Parsed({ text }: { text: string }) {
   );
 });
 
-/**
- * An agent's reply as it wrote it, in Markdown: headings, emphasis, lists (task lists too), quotes, code in its
- * language's colours, tables and links. It is drawn as the page's own elements, never as HTML from the reply, so what
- * the agent writes can't run or reach anything. A reply still being written (`streaming`) is drawn in parts, so each
- * piece that arrives has only its last part read again (`proseParts`).
- */
 export const Prose = memo(function Prose({
   text,
   agent,

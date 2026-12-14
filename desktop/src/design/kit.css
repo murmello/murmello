@@ -1,7 +1,5 @@
-/* The lights, kept apart so a page that is not the window (the Stop pill's) draws the same ones. */
 @import "./lights.css";
 
-/* The window: the ground everything floats on. */
 .win {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -24,7 +22,6 @@
     width 0.32s var(--glide),
     margin-right 0.32s var(--glide);
 }
-/* The window's own corner: the traffic lights and the sidebar's button. They stay put when the sidebar goes. */
 .chrome {
   position: absolute;
   left: calc(var(--gap) + 8px);
@@ -43,9 +40,6 @@
   justify-content: flex-end;
   gap: 2px;
 }
-/* Hiding the sidebar: its column closes and the islands take the room while the sidebar slides out to the left.
-   Hidden, it comes back as a floating panel while the pointer is on its button or on the panel; a click settles it
-   into its column again. */
 .side-in {
   position: relative;
   z-index: 5;
@@ -149,7 +143,6 @@
 .row.sub {
   padding-left: 28px;
 }
-/* A mark that stands on the ground with no tile of its own: cubes in muted greys, as quiet as the sidebar's icons. */
 
 .stage {
   grid-row: 1;
@@ -197,7 +190,6 @@
   position: relative;
 }
 
-/* Controls */
 .ib {
   width: 28px;
   height: 28px;
@@ -216,7 +208,6 @@
   background: var(--well);
   color: var(--ink);
 }
-/* A button whose menu is open stays pressed while the menu shows, so it is plain where the menu came from. */
 .ib.pick.open,
 .ib[aria-expanded="true"] {
   background: var(--press);
@@ -275,9 +266,6 @@
   margin: 0 4px;
   flex: none;
 }
-/* An agent's face, as the app draws it (TileFace): its own tint, and eyes as it is doing. At work, two eyes that blink,
-   each agent on its own beat; waiting for the person, or ended, two dashes; idle, the dashes breathing slowly. The
-   numbers are shares of the tile's side. */
 .face {
   --s: 20px;
   display: block;
@@ -286,7 +274,6 @@
   border-radius: calc(var(--s) * 0.28);
   flex: none;
   position: relative;
-  /* The tile is filled solid with its colour (its state's, below), the eyes cut out of it in the ground's. */
   --fc: #e7a989;
   --eye: var(--island);
   background: var(--fc);
@@ -322,7 +309,6 @@
 .face.zz::after {
   right: calc(var(--s) * 0.25);
 }
-/* Idle, its closed eyes rise and fall slowly, as one asleep breathes. */
 .face.dozing::before,
 .face.dozing::after {
   animation: mm-doze 3.6s ease-in-out infinite;
@@ -336,7 +322,6 @@
     transform: translateY(calc(var(--s) * 0.06));
   }
 }
-/* The face says its agent's state. At work its eyes look one way and the other between blinks. */
 .face.busy::before,
 .face.busy::after {
   animation: mm-look 4.8s ease-in-out infinite;
@@ -393,9 +378,6 @@
 .face.f4::after {
   animation-delay: -4.1s;
 }
-/* An agent's face takes its state's colour, the one its light had: the accent when it needs the person, the done tone
-   when it finished while they were elsewhere, and solid greys, darker at work, lighter idle. A face with no state (one that ended)
-   is grey too. These come after the tints, so a state's colour wins over its agent's own. */
 .face.busy {
   --fc: light-dark(#7c7e85, #a8a8aa);
 }
@@ -405,7 +387,6 @@
 .face.done {
   --fc: var(--info);
 }
-/* Needing the person, it also swells out softly and back. */
 .face.you {
   --fc: var(--accent);
   animation: mm-call 1.8s ease-in-out infinite;
@@ -476,7 +457,6 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
-/* An island's head */
 .ih {
   height: 44px;
   flex: none;
@@ -522,7 +502,6 @@
   color: var(--t3);
 }
 
-/* Conversation */
 .chat {
   flex: 1;
   min-height: 0;
@@ -575,8 +554,6 @@
 .steps .ic {
   color: var(--t3);
 }
-/* A question to answer, or anything asked of the person in a card: neutral, its words in a strip of their own at the top,
-   the answers under it as a list to pick from, and what gives the answer at its foot. */
 .ask {
   border-radius: 12px;
   background: var(--island);
@@ -678,7 +655,6 @@
   font-variant-numeric: tabular-nums;
   color: var(--off);
 }
-/* A line the conversation says of itself, and why what was sent didn't go through. */
 .notice {
   margin: 0;
   text-align: center;
@@ -688,8 +664,6 @@
 .notice.problem {
   color: var(--ink);
 }
-/* The mark at work (kit.tsx WorkingMark): each head lifted 62 of the mark's own units and set down in the first 55% of
-   a 1.4 s beat; the front one's eyes shut and open once it has landed. */
 .wm {
   flex: none;
   overflow: visible;
@@ -754,8 +728,6 @@
   margin: 0 auto;
   padding: 10px 26px 18px;
 }
-/* A reply box and the buttons in its row are concentric: a button's corner is the box's less the room round it
-   (outer radius = inner radius + inset), and every button in the row is the send button's size. */
 .box {
   --outer-r: 16px;
   --inset: 8px;
@@ -801,7 +773,6 @@
   border-radius: calc(var(--outer-r) - var(--inset));
 }
 
-/* Changes */
 .files {
   flex: none;
   padding: 6px;
@@ -860,7 +831,6 @@
 .dl.minus {
   background: var(--del-bg);
 }
-/* Changes is one list of the changed files. A file opens in place: its changes show right under its row. */
 .flist {
   flex: 1;
   min-height: 0;
@@ -919,7 +889,6 @@
     transition: none;
   }
 }
-/* What happened to a file, in a word. */
 .tag {
   font: 600 11px / 17px var(--sans);
   padding: 0 6px;
@@ -935,7 +904,6 @@
   background: var(--well);
   color: var(--t2);
 }
-/* Asking the agent for a change on one line of a diff. */
 .dl.at {
   box-shadow: inset 2px 0 0 var(--accent);
 }
@@ -958,9 +926,6 @@
   font-weight: 600;
 }
 
-/* The utility island's tabs. Every tab is laid out the same way: its tools on top, what it shows, and at the bottom
-   what you can do with it. The window's root says which tab is open: t-changes, t-terminal, t-web or t-files.
-   A tool shows its name while the island is wide and only its glyph when it is narrow. */
 .ucol {
   width: 470px;
   flex: none;
@@ -1130,7 +1095,6 @@ button.field {
   color: var(--t3);
   opacity: 1;
 }
-/* The bottom of a tab: what you can do with what it shows. */
 .abar {
   flex: none;
   display: flex;
@@ -1148,7 +1112,6 @@ button.field {
   gap: 6px;
   min-width: 0;
 }
-/* Terminal: the screen is the panel's own colour, in either theme. */
 .tscreen {
   flex: 1;
   min-height: 0;
@@ -1166,7 +1129,6 @@ button.field {
   overflow: hidden;
   background: var(--sunk);
 }
-/* Files: the folder as a tree, the open file under it. */
 .tree .f {
   height: 28px;
 }
@@ -1177,7 +1139,6 @@ button.field {
   width: 13px;
   flex: none;
 }
-/* Pull request and Issues: titled groups of rows, and cards for a comment or an issue. */
 .scroll {
   flex: 1;
   min-height: 0;
@@ -1207,8 +1168,6 @@ button.field {
   opacity: 0.45;
   cursor: default;
 }
-/* Info: what this agent is doing, how it is set up and what it holds, as short rows under small titles. It is not
-   one of the tabs: the chat's info button opens it over the utility island, and closing it gives the tabs back. */
 .infop {
   position: absolute;
   inset: 0;
@@ -1280,7 +1239,6 @@ button.field {
   }
 }
 
-/* Lists, facts and cards */
 .items {
   flex: 1;
   min-height: 0;
@@ -1379,7 +1337,6 @@ button.field {
   font-size: 12.5px;
 }
 
-/* The other screens: what is waiting, agents side by side, a board, the machines, and the sheet for a move. */
 .grid3 {
   min-height: 0;
   display: grid;
@@ -1506,7 +1463,6 @@ button.field {
   flex-direction: column;
   overflow: hidden;
 }
-/* A card's ring is drawn inside its edge, never past it: nothing of a card shows beyond its own box. */
 .card.hot {
   outline: 1.5px solid var(--accent);
   outline-offset: -1.5px;
@@ -1532,8 +1488,6 @@ button.field {
   font-size: 12.5px;
 }
 
-/* The shelves: what agents are made of. Each is a list on the left and the picked thing on the right. A profile,
-   a team, a skill or a key wears a square tile; only an agent wears a face. */
 .shelf {
   width: 400px;
   flex: none;
@@ -1551,7 +1505,6 @@ button.field {
   font-weight: 600;
   color: var(--ink);
 }
-/* A team: its profiles on a small board, joined by lines that say what one hands to the next. */
 .node {
   position: absolute;
   width: 232px;

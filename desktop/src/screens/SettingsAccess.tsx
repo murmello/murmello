@@ -7,14 +7,11 @@ import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
 import { errorWords } from '../model/words.ts';
 
-/** Settings' hooks: the programs this machine's engine runs as agents change. */
-
 const says = (error: unknown) =>
   error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
     ? errorWords(error.code)
     : 'Something went wrong. Try again in a moment.';
 
-/** What each event is, in words. */
 const eventWords: Record<(typeof lifecycleEventTypes)[number], string> = {
   'agent.turn.started': 'A turn starts',
   'agent.turn.ended': 'A turn ends',
@@ -23,14 +20,11 @@ const eventWords: Record<(typeof lifecycleEventTypes)[number], string> = {
   'agent.ended': 'It is archived',
 };
 
-/** A list read from this machine's engine, kept under a name: it shows as last read while it is read again, and is
- *  read again on demand. Null until there has ever been one. */
 function useEngineList<T>(name: string, read: () => Promise<T[]> | undefined): [T[] | null, () => void] {
   const { value, again } = useKept<T[]>(
     name,
     async () => {
       const asked = read();
-      // With no engine reached nothing is read, and what was kept stays.
       if (!asked) throw new Error('The engine isn’t reached.');
       return asked.catch((error: unknown) => {
         toast(says(error));
@@ -44,14 +38,11 @@ function useEngineList<T>(name: string, read: () => Promise<T[]> | undefined): [
 
 const readHooks = () => engineOf('this')?.hooks();
 
-/** A command as typed: words split at spaces, a quoted part kept whole. */
 function splitCommand(typed: string): string[] {
   return [...typed.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((match) => match[1] ?? match[2] ?? match[3] ?? '');
 }
 const joinCommand = (command: string[]) => command.map((word) => (/\s/.test(word) ? `"${word}"` : word)).join(' ');
 
-/** The programs the engine runs when something happens to an agent: each on its events, with the event's JSON on its
- *  input. Every change saves the whole list. */
 export function Hooks() {
   const [hooks, again] = useEngineList<Hook>('hooks', readHooks);
   const [command, setCommand] = useState('');

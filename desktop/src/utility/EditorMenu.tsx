@@ -13,10 +13,6 @@ export const editorWords = {
   none: 'No editor found. Install VS Code, Cursor, Zed or Windsurf.',
 };
 
-/** Open in editor, as the Swift app offers it (`EditorOpenMenu`): the editors installed here, each opening the agent's
- *  folder (or `file`) where its work is on this machine, or its branch checked out here where it is on GitHub, which
- *  each option says first. Where it is neither, or a source has no editors to offer, there is nothing to press.
- *  `glyph` draws it as a small glyph alone, for a row of them beside what they act on. */
 export function EditorMenu({
   agent,
   file,
@@ -32,8 +28,6 @@ export function EditorMenu({
 }) {
   const source = useSource();
   const { editorsFor } = source;
-  // The editors as last found at once, and looked for again behind them: as it opens, and whenever what it watches
-  // changes.
   const { value: editors, again } = useKept<Editor[] | null>(editorsFor ? `editors\n${agent.id}` : null, () =>
     editorsFor ? editorsFor(agent.id) : Promise.reject(new Error('Editors aren’t looked for here.')),
   );

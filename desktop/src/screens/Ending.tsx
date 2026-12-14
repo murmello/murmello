@@ -10,34 +10,24 @@ import { go, setRenaming, ui } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { Ask } from './Ask.tsx';
 
-// Archiving and deleting, asked first wherever they are offered: an agent's menus, and the archived agents. An agent
-// archived is one its engine ended: it stops, and stays where it can be started again until its engine removes it.
-// One deleted while it runs is ended and then deleted, and never stands in Archived.
-
 type Asking =
   | { kind: 'end'; agents: string[] }
   | { kind: 'delete'; agent: Agent }
   | { kind: 'delete-ended'; agents: string[] };
 
 const asking = createStore<Asking | null>(null);
-/** Asks first whether to archive one agent, or several picked together. */
 export const askToEnd = (agents: string | string[]) =>
   asking.set({ kind: 'end', agents: typeof agents === 'string' ? [agents] : agents });
-/** Asks first whether to delete an agent that runs for good, without archiving it. The agent is kept as it was asked
- *  about: ending it takes it from the agents the question would otherwise look it up in. */
 export const askToDelete = (agent: Agent) => asking.set({ kind: 'delete', agent });
-/** Asks first whether to delete these archived agents for good. */
 export const askToDeleteEnded = (agents: string[]) => asking.set({ kind: 'delete-ended', agents });
 const close = () => asking.set(null);
 
 const failed = (problem: unknown, otherwise: string) => (problem instanceof Error ? problem.message : otherwise);
-/** An agent's page that is gone gives way to Needs you. */
 const leave = (agents: string[]) => {
   const route = ui.get().route;
   if (route.screen === 'agent' && agents.includes(route.agent)) go({ screen: 'needs-you' });
 };
 
-/** What archiving agents stops, said where one of them is busy: a turn under way, or a question nobody answered. */
 export function stopsWords(agents: Agent[]): string | null {
   const busy = agents.filter((agent) => agent.status !== 'idle');
   if (!busy.length) return null;
@@ -48,15 +38,12 @@ export function stopsWords(agents: Agent[]): string | null {
   return `${busy.length} of them are working or waiting for you: they stop.`;
 }
 
-/** Archives agents one after another, each as its own Archive does. The names of those that couldn't be. */
 export async function endEach(end: Source['end'], agents: Agent[]): Promise<string[]> {
   const missed: string[] = [];
   for (const agent of agents) await end(agent.id).catch(() => missed.push(agent.name));
   return missed;
 }
 
-/** The menu an agent's row or tile offers at the mouse's other button: open it, rename it where its name stands in its
- *  conversation's head, archive it, or delete it. */
 export function agentMenu(event: MouseEvent, agent: Agent) {
   openContextMenu(
     event,
@@ -77,7 +64,6 @@ export function agentMenu(event: MouseEvent, agent: Agent) {
   );
 }
 
-/** Starts an archived agent again and shows it. */
 export function startAgain(source: Source, agent: EndedAgent): Promise<void> {
   return source.runAgain(agent.id).then(
     () => go({ screen: 'agent', agent: agent.id }),
@@ -85,7 +71,6 @@ export function startAgain(source: Source, agent: EndedAgent): Promise<void> {
   );
 }
 
-/** The menu an archived agent's row offers at the mouse's other button: open it, start it again, or delete it. */
 export function archivedMenu(event: MouseEvent, agent: EndedAgent, source: Source) {
   openContextMenu(
     event,
@@ -107,7 +92,6 @@ export function archivedMenu(event: MouseEvent, agent: EndedAgent, source: Sourc
 function EndAgents({ agents: asked }: { agents: Agent[] }) {
   const source = useSource();
   const keptDays = useWorld((world) => world.engine.keptDays);
-  // Those asked about, as they were: one archived while the others still are keeps the question as it was put.
   const [agents] = useState(asked);
   const [busy, setBusy] = useState(false);
   const one = agents.length === 1 ? agents[0]! : null;
@@ -213,7 +197,6 @@ function DeleteAgent({ agent }: { agent: Agent }) {
 
 function DeleteEnded({ agents }: { agents: EndedAgent[] }) {
   const source = useSource();
-  // Those asked about, as they were: each one deleted leaves the list while the rest still go.
   const [ended] = useState(agents);
   const [busy, setBusy] = useState(false);
   const remove = async () => {
@@ -258,8 +241,6 @@ function DeleteEnded({ agents }: { agents: EndedAgent[] }) {
   );
 }
 
-/** The question asked, over the window. One whose agent has gone meanwhile is dropped; deleting an agent that runs
- *  keeps its question while the agent ends under it. */
 export function EndingAsks() {
   const asked = useStore(asking, (state) => state);
   const all = useWorld((world) => world.agents);

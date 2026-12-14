@@ -2,13 +2,8 @@ import type { Agent, EndedAgent } from './types.ts';
 
 const DAY = 86_400_000;
 
-/** What an archived agent's worktree holds, as a sentence's end says it. */
 const held = { changes: 'changes that aren’t committed', commits: 'commits that haven’t landed' } as const;
 
-/**
- * When an archived agent is removed, said short for a list (`12 d`, `Kept`) and whole for its page and a tip. One
- * that holds work is kept until that work is dealt with; nothing is said of one whose engine removes none.
- */
 export function removalWords(agent: EndedAgent, now: number): { short: string; whole: string } | null {
   if (agent.holds) return { short: 'Kept', whole: `Kept while its worktree holds ${held[agent.holds]}` };
   if (agent.removedAt === null) return null;
@@ -17,7 +12,6 @@ export function removalWords(agent: EndedAgent, now: number): { short: string; w
   return { short: `${days} d`, whole: days === 1 ? 'Removed tomorrow' : `Removed in ${days} days` };
 }
 
-/** What archiving does, said where it is asked: with the days an engine keeps an agent, where it says them. */
 export function archiveWords(count: number, keptDays: number | undefined): string {
   const one = count === 1;
   const stays = one
@@ -27,7 +21,6 @@ export function archiveWords(count: number, keptDays: number | undefined): strin
   return `${stays} After ${keptDays} days ${one ? 'it is' : 'each is'} removed, unless its worktree holds work that hasn’t landed.`;
 }
 
-/** What deleting archived agents for good takes with them. */
 export function deleteWords(agents: EndedAgent[]): { lede: string; warn: string | null } {
   const one = agents.length === 1 ? agents[0] : undefined;
   const losing = agents.filter((agent) => agent.holds === 'changes');
@@ -49,7 +42,6 @@ export function deleteWords(agents: EndedAgent[]): { lede: string; warn: string 
   };
 }
 
-/** What deleting an agent that still runs takes with it: it is stopped first, and nothing of it is kept in Archived. */
 export function deleteNowWords(agent: Agent): string {
   return agent.worktree
     ? 'It stops, and its conversation and its worktree’s folder go, with any changes there that aren’t committed. It can’t be started again. Its branch and its commits stay in the repository.'

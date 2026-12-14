@@ -3,8 +3,6 @@ import type { Profile, ProfileSource } from '../model/profiles.ts';
 import { call, EngineError } from './client.ts';
 import { type Json, number, object, objects, string, strings } from './json.ts';
 
-/** A machine's profiles, through its engine's routes (`contract/src/profile-routes.ts`). */
-
 const text = (value: unknown, key: string): string | null => string(value, key) ?? null;
 
 function profileOf(read: Json | undefined): Profile | null {

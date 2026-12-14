@@ -4,7 +4,6 @@ import { cx, Icon, useDismiss } from '../kit.tsx';
 import { addQuote } from '../model/quotes.ts';
 import { DictateButton, Dictated, useDictation } from './Dictate.tsx';
 
-/** Where the words picked in the conversation are on the screen, and the words. */
 interface Picked {
   text: string;
   x: number;
@@ -12,16 +11,11 @@ interface Picked {
   bottom: number;
 }
 
-/** The sheet's width, and how far it keeps from the window's edges. */
 const WIDE = 380;
 const EDGE = 12;
-/** How long what is picked must stay picked before Quote shows: about the gap between a quick double press's two. */
 const SETTLE = 200;
-/** How far the conversation may scroll, by accident, before the bar or the sheet goes. */
 const SLACK = 48;
 
-/** What is picked in the conversation now: words inside it, else nothing. Only the agent's words are quoted: a pick
- *  that takes in any of the person's own messages, even partly, offers nothing. */
 function pickedIn(chat: HTMLElement): Picked | null {
   const selection = document.getSelection();
   if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
@@ -34,14 +28,8 @@ function pickedIn(chat: HTMLElement): Picked | null {
   return { text, x: box.left + box.width / 2, top: box.top, bottom: box.bottom };
 }
 
-/**
- * Words picked in the conversation offer to be quoted: Quote, over them, opens a small sheet under them with the words
- * and a field to add something to them; Return puts the quote (and what was added) in the reply box, to go with the
- * next message. Nothing is sent from here.
- */
 export function QuoteSelection({ chat, agent }: { chat: RefObject<HTMLElement | null>; agent: string }) {
   const [picked, setPicked] = useState<Picked | null>(null);
-  // The words being quoted, taken as Quote is pressed: the sheet keeps them whatever happens to the selection after.
   const [quoting, setQuoting] = useState<Picked | null>(null);
   const writing = quoting !== null;
   const held = useRef(false);
@@ -49,16 +37,12 @@ export function QuoteSelection({ chat, agent }: { chat: RefObject<HTMLElement | 
   const [note, setNote] = useState('');
   const sheet = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
-  // What is added to a quote can be said as well as typed, as in the reply box.
   const dictation = useDictation(field, note, setNote);
 
-  // Read a moment after a press or a key lets go, and only if nothing was pressed since: a selection being dragged
-  // out, or a word picked by the first press of a double or triple one, never shows the bar on its way.
   useEffect(() => {
     const node = chat.current;
     if (!node) return;
     let wait = 0;
-    /** Where the conversation was scrolled to when the bar showed. */
     let from = node.scrollTop;
     const look = () => {
       window.clearTimeout(wait);
@@ -73,7 +57,6 @@ export function QuoteSelection({ chat, agent }: { chat: RefObject<HTMLElement | 
       window.clearTimeout(wait);
       if (!held.current) setPicked(null);
     };
-    // A nudge of a scroll (one by accident) keeps the bar on the words; scrolled further, the bar and the sheet go.
     let frame = 0;
     const moved = () => {
       cancelAnimationFrame(frame);
@@ -116,7 +99,6 @@ export function QuoteSelection({ chat, agent }: { chat: RefObject<HTMLElement | 
   const words = quoting ?? picked;
   if (!words) return null;
   const left = Math.min(Math.max(EDGE, words.x - WIDE / 2), window.innerWidth - WIDE - EDGE);
-  // Where Quote was, over the words; under them where there is no room over.
   const over = words.top - 8 - 150 > 0;
   const done = () => {
     const put = (said: string) => {
@@ -124,7 +106,6 @@ export function QuoteSelection({ chat, agent }: { chat: RefObject<HTMLElement | 
       document.getSelection()?.removeAllRanges();
       close();
     };
-    // Said while listening, the last words settle first, and go with it.
     if (dictation.active) void dictation.finish().then(put);
     else put(note);
   };
@@ -173,7 +154,6 @@ export function QuoteSelection({ chat, agent }: { chat: RefObject<HTMLElement | 
       <div className="quote-bar" style={{ left: words.x, top: words.top - 8 }}>
         <button
           type="button"
-          // Taken as it is pressed, before the press can clear what is picked; a key presses it too.
           onPointerDown={(event) => {
             event.preventDefault();
             setQuoting(words);

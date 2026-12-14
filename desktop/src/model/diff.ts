@@ -1,17 +1,8 @@
-// A file's diff as the server sends it (git's unified diff from its first hunk), read into lines for Unified and paired
-// into rows for Side by side: the Mac's UnifiedDiff (Sources/MurmurCore/UnifiedDiff.swift). No page code here:
-// backend/tests/web-app-front.test.ts imports it.
-
 export type LineKind = 'context' | 'added' | 'deleted' | 'hunk';
-/** One line: its number before (context, deleted) and after (context, added); neither for a hunk's header. */
 export type Line = { kind: LineKind; old?: number; new?: number; text: string };
-/** One side of a side-by-side row. */
 export type Side = { number?: number; text: string; kind: LineKind };
-/** A row: a side is missing where the line has no counterpart (a filler). */
 export type Row = { left?: Side; right?: Side };
 
-/** The lines of `diff`, numbered from each hunk's header; a header between hunks is kept as a `hunk` line (the text
- *  after its second `@@`), "\ No newline at end of file" is dropped, and so is anything before the first hunk. */
 export function parse(diff: string): Line[] {
   const lines: Line[] = [];
   let old = 0,
@@ -21,7 +12,6 @@ export function parse(diff: string): Line[] {
   if (!body) return [];
   for (const raw of body.split('\n')) {
     if (raw.startsWith('@@')) {
-      // "@@ -a,b +c,d @@ context": the numbers the next lines start at.
       const parts = raw.split(' ').filter(Boolean);
       const start = (prefix: string) => {
         const part = parts.find((each) => each.startsWith(prefix) && each.length > 1);
@@ -54,8 +44,6 @@ export function parse(diff: string): Line[] {
   return lines;
 }
 
-/** Side by side: context on both sides; within each change, the deleted lines on the left beside the added ones on the
- *  right, the shorter side left empty so the rows line up. */
 export function sideBySide(lines: Line[]): Row[] {
   const rows: Row[] = [];
   let deleted: Line[] = [],

@@ -12,16 +12,8 @@ import {
 import type { Agent } from '../model/types.ts';
 import { useSource } from '../world.tsx';
 
-/**
- * Signing a profile in, wherever it is asked for: on its card among the agent profiles, over the reply box of an agent on it,
- * and where a new agent is made on it. The sign-in is Claude Code's own, finished in a browser.
- */
-
-/** What went wrong, in the words it came with. */
 const saying = (problem: unknown, otherwise: string) => (problem instanceof Error ? problem.message : otherwise);
 
-/** Starting and giving up a profile's sign-in. While one is under way the profile is read again until Claude Code is
- *  done (signed in, given up, or out of time), and each reading is handed to `change`. */
 export function useSignIn(machine: string, profile: Profile, change: (profile: Profile) => void) {
   const source = useSource();
   const [busy, setBusy] = useState(false);
@@ -50,7 +42,6 @@ export function useSignIn(machine: string, profile: Profile, change: (profile: P
       .signIn(machine, id)
       .then(
         (url) => {
-          // Claude Code opened a browser where it runs: for another machine, the page is opened on this one.
           if (machine !== 'this' && url) source.profiles.open(url);
           change({ ...profile, signIn: { url } });
         },
@@ -62,8 +53,6 @@ export function useSignIn(machine: string, profile: Profile, change: (profile: P
   return { busy, start, cancel };
 }
 
-/** A sign-in under way. On this computer Claude Code opened the browser itself; for another machine the page opens
- *  here, and ends with a code to paste back. */
 export function SigningIn({ machine, profile, cancel }: { machine: string; profile: Profile; cancel: () => void }) {
   const source = useSource();
   const [code, setCode] = useState('');
@@ -130,8 +119,6 @@ export function SigningIn({ machine, profile, cancel }: { machine: string; profi
   );
 }
 
-/** A signed-out profile, said where an agent on it is made or written to, with the way to sign it in right there:
- *  what it means for the agent and a Sign in button, then the sign-in itself while it is under way. */
 export function SignInAsk({
   machine,
   profile,
@@ -141,7 +128,6 @@ export function SignInAsk({
   machine: string;
   profile: Profile;
   change: (profile: Profile) => void;
-  /** The agent that can't answer, in words: `this agent`, `the agent`. */
   whose: string;
 }) {
   const { busy, start, cancel } = useSignIn(machine, profile, change);
@@ -161,8 +147,6 @@ export function SignInAsk({
   );
 }
 
-/** Over an agent's reply box while the profile it is on is signed out: the box stands on the strip's foot. Nothing
- *  shows for a signed-in profile, for one not read yet, or for an agent of another coding agent. */
 export function ProfileSignInLine({ agent }: { agent: Agent }) {
   const source = useSource();
   const { machine } = agent;

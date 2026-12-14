@@ -3,10 +3,6 @@ import { Icon, IconButton } from '../kit.tsx';
 import { byLine, type Found, findIn, type Hit } from '../model/changes-find.ts';
 import type { ChangedFile } from '../model/types.ts';
 
-/** Find in Changes as the pane keeps it: the words being looked for, every place they stand in the files
- *  (`model/changes-find.ts`), and the one find is on. Until the person goes to a place, find is on the first one in
- *  or after the file at the top of what shows (`top`), so going on starts from where they are reading, not from the
- *  first file. `order` is the order a file's lines are drawn in, where it is not their own. */
 export function useFind(files: readonly ChangedFile[], order?: (file: ChangedFile) => readonly number[]) {
   const [state, setState] = useState<{ words: string; top: number; at: number | null } | null>(null);
   const words = state?.words ?? '';
@@ -25,14 +21,11 @@ export function useFind(files: readonly ChangedFile[], order?: (file: ChangedFil
     shown: state !== null,
     words,
     count: found.length,
-    /** The place find is on among all that was found, or -1 when nothing was. */
     at,
     hits,
     open: () => setState((now) => now ?? { words: '', top: 0, at: null }),
     close: () => setState(null),
     type: (typed: string, topFile: number) => setState({ words: typed, top: topFile, at: null }),
-    /** Goes to the place after the one find is on (1) or the one before (-1), around the ends, and answers it. The
-     *  first time on after the words change goes to the place find is on already, which has not been gone to yet. */
     step(by: 1 | -1): Found | undefined {
       if (!state || !found.length) return undefined;
       const next = state.at === null && by > 0 ? at : (at + by + found.length) % found.length;
@@ -42,7 +35,6 @@ export function useFind(files: readonly ChangedFile[], order?: (file: ChangedFil
   };
 }
 
-/** A text with the places found in it marked, the one find is on (`at`) more strongly. */
 export function marked(text: string, hits: Hit[] | undefined, at: number): ReactNode {
   if (!hits) return text;
   const parts: ReactNode[] = [];
@@ -60,8 +52,6 @@ export function marked(text: string, hits: Hit[] | undefined, at: number): React
   return parts;
 }
 
-/** Find's bar, under the tab's tools: the words, which place of how many find is on, the place before and the one
- *  after, and closing. Return goes on to the next place, with Shift back to the one before; Escape closes the bar. */
 export function FindBar({
   field,
   words,

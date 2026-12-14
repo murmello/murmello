@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 
-/** A question over the window, answered here: the page's own, not one of the window's sheets. */
 export function Ask({
   title,
   children,

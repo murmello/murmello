@@ -1,8 +1,6 @@
 import { Button, Icon } from '../kit.tsx';
 import { useSource, useWorld } from '../world.tsx';
 
-/** An agent's coding agent refused to work for want of a sign-in. It is signed in as the person signs it in, in its own
- *  terminal command; Try again says what was said last again. */
 export function NotConnected({
   runtime: type,
   agent,

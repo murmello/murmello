@@ -36,11 +36,8 @@ import { ReplyOver } from './ReplyOver.tsx';
 
 const empty: Conversation = { entries: [], working: null };
 
-/** The widest the utility island may be in a stage this wide, the conversation keeping its room. */
 export const widest = (stage: number, gap: number): number => widestSide(stage, gap, UTILITY);
 
-/** An archived agent's page: its conversation as it was, read without starting it, when it is removed, and Start to
- *  run it again. One that was deleted is gone. */
 function EndedScreen({ id }: { id: string }) {
   const source = useSource();
   const ended = useWorld((world) => world.ended.find((each) => each.id === id));
@@ -88,10 +85,8 @@ function EndedScreen({ id }: { id: string }) {
   );
 }
 
-/** A utility island in a pane beside others may narrow further, so the conversation keeps its room. */
 const SHARED = { ...UTILITY, min: 240 } as const;
 
-/** The side of a box a point is nearest, as a fraction across and down it. */
 function edgeAt(x: number, y: number): Edge {
   const across = Math.min(x, 1 - x);
   const down = Math.min(y, 1 - y);
@@ -99,12 +94,6 @@ function edgeAt(x: number, y: number): Edge {
   return y < 0.5 ? 'top' : 'bottom';
 }
 
-/**
- * One agent's pane: its conversation and its own utility island, as wide as the person dragged it. An agent dragged
- * from the sidebar over it shows where it would open, the half of the pane nearest the pointer, and dropped there,
- * splits the pane with it. An issue dragged from an Issues tab is dropped on its conversation (`IssueDrop`). With
- * others beside it, its head can close it.
- */
 function AgentPane({
   id,
   corner,
@@ -117,7 +106,6 @@ function AgentPane({
   place?: CSSProperties;
 }) {
   const agent = useWorld((world) => world.agents.find((each) => each.id === id));
-  // Until its conversation has said anything, it is drawn empty.
   const conversation = useWorld((world) => world.conversations[id]) ?? empty;
   const utility = useStore(ui, (state) => panelShown(state, id));
   const full = useStore(ui, (state) => state.utilityFull && state.route.screen === 'agent' && state.route.agent === id);
@@ -125,21 +113,17 @@ function AgentPane({
   const info = useStore(ui, (state) => viewOf(state, id).info);
   const limits = together ? SHARED : UTILITY;
   const column = useSideColumn(width, limits, setUtilityWidth);
-  // Where a dragged agent would open is drawn straight onto the wash, never through the page: a drag draws nothing
-  // else again.
   const wash = useRef<HTMLDivElement>(null);
   const aim = (at: Edge | null) => {
     const node = wash.current;
     if (!node || node.dataset.edge === (at ?? '')) return;
     if (at && !node.dataset.edge) {
-      // Shown afresh, it starts on its half rather than gliding there from the last one.
       node.classList.add('still');
       node.dataset.edge = at;
       void node.offsetWidth;
       node.classList.remove('still');
     } else node.dataset.edge = at ?? '';
   };
-  // A drag ended anywhere (dropped elsewhere, or let go with Escape) takes the wash away.
   // biome-ignore lint/correctness/useExhaustiveDependencies: aim reads the wash through its ref
   useEffect(() => {
     const ended = () => aim(null);
@@ -150,7 +134,6 @@ function AgentPane({
       window.removeEventListener('drop', ended);
     };
   }, []);
-  // One that ended or went away while beside others leaves its place to them.
   useEffect(() => {
     if (!agent && together) closePane(id);
   }, [agent, together, id]);
@@ -170,7 +153,6 @@ function AgentPane({
         data-agent={id}
         className={cx('isles agent-pane', !utility && 'util-closed', full && 'util-full')}
         ref={column.stage}
-        // Named for the screen's pictures of it when panes open and close (`glided`): one name an agent.
         style={
           {
             ...place,
@@ -202,7 +184,6 @@ function AgentPane({
         }}
       >
         <section className="isle grow talk" aria-label={`Conversation with ${agent.name}`}>
-          {/* At full size the tabs' island is alone on the pane, and its head is the one under the window's corner. */}
           <header className={cx('ih', corner && !full && 'under-corner')}>
             <Face tint={agent.face} status={agent.status} agent={agent.id} size="lg" />
             <AgentName agent={agent} />
@@ -221,8 +202,6 @@ function AgentPane({
           </header>
           <FolderNoticeBanner agent={agent} />
           <ReplyOver>
-            {/* A view of its own for each agent: where the last one was scrolled to and which of its entries were
-                new don't carry into this one, which opens at its end. */}
             <Chat agent={id} conversation={conversation} key={id} />
             <Composer agent={agent} working={working} />
             <IssueDrop agent={agent} />
@@ -245,7 +224,6 @@ function AgentPane({
   );
 }
 
-/** Where each agent's pane lies in the space, as fractions of it, from the top left. */
 interface Spot {
   agent: string;
   x: number;
@@ -261,7 +239,6 @@ function spotsOf(node: Panes, x = 0, y = 0, w = 1, h = 1): Spot[] {
     : [...spotsOf(node.a, x, y, w, h / 2), ...spotsOf(node.b, x, y + h / 2, w, h / 2)];
 }
 
-/** A spot as a pane's place: its share of the space, less half the gap on each side it shares with another. */
 function placeOf({ x, y, w, h }: Spot): CSSProperties {
   const near = (at: number) => (at > 0.001 && at < 0.999 ? 'var(--gap) / 2' : '0px');
   return {
@@ -272,11 +249,6 @@ function placeOf({ x, y, w, h }: Spot): CSSProperties {
   };
 }
 
-/**
- * An agent's page: its pane alone, or beside the agents dragged next to it. Every pane is laid in one space by its
- * place, the same pane whatever the split around it, so nothing in a pane is made again when the split changes, and
- * the screen glides each to its new place (`glided`). Only the top left one's head lies under the window's corner.
- */
 export function AgentScreen({ id }: { id: string }) {
   const kept = useStore(ui, (state) => state.panes);
   const route = useStore(ui, (state) => state.route);

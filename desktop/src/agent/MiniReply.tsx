@@ -3,7 +3,6 @@ import { Icon } from '../kit.tsx';
 import type { Agent } from '../model/types.ts';
 import { useSource } from '../world.tsx';
 
-/** The one-line reply box under an agent that is one of several on the screen. Return sends. */
 export function MiniReply({ agent }: { agent: Agent }) {
   const source = useSource();
   const [text, setText] = useState('');

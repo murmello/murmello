@@ -1,7 +1,3 @@
-/** The app's menu. What it offers beyond the system's own items are commands the interface carries out: the menu only
- *  names them. Their keys are the interface's own (`src/lib/keys.ts`), which takes a key before the menu does, so a
- *  key is acted on once. */
-
 import { app, BrowserWindow, Menu, type MenuItemConstructorOptions } from 'electron';
 import { type Command, channel } from './bridge.ts';
 
@@ -9,8 +5,6 @@ function send(command: Command): () => void {
   return () => BrowserWindow.getFocusedWindow()?.webContents.send(channel.command, command);
 }
 
-/** How the menu reaches the app's window when it may have none open: it is brought forward, or made, and a command is
- *  told to its page once the page listens. */
 interface Reach {
   open(): BrowserWindow;
   tell(window: BrowserWindow, command: Command): void;
@@ -20,7 +14,6 @@ export const menuReaches = (how: Reach) => {
   reach = how;
 };
 
-/** A command for the app's window, opened for it where none is. */
 function inWindow(command: Command): () => void {
   return () => {
     if (!reach) return send(command)();
@@ -33,11 +26,9 @@ const settings: MenuItemConstructorOptions = {
   accelerator: 'CmdOrCtrl+,',
   click: send('settings'),
 };
-/** The app's menu. */
 export function installMenu(): void {
   const mac = process.platform === 'darwin';
   const template: MenuItemConstructorOptions[] = [
-    // On a Mac, Settings is in the app's own menu, where every Mac app keeps it.
     ...(mac
       ? ([
           {

@@ -1,13 +1,6 @@
 import { execFile } from 'node:child_process';
 import type { GitHubState, Outcome } from './bridge.ts';
 
-/**
- * GitHub on this computer, as its GitHub CLI (`gh`) is signed in: pull requests and pushes go through it, so the app
- * keeps no GitHub token of its own. A person whose CLI isn't signed in gives it a token here, and the CLI keeps it (in
- * the login keychain), and git is set to sign in with it too (`gh auth setup-git`).
- */
-
-/** An app started from the Dock gets a short PATH: where Homebrew and the like put `gh` is looked in too. */
 const PATH = [process.env.PATH ?? '', '/opt/homebrew/bin', '/usr/local/bin', `${process.env.HOME ?? ''}/.local/bin`]
   .filter(Boolean)
   .join(':');
@@ -38,7 +31,6 @@ export async function gitHubState(): Promise<GitHubState> {
   return { cli: 'ready', login: user.ok && user.out ? user.out : null };
 }
 
-/** Signs the GitHub CLI in with a token (a classic or fine-grained personal access token), and git with it. */
 export async function connectGitHub(token: string): Promise<Outcome<GitHubState>> {
   const given = token.trim();
   if (!given || /\s/.test(given)) return { failed: 'issues_fields_missing' };

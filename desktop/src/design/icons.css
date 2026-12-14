@@ -1,7 +1,3 @@
-/* The app's glyphs, our own set on a 24-point grid stroked at 2 (about 1.7 at 20px): frames rounded to a quarter of
-   their size, lines with round ends, and the small parts (a bar, a dot, an eye) drawn solid. The gear's rim is traced from
-   r = 8.1 + 1.4·tanh(2.2·cos 6θ)/tanh 2.2, six teeth with no corners. Each is drawn as a mask so it takes its text's
-   colour. At 20px a glyph stands as tall as the window corner's (14px of ink), so every glyph matches those. */
 .ic {
   display: inline-block;
   flex: none;

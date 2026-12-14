@@ -24,8 +24,6 @@ import { useSource, useWorld } from '../world.tsx';
 import { AppMark } from './AppMark.tsx';
 import { Wordmark } from './Wordmark.tsx';
 
-/** The hidden sidebar floats over the page while the pointer is on its button or on the sidebar itself, and waits a
- *  moment after the pointer leaves, so crossing the gap between the two doesn't drop it. */
 let leaving = 0;
 const peek = {
   onPointerEnter: () => {
@@ -38,10 +36,6 @@ const peek = {
   },
 };
 
-/** The window's own corner: room for the traffic lights, Murmello's mark and name beside them while the sidebar is
- *  shown, the sidebar's button, and Back and Forward through the screens visited. Those leave with the sidebar,
- *  so the corner over a page is no wider than before; the rest stays put. Back and Forward stay where the keyboard can
- *  reach them with nowhere to lead, so that pressing one to its end does not drop the keyboard's place. */
 export function Corner() {
   const hidden = useStore(ui, sidebarHidden);
   const back = useStore(ui, (state) => state.past.length > 0);
@@ -64,8 +58,6 @@ export function Corner() {
   );
 }
 
-/** The corner's place, told to the window a second time: empty boxes where its buttons are, written after
- *  everything the window is dragged by, so that none of it takes the buttons' presses (`app.css` says why). */
 export function CornerPlace() {
   return (
     <div className="chrome place" aria-hidden="true">
@@ -82,10 +74,8 @@ export function CornerPlace() {
   );
 }
 
-/** One of the sidebar foot's glyphs that leads to a page: lit while that page is shown, whatever part of it. */
 function FootButton({ to, icon, label, keys }: { to: Route; icon: string; label: string; keys?: string }) {
   const on = useStore(ui, (state) => state.route.screen === to.screen);
-  // A second press on the page shown puts it away: nothing is picked.
   return (
     <IconButton
       icon={icon}
@@ -98,7 +88,6 @@ function FootButton({ to, icon, label, keys }: { to: Route; icon: string; label:
   );
 }
 
-/** New agent: the page with nothing picked, where a new agent's first message is typed. Marked while it is shown. */
 function NewAgentRow() {
   const on = useStore(ui, (state) => state.route.screen === 'home');
   return (
@@ -126,14 +115,12 @@ function Row({
   agent,
 }: {
   to: Route;
-  /** The agent it opens: dragged onto a conversation, it opens beside it. */
   agent?: string;
   icon?: string;
   children: ReactNode;
   sub?: boolean;
   className?: string;
   menu?: (event: MouseEvent) => void;
-  /** Its shortcut, shown at its end while the pointer is on it. */
   keys?: string;
 }) {
   const on = useStore(ui, (state) => sameRoute(state.route, to));
@@ -143,7 +130,6 @@ function Row({
       className={cx('row', sub && 'sub', on && 'on', className)}
       data-screen={to.screen}
       aria-current={on ? 'page' : undefined}
-      // A second press on the page shown puts it away: nothing is picked.
       onClick={() => go(on ? { screen: 'home' } : to)}
       onContextMenu={menu}
       {...(agent
@@ -172,7 +158,6 @@ function AgentRow({ agent }: { agent: Agent }) {
   );
 }
 
-/** Whether the archived agents are listed under their row: folded away until the person asks for them. */
 const archivedOpen = createStore(false);
 
 function ArchivedRow({ agent, now }: { agent: EndedAgent; now: number }) {
@@ -196,8 +181,6 @@ function ArchivedRow({ agent, now }: { agent: EndedAgent; now: number }) {
   );
 }
 
-/** The archived agents, at the end of the list: one row that counts them, and each of them under it while it is
- *  open. The one whose page is shown is listed whether or not it is. */
 function Archived() {
   const ended = useWorld((world) => world.ended);
   const open = useStore(archivedOpen, (state) => state);
@@ -222,7 +205,6 @@ function Archived() {
 
 export function Sidebar() {
   const agents = useWorld((world) => world.agents);
-  // Each thing that waits, as the inbox counts: an agent's question, and each of its shells that waits.
   const needing = agents.reduce(
     (count, agent) =>
       count +
@@ -236,7 +218,6 @@ export function Sidebar() {
       <div className="side-in" {...peek}>
         <div className="side-top under-corner" />
         <nav className="nav" aria-label="What is running">
-          {/* Only the agents scroll: what is above them stays, however many there are. */}
           <div className="nav-top">
             <NewAgentRow />
             <button type="button" className="row find" aria-label="Search or run a command" onClick={openFind}>
@@ -246,7 +227,6 @@ export function Sidebar() {
             </button>
             <Row to={{ screen: 'needs-you' }} icon="inbox" keys={shiftedShortcut('Y')}>
               <span>Needs you</span>
-              {/* A count like every other here, in the tone of what needs you. */}
               {needing ? <em className={toneClass('you')}>{needing}</em> : null}
             </Row>
           </div>

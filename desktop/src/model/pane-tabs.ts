@@ -1,20 +1,11 @@
-// Tabs in panes, split side by side or one over the other: the Mac's PaneTabs (Sources/MurmurCore/PaneTabs.swift), for
-// the terminal and the preview alike. Pure layout: tabs are names (a shell's session,
-// `shell`, `shell-2`…; a preview's key, `web-1`…), never a socket or a frame, so the layout is saved as it is and a
-// restored name reattaches to what it named. One pane is focused: where a new tab opens and what a split goes beside.
-// Every change answers a new layout; nothing here is changed in place. No page code: the tests import it.
-
 export type Pane = { id: string; tabs: string[]; selected: string | null };
 export type Node = { pane: Pane } | { split: string; horizontal: boolean; fraction: number; first: Node; second: Node };
-/** Where a tab dropped on a pane goes: into it (`center`), or into a new pane on that side of it. */
 export type Edge = 'center' | 'left' | 'right' | 'top' | 'bottom';
 export type PaneTabs = { root: Node; focused: string; next: number };
 
 const horizontal = (edge: Edge) => edge === 'left' || edge === 'right';
 const leading = (edge: Edge) => edge === 'left' || edge === 'top';
 
-/** The edge a point in a pane falls on: within its outer quarter of a side, that side (the nearer when two), else the
- *  middle. `x` and `y` are fractions of the pane, 0 at its top left. */
 export function edgeAt(x: number, y: number): Edge {
   const near = (
     [
@@ -35,8 +26,6 @@ export const first = (tab: string): PaneTabs => ({
   next: 2,
 });
 
-// MARK: reading
-
 export function panes(layout: PaneTabs | Node): Pane[] {
   const node = 'root' in layout ? layout.root : layout;
   return 'pane' in node ? [node.pane] : [...panes(node.first), ...panes(node.second)];
@@ -44,7 +33,6 @@ export function panes(layout: PaneTabs | Node): Pane[] {
 export const tabs = (layout: PaneTabs) => panes(layout).flatMap((pane) => pane.tabs);
 export const paneOf = (layout: PaneTabs, tab: string) => panes(layout).find((pane) => pane.tabs.includes(tab));
 export const focusedPane = (layout: PaneTabs) => panes(layout).find((pane) => pane.id === layout.focused);
-/** The first name `prefix`, `prefix-2`, `prefix-3`… none of the tabs has: a new shell's. */
 export function nextName(layout: PaneTabs, prefix: string): string {
   const taken = new Set(tabs(layout));
   if (!taken.has(prefix)) return prefix;
@@ -52,7 +40,6 @@ export function nextName(layout: PaneTabs, prefix: string): string {
   while (taken.has(`${prefix}-${number}`)) number += 1;
   return `${prefix}-${number}`;
 }
-/** A new preview's key: `web-1`, `web-2`…, the first not taken. */
 export function nextNumbered(layout: PaneTabs, prefix: string): string {
   const taken = new Set(tabs(layout));
   let number = 1;
@@ -60,7 +47,6 @@ export function nextNumbered(layout: PaneTabs, prefix: string): string {
   return `${prefix}-${number}`;
 }
 
-/** Each pane's place, as fractions of the whole (0 to 1), and each split's rule: what the page lays out. */
 export type Placed = {
   panes: { pane: Pane; x: number; y: number; w: number; h: number }[];
   rules: { split: string; horizontal: boolean; x: number; y: number; w: number; h: number; at: number }[];
@@ -87,8 +73,6 @@ export function place(layout: PaneTabs): Placed {
   walk(layout.root, 0, 0, 1, 1);
   return out;
 }
-
-// MARK: changing
 
 const updating = (node: Node, id: string, change: (pane: Pane) => Pane): Node =>
   'pane' in node
@@ -129,7 +113,6 @@ const resizing = (node: Node, split: string, value: number): Node =>
         second: resizing(node.second, split, value),
       };
 
-/** A tab clicked: in front of its pane, and its pane focused. */
 export function select(layout: PaneTabs, tab: string): PaneTabs {
   const pane = paneOf(layout, tab);
   return pane
@@ -139,7 +122,6 @@ export function select(layout: PaneTabs, tab: string): PaneTabs {
 export const focus = (layout: PaneTabs, pane: string): PaneTabs =>
   panes(layout).some((each) => each.id === pane) ? { ...layout, focused: pane } : layout;
 
-/** A new tab at the end of the focused pane, in front. */
 export function add(layout: PaneTabs, tab: string): PaneTabs {
   if (tabs(layout).includes(tab)) return select(layout, tab);
   return {
@@ -148,7 +130,6 @@ export function add(layout: PaneTabs, tab: string): PaneTabs {
   };
 }
 
-/** A new tab in a pane of its own beside the focused one (`edge` of it), focused. */
 export function split(layout: PaneTabs, tab: string, edge: Edge = 'right'): PaneTabs {
   if (tabs(layout).includes(tab)) return layout;
   const pane: Pane = { id: `p${layout.next}`, tabs: [tab], selected: tab };
@@ -159,8 +140,6 @@ export function split(layout: PaneTabs, tab: string, edge: Edge = 'right'): Pane
   };
 }
 
-/** Takes a tab out of its pane: the next one comes to the front, or the one before; an emptied pane goes and its
- *  split's other side takes its place (the last pane stays, empty). */
 function remove(layout: PaneTabs, tab: string): PaneTabs {
   const pane = paneOf(layout, tab);
   if (!pane) return layout;
@@ -187,8 +166,6 @@ function remove(layout: PaneTabs, tab: string): PaneTabs {
   };
 }
 
-/** A tab dropped on `target`: into it at `center`, else into a new pane on that side. Its old pane closes when it
- *  empties. Dropping the only tab of a pane on that pane's own edge changes nothing. */
 export function move(layout: PaneTabs, tab: string, target: string, edge: Edge): PaneTabs {
   const source = paneOf(layout, tab);
   if (!source || !panes(layout).some((pane) => pane.id === target)) return layout;
@@ -210,7 +187,6 @@ export function move(layout: PaneTabs, tab: string, target: string, edge: Edge):
   };
 }
 
-/** Closes a tab. Null when it was the last one: the caller decides what is left (a new one). */
 export function close(layout: PaneTabs, tab: string): PaneTabs | null {
   const all = tabs(layout);
   if (!all.includes(tab)) return layout;
@@ -222,10 +198,6 @@ export const resize = (layout: PaneTabs, splitId: string, fraction: number): Pan
   root: resizing(layout.root, splitId, Math.min(0.85, Math.max(0.15, fraction))),
 });
 
-// MARK: keeping
-
-/** A layout as it was saved, when it still reads as one: every pane with an id and its tabs, a selected tab it holds,
- *  no tab twice, a focused pane that exists. Anything else is no layout, never a failure. */
 export function restore(saved: unknown, named: RegExp): PaneTabs | null {
   if (typeof saved !== 'object' || saved === null) return null;
   const { root, focused, next } = saved as Record<string, unknown>;
@@ -291,19 +263,15 @@ export function restore(saved: unknown, named: RegExp): PaneTabs | null {
   };
 }
 
-// MARK: words (the Mac's PaneTabsWords)
-
 export const words = {
   newTerminal: 'New terminal',
   newPreview: 'New preview',
   openInSplit: 'Open in split',
   closeTab: 'Close',
 };
-/** A terminal tab's title: "Terminal", "Terminal 2"…, from its session's name. */
 export function terminalTitle(name: string): string {
   const number = /-(\d+)$/.exec(name);
   return number ? `Terminal ${Number(number[1])}` : 'Terminal';
 }
-/** A preview tab's title: its address without the scheme, else "New preview". */
 export const previewTitle = (address: string | undefined) =>
   address ? address.replace(/^https?:\/\//, '') : 'New preview';
