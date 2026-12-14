@@ -51,8 +51,7 @@ Each computer runs one engine. It starts the agents, keeps their conversations, 
 interface. It is a program of its own, in a repository of its own
 ([murmello-engine](https://github.com/murmello/murmello-engine)), installed, run and updated without the app. This
 repository holds the app: one of the engine's clients, which reaches it only through the API the engine declares, at
-the engine's loopback address. Closing the window stops no agent. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says
-how the app's parts fit.
+the engine's loopback address. Closing the window stops no agent.
 
 ## Run it from source
 
@@ -93,7 +92,6 @@ its data apart from an installed engine's, and never touches one.
 | `desktop/`  | The app: its interface (React), and the shell that hosts it (Electron).                  |
 | `client/`   | An agent's conversation as an app holds it, in TypeScript.                               |
 | `contract/` | The engine's API as this app was written against it, taken from the engine's repository. |
-| `docs/`     | How the parts fit: start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).              |
 
 ## The repositories
 
