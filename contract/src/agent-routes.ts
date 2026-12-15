@@ -7,7 +7,6 @@ import {
   agentSchemas,
   agentStates,
   agentWorktree,
-  boardId,
   branchName,
   ownProfile,
   profileId,
@@ -28,10 +27,6 @@ import {
 } from './conversation.ts';
 import { external, type Refusal, type Route, reuse, route, type SchemaRegistry } from './route.ts';
 
-/**
- * Every route an app uses for the agents on this computer: their records and lifecycle, conversation, terminal and
- * ports, files, git and worktree. The engine parses each body with the schema declared here.
- */
 export const agentRouteSchemas: SchemaRegistry = z.registry();
 const named = <T extends z.ZodType>(schema: T, id: string, description: string): T => {
   agentRouteSchemas.add(schema, { id, description });
@@ -42,11 +37,9 @@ for (const schema of [agentRecord, agentWorktree, agentActivity, agentNotice])
 for (const schema of [approval, approvalOption, conversationEvent])
   reuse(agentRouteSchemas, conversationSchemas, schema);
 
-/** A route about one agent: its id in the path. */
 export const agentPath = z.object({ id: agentId }).strict();
 
 const refuse = (status: number, code: string, when: string): Refusal => ({ status, code, when });
-/** The refusals of several steps a route takes, each once. */
 const all = (...lists: (Refusal | readonly Refusal[])[]): Refusal[] => {
   const kept = new Map<string, Refusal>();
   for (const each of lists.flat())
@@ -57,8 +50,6 @@ const all = (...lists: (Refusal | readonly Refusal[])[]): Refusal[] => {
 const agentNotFound = refuse(404, 'agent_not_found', 'No agent on this machine has that id');
 const agentNotRunning = refuse(409, 'agent_not_running', "It isn't running");
 const agentBusy = refuse(409, 'agent_busy', 'Its turn is running');
-
-// Making and running agents.
 
 const agentName = z
   .string()
@@ -85,7 +76,6 @@ export const worktreeRequest = named(
   'The worktree an agent works in: where it starts (by default the current branch), its branch (by default `murmello/<the agent’s name>`), what happens when it finishes a turn, and how its work lands.',
 );
 
-/** A terminal agent's program and its arguments, as it is run: the program first, by name or full path. */
 const agentCommand = z
   .array(z.string().refine((word) => !word.includes('\0')))
   .min(1)
@@ -136,7 +126,6 @@ export const createAgentRequest = named(
         .strict()
         .optional()
         .describe('Its first model and effort'),
-      board: boardId.optional(),
       sandbox: z
         .boolean()
         .optional()
@@ -219,11 +208,6 @@ const reportTitleRequest = named(
   'ReportTitleRequest',
   'The title of an agent’s session, as its coding agent has it.',
 );
-const agentBoardRequest = named(
-  z.object({ board: boardId.nullable() }).strict(),
-  'AgentBoardRequest',
-  'The board an agent goes on, or null to take it off one.',
-);
 const attachmentQuery = z
   .object({
     name: z
@@ -268,8 +252,6 @@ export const inbox = named(
   'What waits for the person, the longest waiting first. An agent has an item for each thing of its own that waits.',
 );
 
-// Live: the conversation, terminals and ports.
-
 const conversationCloses = {
   1000: 'The conversation ended: after a refusal it names, or the agent ended',
   4403: 'The caller may no longer read here: another computer’s, once this machine’s level is lowered to `off`',
@@ -279,7 +261,6 @@ const conversationCloses = {
   4404: 'No agent on this machine has that id',
 };
 
-/** A page of the conversation's log: after an event, before one, or the latest. */
 const conversationEventsQuery = z
   .object({
     since: z.coerce.number().int().min(0).optional().describe('The events numbered after this one, the oldest first'),
@@ -307,8 +288,6 @@ export const conversationEvents = named(
   "A page of an agent's conversation log.",
 );
 
-// Messages: to an agent from anyone, and from one agent to another along its board's lines.
-
 export const messageText = z.string().min(1).max(100_000);
 export const messageWhen = z
   .enum(['now', 'idle'])
@@ -333,47 +312,13 @@ export const sendMessageRequest = named(
   'SendMessageRequest',
   'A message for an agent, as if the person typed it.',
 );
-export const sendAsAgentRequest = named(
-  z
-    .object({
-      to: z
-        .string()
-        .min(1)
-        .max(64)
-        .describe('The agent it goes to: its id, or its handle on the board (`PromptSender`)'),
-      text: messageText,
-      when: messageWhen.optional(),
-    })
-    .strict(),
-  'SendAsAgentRequest',
-  'A message from one agent to another on its board.',
-);
 export const messageSent = named(
   z.object({ id: messageId, delivery }),
   'MessageSent',
   'A message the agent’s conversation took: its id (the `user` event it becomes carries it in `ids`) and what became of it.',
 );
-const peerList = named(
-  z.object({
-    peers: z.array(
-      z.object({
-        agent: agentId,
-        name: z.string(),
-        handle: z.string().describe('Its handle on the board'),
-        state: z.enum(agentStates),
-        may: z
-          .array(z.enum(['delegate_task', 'send_message']))
-          .describe('What the agent may do to it: what the line between them carries, or everything for the lead'),
-      }),
-    ),
-  }),
-  'PeerList',
-  'The agents on its board an agent may send a message to, in the order they were made; ended ones left out.',
-);
 
-/** A shell's place in a terminal route's path: `shell`, `shell-2`, `shell-3` … */
 const terminalPath = z.object({ id: agentId, name: z.string().regex(terminalNamePattern) }).strict();
-/** The terminal's query, each value as text. A value the engine can't read is its default, never refused. */
 const terminalQuery = z
   .object({
     cols: z.string().optional().describe('Its width, 1 to 1000; 80 otherwise'),
@@ -414,6 +359,47 @@ export const terminalOutput = named(
   }),
   'TerminalOutput',
   'What a terminal shows: what the person ran in it and what came out, as the agent reads it too.',
+);
+const terminalCommandsQuery = z
+  .object({
+    last: z.coerce.number().int().min(1).max(50).optional().describe('How many of the last commands; 10 otherwise'),
+    lines: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10_000)
+      .optional()
+      .describe('How many of the last lines of each one’s output; 200 otherwise'),
+  })
+  .strict();
+export const terminalCommand = named(
+  z.object({
+    line: z.string().nullable().describe('The line as it was typed; null when its shell didn’t say'),
+    output: z
+      .string()
+      .describe(
+        'What it printed, as plain text, colours and cursor moves taken out: its last lines, of its last 128 KiB',
+      ),
+    truncated: z.boolean().describe('Earlier lines of its output were left out'),
+    exit: z.number().int().nullable().describe('Its exit code; null while it runs, or when its shell didn’t say'),
+    startedAt: z.string(),
+    endedAt: z.string().nullable().describe('Null while it runs'),
+  }),
+  'TerminalCommand',
+  'One command a shell ran: its line, what it printed and how it ended, with no prompt or other command around it.',
+);
+export const terminalCommands = named(
+  z.object({
+    name: z.string(),
+    marked: z
+      .boolean()
+      .describe(
+        'Its shell marks where each command starts and ends, so its commands are kept. False for a shell the engine couldn’t teach to (neither zsh nor bash), for a terminal agent’s program, and for a terminal opened by an engine from before commands were kept: such a terminal has no commands here, and is read as text (`readTerminal`)',
+      ),
+    commands: z.array(terminalCommand).describe('The oldest first; one still running is the last'),
+  }),
+  'TerminalCommands',
+  'The last commands run in a terminal, as its shell marked them. The terminal keeps its last 50.',
 );
 const terminalNotFound = refuse(404, 'terminal_not_found', 'The agent has no terminal of that name');
 
@@ -476,8 +462,6 @@ const portStreamServerMessage = named(
   "Connected to the port, or couldn't be; the connection closes after a refusal.",
 );
 
-// Work: files.
-
 const filesCursor = z
   .string()
   .regex(/^o:\d{1,7}$/)
@@ -502,7 +486,6 @@ const filesSearchQuery = z
   })
   .strict();
 const filesPathQuery = z.object({ path: filesPath }).strict();
-/** The most a file written takes, in bytes. */
 export const fileWriteLimit = 20 * 1024 * 1024;
 const filesWriteQuery = z
   .object({
@@ -605,8 +588,6 @@ const filesWriting = [
   notFolder,
   refuse(409, 'files_exists', 'Something there has that name already'),
 ];
-
-// Work: git.
 
 const repoPath = z
   .string()
@@ -1044,8 +1025,6 @@ const joining = [
   changesInTheWay,
 ];
 
-// Work: the worktree.
-
 const worktreeMethod = z.enum(['merge', 'squash']);
 const worktreeChoice = named(
   z
@@ -1113,7 +1092,6 @@ export const agentRoutes: readonly Route[] = [
     answers: { 201: agentAnswer },
     refusals: [
       refuse(404, 'folder_not_found', 'No folder at that path'),
-      refuse(404, 'board_not_found', 'No board has that id'),
       refuse(404, 'profile_not_found', 'No profile has that id'),
       refuse(409, 'runtime_missing', "That coding agent isn't installed on this machine, or no driver drives it"),
       refuse(409, 'runtime_too_old', 'That coding agent is older than the release its driver speaks'),
@@ -1128,7 +1106,7 @@ export const agentRoutes: readonly Route[] = [
     group: agents,
     summary: 'Forks an agent’s conversation into a new agent, up to one of its events',
     description:
-      'The new agent holds a copy of the conversation up to that event, with a session of its coding agent’s own that remembers it; the source carries on untouched. It is made as `createAgent` makes one, copied from the source: the same coding agent, profile, mode, model and effort, sandboxed if the source is, on no board, and working in the folder the source’s coding agent was started in, as it is (a worktree of the source’s is worked in, not made again). It runs once its conversation is opened. Needs `start`.',
+      'The new agent holds a copy of the conversation up to that event, with a session of its coding agent’s own that remembers it; the source carries on untouched. It is made as `createAgent` makes one, copied from the source: the same coding agent, profile, mode, model and effort, sandboxed if the source is, and working in the folder the source’s coding agent was started in, as it is (a worktree of the source’s is worked in, not made again). It runs once its conversation is opened. Needs `start`.',
     params: agentPath,
     body: forkAgentRequest,
     answers: { 201: forkedAgent },
@@ -1202,17 +1180,6 @@ export const agentRoutes: readonly Route[] = [
     params: agentPath,
     answers: { 202: restartAnswer },
     refusals: [agentNotFound, refuse(409, 'agent_state_conflict', "It can't restart from where it is")],
-  }),
-  route({
-    operation: 'setAgentBoard',
-    method: 'POST',
-    path: '/v1/agents/{id}/board',
-    group: agents,
-    summary: 'Puts an agent on a board, or takes it off one',
-    params: agentPath,
-    body: agentBoardRequest,
-    answers: { 200: agentAnswer },
-    refusals: [agentNotFound, refuse(404, 'board_not_found', 'No board has that id')],
   }),
   route({
     operation: 'renameAgent',
@@ -1315,34 +1282,6 @@ export const agentRoutes: readonly Route[] = [
     ],
   }),
   route({
-    operation: 'sendAsAgent',
-    method: 'POST',
-    path: '/v1/agents/{id}/send',
-    group: live,
-    summary: 'This agent sends a message to another agent on its board, along the board’s lines',
-    description:
-      'Allowed when both are on the same board and a line from this agent to the other carries `send_message`, or one from the other to this agent does (an answer goes back without a line of its own), or either of them leads the board. Delivered as `sendMessage` delivers, the `user` event carrying `from`. Needs `peer`: an agent’s own driver holds it.',
-    params: agentPath,
-    body: sendAsAgentRequest,
-    answers: { 202: messageSent },
-    refusals: [
-      agentNotFound,
-      refuse(403, 'no_line', 'They aren’t on the same board, or no line there lets this agent send to the other'),
-      refuse(409, 'agent_ended', 'The agent it goes to has ended'),
-      refuse(409, 'agent_unavailable', 'The other agent’s conversation couldn’t be started, or didn’t answer'),
-    ],
-  }),
-  route({
-    operation: 'listPeers',
-    method: 'GET',
-    path: '/v1/agents/{id}/peers',
-    group: live,
-    summary: 'The agents on its board this agent may send a message to (`sendAsAgent`)',
-    params: agentPath,
-    answers: { 200: peerList },
-    refusals: [agentNotFound],
-  }),
-  route({
     operation: 'listTerminals',
     method: 'GET',
     path: '/v1/agents/{id}/terminals',
@@ -1388,6 +1327,19 @@ export const agentRoutes: readonly Route[] = [
     params: terminalPath,
     query: terminalOutputQuery,
     answers: { 200: terminalOutput },
+    refusals: [agentNotFound, terminalNotFound],
+  }),
+  route({
+    operation: 'readTerminalCommands',
+    method: 'GET',
+    path: '/v1/agents/{id}/terminals/{name}/commands',
+    group: live,
+    summary: 'The last commands run in a terminal, each with its output and exit code',
+    description:
+      'A shell the engine starts (zsh or bash) writes a mark where its prompt begins, where a command starts to run and where it ends (operating system command 133), and the terminal keeps each command between them: one command’s own output and exit code, where `readTerminal` gives whatever the screen shows. The person’s own startup files are read as ever and are not changed. Needs `terminal`, as reading its text does; the agent reads them too, through its driver (`peer`).',
+    params: terminalPath,
+    query: terminalCommandsQuery,
+    answers: { 200: terminalCommands },
     refusals: [agentNotFound, terminalNotFound],
   }),
   route({

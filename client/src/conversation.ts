@@ -36,7 +36,7 @@ export type Item =
       kind: 'user';
       text: string;
       ids?: string[];
-      from?: { agent: string; name: string; handle: string };
+      from?: { agent: string; name: string };
       mark?: string;
     }
   | { id: number; kind: 'message'; text: string; mark?: string }
@@ -1341,7 +1341,7 @@ export class Conversation {
           kind: 'user',
           text,
           ...(ids.length ? { ids } : {}),
-          ...(agent ? { from: { agent, name: string(from, 'name') ?? '', handle: string(from, 'handle') ?? '' } } : {}),
+          ...(agent ? { from: { agent, name: string(from, 'name') ?? '' } } : {}),
           ...(mark ? { mark } : {}),
         });
         break;
