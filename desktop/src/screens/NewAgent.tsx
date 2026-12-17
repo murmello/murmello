@@ -2,9 +2,10 @@ import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState }
 import { effortsNamed, ModelMenu } from '../agent/ModelMenu.tsx';
 import { SignInAsk } from '../agent/ProfileSignIn.tsx';
 import { cx, Empty, Icon } from '../kit.tsx';
+import { splitCommand } from '../lib/command.ts';
 import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
-import { useKept } from '../model/kept.ts';
+import { keepReading, keptReading, useKept } from '../model/kept.ts';
 import {
   accountWords,
   noteProfile,
@@ -24,6 +25,14 @@ import { FolderField, tidyFolder } from './FolderField.tsx';
 const NO_PROFILES: Profile[] = [];
 
 const firstMode = (runtime: Runtime | undefined) => runtime?.defaultMode || runtime?.modes[0]?.id || '';
+
+const COMMAND_KEPT = 'new-agent.command';
+const FIRST_COMMAND = 'claude';
+
+const firstRuntime = (runtimes: Runtime[]) => {
+  const installed = runtimes.filter((each) => each.installed);
+  return (installed.find((each) => each.surface === 'terminal') ?? installed[0] ?? runtimes[0])?.type ?? '';
+};
 
 const MOST_FIRST_WORDS = 60;
 
@@ -45,7 +54,6 @@ export function NewAgent() {
   const here = machine === 'this';
   const field = useRef<HTMLTextAreaElement>(null);
 
-  const installed = runtimes.filter((each) => each.installed);
   const task = useStore(ui, (state) => state.firstDraft);
   const [name, setName] = useState('');
   const asked = useStore(ui, (state) => state.replyAsked);
@@ -53,8 +61,12 @@ export function NewAgent() {
   useEffect(() => {
     field.current?.focus();
   }, [asked]);
-  const [runtime, setRuntime] = useState(installed[0]?.type ?? runtimes[0]?.type ?? '');
+  const [picked, setRuntime] = useState<string | null>(null);
+  const runtime = picked ?? firstRuntime(runtimes);
   const shown = runtimes.find((each) => each.type === runtime);
+  const inTerminal = shown?.surface === 'terminal';
+  const [command, setCommand] = useState(() => keptReading<string>(COMMAND_KEPT, true) ?? FIRST_COMMAND);
+  const words = splitCommand(command);
   const [mode, setMode] = useState(() => firstMode(shown));
   const [model, setModel] = useState<string | null>(null);
   const [effort, setEffort] = useState<string | null>(null);
@@ -124,7 +136,8 @@ export function NewAgent() {
 
   const apartHere = apart && repository !== null;
   const usable = Boolean(shown?.installed && shown.usable);
-  const ready = usable && Boolean(folder.trim()) && Boolean(task.trim()) && !starting;
+  const given = inTerminal ? words.length > 0 : Boolean(task.trim());
+  const ready = usable && Boolean(folder.trim()) && given && !starting;
   const unguarded = mode === 'bypass' && !(sandboxed && shown?.sandbox);
 
   const pickRuntime = (next: string) => {
@@ -153,9 +166,11 @@ export function NewAgent() {
         ...(sandboxed && shown?.sandbox ? { sandbox: true } : {}),
         ...(model || effort ? { model: { ...(model ? { model } : {}), ...(effort ? { effort } : {}) } } : {}),
         ...(madeOn && !madeOn.own ? { profile: madeOn.id } : {}),
+        ...(inTerminal ? { command: words } : {}),
       })
       .then(
         (agent) => {
+          if (inTerminal) keepReading(COMMAND_KEPT, command.trim(), true);
           rememberStart({ apart, finish: apart ? finish : last.finish, method: last.method });
           setFirstDraft('');
           go({ screen: 'agent', agent });
@@ -227,7 +242,7 @@ export function NewAgent() {
             // biome-ignore lint/a11y/noAutofocus: the page a new agent starts on: the keyboard goes where its typing goes
             autoFocus
             value={task}
-            placeholder="What should it do?"
+            placeholder={inTerminal ? 'What should it do? Left empty, it only starts.' : 'What should it do?'}
             aria-label="What should it do?"
             onChange={(event) => setFirstDraft(event.target.value)}
             onKeyDown={key}
@@ -332,8 +347,23 @@ export function NewAgent() {
             </button>
           </div>
         </div>
-        {apartHere || (shown && !usable) || unguarded || signedOut ? (
+        {apartHere || inTerminal || (shown && !usable) || unguarded || signedOut ? (
           <div className="draft-more">
+            {inTerminal ? (
+              <label className="kv-in">
+                <span>Runs</span>
+                <span className="field sm mono">
+                  <input
+                    type="text"
+                    spellCheck={false}
+                    value={command}
+                    placeholder={FIRST_COMMAND}
+                    aria-label="The program it runs in its terminal, with its arguments"
+                    onChange={(event) => setCommand(event.target.value)}
+                  />
+                </span>
+              </label>
+            ) : null}
             {apartHere ? (
               <>
                 <span className="kv-in">

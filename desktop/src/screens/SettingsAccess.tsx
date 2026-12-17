@@ -3,6 +3,7 @@ import { lifecycleEventTypes } from '@murmello/contract';
 import { useCallback, useState } from 'react';
 import { engineOf } from '../engine/client.ts';
 import { Button, cx, IconButton } from '../kit.tsx';
+import { joinCommand, splitCommand } from '../lib/command.ts';
 import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
 import { errorWords } from '../model/words.ts';
@@ -37,11 +38,6 @@ function useEngineList<T>(name: string, read: () => Promise<T[]> | undefined): [
 }
 
 const readHooks = () => engineOf('this')?.hooks();
-
-function splitCommand(typed: string): string[] {
-  return [...typed.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((match) => match[1] ?? match[2] ?? match[3] ?? '');
-}
-const joinCommand = (command: string[]) => command.map((word) => (/\s/.test(word) ? `"${word}"` : word)).join(' ');
 
 export function Hooks() {
   const [hooks, again] = useEngineList<Hook>('hooks', readHooks);

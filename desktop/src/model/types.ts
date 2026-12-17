@@ -18,6 +18,7 @@ export interface Agent {
   mode: string;
   notices?: FolderNotice[];
   profile?: string;
+  command?: string[];
 }
 
 export interface FolderNotice {
@@ -362,6 +363,7 @@ export interface Runtime {
   defaultMode: string;
   sandbox: boolean;
   update: RuntimeUpdate | null;
+  surface: 'conversation' | 'terminal';
 }
 
 export interface RuntimeUpdate {
@@ -385,6 +387,7 @@ export interface NewAgent {
   model?: { model?: string; effort?: string };
   profile?: string;
   forgetFolder?: boolean;
+  command?: string[];
 }
 
 export interface EndedAgent {
@@ -396,6 +399,7 @@ export interface EndedAgent {
   worktree: boolean;
   holds: 'changes' | 'commits' | null;
   removedAt: number | null;
+  command?: string[];
 }
 
 export interface World {

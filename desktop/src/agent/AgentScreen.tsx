@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, cx, Empty, Face, IconButton } from '../kit.tsx';
+import { joinCommand } from '../lib/command.ts';
 import { shortcut } from '../lib/keys.ts';
 import { SideResizer, useSideColumn, widestSide } from '../lib/side-column.tsx';
 import { useNow } from '../lib/time.ts';
@@ -28,6 +29,7 @@ import { PaneAgent, PanelPin, PanelRoom } from '../window/PanelButton.tsx';
 import { useSource, useWorld } from '../world.tsx';
 import { AgentMenu } from './AgentMenu.tsx';
 import { AgentName } from './AgentName.tsx';
+import { AgentTerminal } from './AgentTerminal.tsx';
 import { Chat } from './Chat.tsx';
 import { Composer } from './Composer.tsx';
 import { FolderNoticeBanner } from './FolderNotice.tsx';
@@ -44,9 +46,12 @@ function EndedScreen({ id }: { id: string }) {
   const conversation = useWorld((world) => world.conversations[id]);
   const [starting, setStarting] = useState(false);
   const now = useNow();
+  const program = ended?.command;
+  const known = Boolean(ended);
+  const inTerminal = Boolean(program);
   useEffect(() => {
-    if (ended) source.readLog(id).catch(() => toast('Its conversation couldn’t be read.'));
-  }, [source, id, ended]);
+    if (known && !inTerminal) source.readLog(id).catch(() => toast('Its conversation couldn’t be read.'));
+  }, [source, id, known, inTerminal]);
   if (!ended) {
     return (
       <div className="isles">
@@ -65,7 +70,10 @@ function EndedScreen({ id }: { id: string }) {
   const removal = removalWords(ended, now);
   return (
     <div className="isles">
-      <section className="isle grow talk" aria-label={`Conversation with ${ended.name}, archived`}>
+      <section
+        className="isle grow talk"
+        aria-label={program ? `${ended.name}, archived` : `Conversation with ${ended.name}, archived`}
+      >
         <header className="ih under-corner">
           <Face tint={ended.face} asleep size="lg" />
           <h2 className="clip">{ended.name}</h2>
@@ -79,7 +87,13 @@ function EndedScreen({ id }: { id: string }) {
             {starting ? 'Starting' : 'Start again'}
           </Button>
         </header>
-        <Chat agent={id} conversation={conversation ?? empty} key={id} />
+        {program ? (
+          <Empty icon="terminal" title="Its program ended">
+            Start it again to run <span className="mono">{joinCommand(program)}</span> in its folder.
+          </Empty>
+        ) : (
+          <Chat agent={id} conversation={conversation ?? empty} key={id} />
+        )}
       </section>
     </div>
   );
@@ -183,7 +197,10 @@ function AgentPane({
           openAt(dropped, id, at);
         }}
       >
-        <section className="isle grow talk" aria-label={`Conversation with ${agent.name}`}>
+        <section
+          className="isle grow talk"
+          aria-label={agent.command ? `${agent.name}’s terminal` : `Conversation with ${agent.name}`}
+        >
           <header className={cx('ih', corner && !full && 'under-corner')}>
             <Face tint={agent.face} status={agent.status} agent={agent.id} size="lg" />
             <AgentName agent={agent} />
@@ -201,11 +218,15 @@ function AgentPane({
             <PanelRoom />
           </header>
           <FolderNoticeBanner agent={agent} />
-          <ReplyOver>
-            <Chat agent={id} conversation={conversation} key={id} />
-            <Composer agent={agent} working={working} />
-            <IssueDrop agent={agent} />
-          </ReplyOver>
+          {agent.command ? (
+            <AgentTerminal agent={agent} key={id} />
+          ) : (
+            <ReplyOver>
+              <Chat agent={id} conversation={conversation} key={id} />
+              <Composer agent={agent} working={working} />
+              <IssueDrop agent={agent} />
+            </ReplyOver>
+          )}
         </section>
         <div className="col aux ucol" inert={!utility}>
           <SideResizer

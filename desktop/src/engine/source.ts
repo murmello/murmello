@@ -3,12 +3,13 @@ import type { MachineView } from '../../shell/bridge.ts';
 import { type Happened, notifyHappened } from '../lib/notify.ts';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
+import { AGENT_TERMINAL, keepFirstWords, sayTo } from '../model/agent-terminal.ts';
 import { changesView } from '../model/changes-view.ts';
 import type { AgentFiles } from '../model/files.ts';
 import { listing, preview, searchResult } from '../model/files-model.ts';
 import { WORKSPACE_PROFILE } from '../model/profiles.ts';
 import { noteSent } from '../model/sent.ts';
-import type { BranchOutcome, Source, TerminalLink, TerminalWait } from '../model/source.ts';
+import type { BranchOutcome, Source, TerminalLink, TerminalStatus, TerminalWait } from '../model/source.ts';
 import { createStore } from '../model/store.ts';
 import type {
   Agent,
@@ -156,11 +157,15 @@ function worktreeOf(json: Json | undefined): WorktreeState | null {
 }
 
 function runtimeOf(json: Json): Runtime {
+  const surface = string(json, 'surface') === 'terminal' ? 'terminal' : 'conversation';
+  const installed = string(json, 'installed');
   return {
     type: string(json, 'type') ?? '',
     name: string(json, 'name') ?? string(json, 'type') ?? '',
-    installed: string(json, 'installed') ?? null,
-    usable: json.usable === true || (string(json, 'installed') !== undefined && strings(json, 'drives').length > 0),
+    installed: installed ?? null,
+    usable:
+      json.usable === true ||
+      (installed !== undefined && (surface === 'terminal' || strings(json, 'drives').length > 0)),
     models: objects(json, 'models').map((model) => {
       const efforts = strings(model, 'efforts');
       return {
@@ -177,6 +182,20 @@ function runtimeOf(json: Json): Runtime {
     defaultMode: string(json, 'defaultMode') ?? '',
     sandbox: json.sandbox === true,
     update: updateOf(object(json, 'update')),
+    surface,
+  };
+}
+
+const STATES: TerminalStatus['state'][] = ['idle', 'working', 'done', 'blocked', 'error'];
+
+function statusOf(json: Json | undefined): TerminalStatus | null {
+  const state = STATES.find((each) => each === string(json, 'state'));
+  if (!state) return null;
+  const kind = string(json, 'kind');
+  return {
+    state,
+    kind: kind === 'permission' || kind === 'question' || kind === 'auth' ? kind : null,
+    says: string(json, 'msg') ?? string(json, 'title') ?? null,
   };
 }
 
@@ -239,6 +258,7 @@ export function createEngineSource(): Source {
     const workspace = world.get().workspaces[id];
     const branch = string(worktree, 'branch') ?? workspace?.branches.find((each) => !each.remote)?.name ?? '';
     const profile = string(record, 'profile');
+    const command = strings(record, 'command');
     return {
       id,
       name: string(record, 'name') ?? id,
@@ -260,6 +280,7 @@ export function createEngineSource(): Source {
         at: ms(string(notice, 'at')) ?? 0,
       })),
       ...(profile ? { profile } : {}),
+      ...(command.length ? { command } : {}),
     };
   }
 
@@ -269,6 +290,7 @@ export function createEngineSource(): Source {
     const unlanded = string(record, 'unlanded');
     const holds = unlanded === 'changes' || unlanded === 'commits' ? unlanded : null;
     const days = keptDays.get(recordMachine.get(id) ?? 'this');
+    const command = strings(record, 'command');
     return {
       id,
       name: string(record, 'name') ?? id,
@@ -278,6 +300,7 @@ export function createEngineSource(): Source {
       worktree: !!object(record, 'worktree'),
       holds,
       removedAt: holds || !days || endedAt === null ? null : endedAt + days * DAY,
+      ...(command.length ? { command } : {}),
     };
   }
 
@@ -474,6 +497,8 @@ export function createEngineSource(): Source {
     return agentsShown(ui.get());
   }
 
+  const inTerminal = (agent: string) => strings(records.get(agent), 'command').length > 0;
+
   function conversationFor(agent: string): Conversation {
     const held = open.get(agent);
     if (held) return held.conversation;
@@ -532,7 +557,7 @@ export function createEngineSource(): Source {
       .agents.filter((agent) => agent.status === 'needs-you')
       .map((agent) => agent.id);
     const wanted = [...new Set([...shown, ...waiting])]
-      .filter((id) => records.has(id) && string(records.get(id), 'state') !== 'ended')
+      .filter((id) => records.has(id) && string(records.get(id), 'state') !== 'ended' && !inTerminal(id))
       .slice(0, OPEN_AT_MOST);
     for (const id of wanted) conversationFor(id);
     for (const [id, held] of open) {
@@ -644,7 +669,9 @@ export function createEngineSource(): Source {
     const mine = opened.get(agent) ?? new Set<string>();
     let shells: string[];
     if ('said' in terminals) {
-      shells = objects(terminals.said, 'terminals').map((each) => string(each, 'name') ?? 'shell');
+      shells = objects(terminals.said, 'terminals')
+        .map((each) => string(each, 'name') ?? 'shell')
+        .filter((name) => name !== AGENT_TERMINAL);
       for (const name of shells) mine.delete(name);
     } else shells = was?.terminals.map((each) => each.id) ?? [];
     const names = [...new Set(['shell', ...shells, ...mine])].sort((a, b) => shellNumber(a) - shellNumber(b));
@@ -889,10 +916,20 @@ export function createEngineSource(): Source {
     }
   };
 
-  function connectTerminal(agent: string, terminal: string, size: { cols: number; rows: number }): TerminalLink {
+  function connectTerminal(
+    agent: string,
+    terminal: string,
+    size: { cols: number; rows: number },
+    withStatus = false,
+  ): TerminalLink {
     const outputs = new Set<(bytes: Uint8Array) => void>();
+    const statuses = new Set<(status: TerminalStatus | null) => void>();
     const closes = new Set<(why: string) => void>();
-    const query = new URLSearchParams({ cols: String(size.cols), rows: String(size.rows) });
+    const query = new URLSearchParams({
+      cols: String(size.cols),
+      rows: String(size.rows),
+      ...(withStatus ? { status: '1' } : {}),
+    });
     const link = socket(agentPath(agent, `/terminals/${encodeURIComponent(terminal)}?${query}`));
     const encoder = new TextEncoder();
     let ended = false;
@@ -914,6 +951,10 @@ export function createEngineSource(): Source {
           const said = JSON.parse(String(message.data)) as Json;
           if (said.type === 'exit') end('The shell ended.');
           else if (said.type === 'refused') end('The shell couldn’t open.');
+          else if (said.type === 'status') {
+            const status = statusOf(object(said, 'status'));
+            for (const listener of [...statuses]) listener(status);
+          }
         } catch {}
       };
       link.onclose = (event) => end(event.code === 1012 ? 'The engine is restarting.' : 'The shell closed.');
@@ -931,6 +972,10 @@ export function createEngineSource(): Source {
       onOutput: (listener) => {
         outputs.add(listener);
         return () => outputs.delete(listener);
+      },
+      onStatus: (listener) => {
+        statuses.add(listener);
+        return () => statuses.delete(listener);
       },
       onClose: (listener) => {
         closes.add(listener);
@@ -1060,6 +1105,7 @@ export function createEngineSource(): Source {
           ...(spec.sandbox ? { sandbox: true } : {}),
           ...(spec.model && (spec.model.model || spec.model.effort) ? { model: spec.model } : {}),
           ...(spec.profile ? { profile: spec.profile } : {}),
+          ...(spec.command ? { command: spec.command } : {}),
         },
         machine,
       );
@@ -1068,13 +1114,21 @@ export function createEngineSource(): Source {
       if (!agent || !id) throw new EngineError('invalid_request');
       keep(agent, machine);
       if (!spec.forgetFolder) rememberFolder(machine, spec.folder);
+      if (spec.command) {
+        const started = object(await call('POST', agentPath(id, '/start')), 'agent');
+        if (started) keep(started, machine);
+        if (spec.task.trim()) keepFirstWords(id, spec.task.trim());
+        showAgents();
+        return id;
+      }
       showAgents();
       const conversation = conversationFor(id);
       if (spec.task.trim()) conversation.send(spec.task.trim());
       return id;
     },
     send: (agent, text) => {
-      conversationFor(agent).send(text);
+      if (inTerminal(agent)) sayTo(agent, text);
+      else conversationFor(agent).send(text);
       noteSent(agent);
     },
     async setRuntimeUpdate(runtime, auto) {
@@ -1086,6 +1140,7 @@ export function createEngineSource(): Source {
       await readRuntimes();
     },
     answer(agent, ask, answer) {
+      if (inTerminal(agent)) return;
       const conversation = conversationFor(agent);
       const approval = conversation.openApproval;
       if (!approval || approval.id !== ask) return;
@@ -1100,6 +1155,7 @@ export function createEngineSource(): Source {
       if (option) conversation.answer(approval.id, option.id);
     },
     choose(agent, ask, picked) {
+      if (inTerminal(agent)) return;
       const conversation = conversationFor(agent);
       const approval = conversation.openApproval;
       if (!approval || approval.id !== ask) return;
@@ -1111,8 +1167,11 @@ export function createEngineSource(): Source {
         if (option) conversation.answer(approval.id, option.id);
       }
     },
-    stop: (agent) => conversationFor(agent).cancel(),
+    stop: (agent) => {
+      if (!inTerminal(agent)) conversationFor(agent).cancel();
+    },
     setAgent(agent, patch) {
+      if (inTerminal(agent)) return;
       const conversation = conversationFor(agent);
       if (patch.mode) {
         const mode = conversation.modes.find((each) => each.id === patch.mode || each.name === patch.mode);

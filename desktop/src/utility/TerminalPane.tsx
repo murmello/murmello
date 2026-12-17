@@ -10,6 +10,7 @@ import { useSource } from '../world.tsx';
 
 export interface Live {
   fit(): void;
+  focus(): void;
   write(data: string | Uint8Array): void;
   size(): { cols: number; rows: number };
   onData(listener: (text: string) => void): () => void;
@@ -102,6 +103,7 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
   terminal.write(written);
   return {
     fit,
+    focus: () => terminal.focus(),
     write: (data) => terminal.write(data),
     size: () => ({ cols: terminal.cols, rows: terminal.rows }),
     onData: (listener) => {
