@@ -157,15 +157,11 @@ function worktreeOf(json: Json | undefined): WorktreeState | null {
 }
 
 function runtimeOf(json: Json): Runtime {
-  const surface = string(json, 'surface') === 'terminal' ? 'terminal' : 'conversation';
-  const installed = string(json, 'installed');
   return {
     type: string(json, 'type') ?? '',
     name: string(json, 'name') ?? string(json, 'type') ?? '',
-    installed: installed ?? null,
-    usable:
-      json.usable === true ||
-      (installed !== undefined && (surface === 'terminal' || strings(json, 'drives').length > 0)),
+    installed: string(json, 'installed') ?? null,
+    usable: json.usable === true || (string(json, 'installed') !== undefined && strings(json, 'drives').length > 0),
     models: objects(json, 'models').map((model) => {
       const efforts = strings(model, 'efforts');
       return {
@@ -182,7 +178,6 @@ function runtimeOf(json: Json): Runtime {
     defaultMode: string(json, 'defaultMode') ?? '',
     sandbox: json.sandbox === true,
     update: updateOf(object(json, 'update')),
-    surface,
   };
 }
 

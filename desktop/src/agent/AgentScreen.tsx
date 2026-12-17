@@ -31,10 +31,7 @@ import { AgentMenu } from './AgentMenu.tsx';
 import { AgentName } from './AgentName.tsx';
 import { AgentTerminal } from './AgentTerminal.tsx';
 import { Chat } from './Chat.tsx';
-import { Composer } from './Composer.tsx';
 import { FolderNoticeBanner } from './FolderNotice.tsx';
-import { IssueDrop } from './IssueDrop.tsx';
-import { ReplyOver } from './ReplyOver.tsx';
 
 const empty: Conversation = { entries: [], working: null };
 
@@ -120,7 +117,6 @@ function AgentPane({
   place?: CSSProperties;
 }) {
   const agent = useWorld((world) => world.agents.find((each) => each.id === id));
-  const conversation = useWorld((world) => world.conversations[id]) ?? empty;
   const utility = useStore(ui, (state) => panelShown(state, id));
   const full = useStore(ui, (state) => state.utilityFull && state.route.screen === 'agent' && state.route.agent === id);
   const width = useStore(ui, (state) => state.utilityWidth);
@@ -154,7 +150,6 @@ function AgentPane({
 
   if (!agent) return together ? null : <EndedScreen id={id} />;
 
-  const working = agent.status === 'working';
   const focus = () => {
     const route = ui.get().route;
     if (route.screen !== 'agent' || route.agent !== id) go({ screen: 'agent', agent: id });
@@ -221,11 +216,9 @@ function AgentPane({
           {agent.command ? (
             <AgentTerminal agent={agent} key={id} />
           ) : (
-            <ReplyOver>
-              <Chat agent={id} conversation={conversation} key={id} />
-              <Composer agent={agent} working={working} />
-              <IssueDrop agent={agent} />
-            </ReplyOver>
+            <Empty icon="terminal" title="No terminal here">
+              This one was started as a conversation. Start a new agent to get one in its terminal.
+            </Empty>
           )}
         </section>
         <div className="col aux ucol" inert={!utility}>

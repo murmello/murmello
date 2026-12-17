@@ -363,7 +363,6 @@ export interface Runtime {
   defaultMode: string;
   sandbox: boolean;
   update: RuntimeUpdate | null;
-  surface: 'conversation' | 'terminal';
 }
 
 export interface RuntimeUpdate {
