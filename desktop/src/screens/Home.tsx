@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { cx, Empty } from '../kit.tsx';
+import { cx } from '../kit.tsx';
 import { SideResizer, useSideColumn } from '../lib/side-column.tsx';
 import { useStore } from '../model/store.ts';
 import { setUtilityWidth, UTILITY, ui } from '../model/ui.ts';
@@ -23,10 +23,6 @@ export function Home() {
           <PanelRoom />
         </header>
         <div className="home-start">
-          <Empty icon="new" title="Start a new agent">
-            Pick what it runs. It opens in its own terminal, in the folder set here, with its changes, shells and files
-            beside it.
-          </Empty>
           <div className="menu starter-card">
             <AgentStarter id="start-home" />
           </div>

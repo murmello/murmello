@@ -59,10 +59,10 @@ function set(change: (now: AgentKind[]) => AgentKind[]): void {
 export const changeKind = (id: string, change: Partial<Omit<AgentKind, 'id'>>) =>
   set((now) => now.map((each) => (each.id === id ? { ...each, ...change } : each)));
 
-export function addKind(): string | null {
+export function addKind(first: Partial<Omit<AgentKind, 'id'>> = {}): string | null {
   if (agentKinds.get().length >= MOST) return null;
   const id = `own-${Math.random().toString(36).slice(2, 8)}`;
-  set((now) => [...now, { id, name: '', command: '' }]);
+  set((now) => [...now, { id, name: first.name ?? '', command: first.command ?? '' }]);
   return id;
 }
 

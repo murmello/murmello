@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, cx, Empty, Face, IconButton } from '../kit.tsx';
+import { Button, cx, Empty, IconButton } from '../kit.tsx';
 import { commandShown } from '../lib/command.ts';
 import { shortcut } from '../lib/keys.ts';
 import { SideResizer, useSideColumn, widestSide } from '../lib/side-column.tsx';
@@ -72,7 +72,6 @@ function EndedScreen({ id }: { id: string }) {
         aria-label={program ? `${ended.name}, archived` : `Conversation with ${ended.name}, archived`}
       >
         <header className="ih under-corner">
-          <Face tint={ended.face} asleep size="lg" />
           <h2 className="clip">{ended.name}</h2>
           <span className="chip">Archived</span>
           {removal ? <small className={cx('archived-when clip', ended.holds && 'held')}>{removal.whole}</small> : null}
@@ -197,7 +196,6 @@ function AgentPane({
           aria-label={agent.command ? `${agent.name}’s terminal` : `Conversation with ${agent.name}`}
         >
           <header className={cx('ih', corner && !full && 'under-corner')}>
-            <Face tint={agent.face} status={agent.status} agent={agent.id} size="lg" />
             <AgentName agent={agent} />
             <span className="grow" />
             <IconButton

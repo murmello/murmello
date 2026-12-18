@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AgentTerminal } from '../agent/AgentTerminal.tsx';
 import { Answers, waitingOn, words } from '../agent/Chat.tsx';
 import { Composer } from '../agent/Composer.tsx';
-import { Button, cx, Empty, Face, Icon } from '../kit.tsx';
+import { cx, Empty, Face, Icon, IconButton } from '../kit.tsx';
 import { ago, agoWords, useNow } from '../lib/time.ts';
 import { terminalTitle } from '../model/pane-tabs.ts';
 import type { TerminalWait } from '../model/source.ts';
@@ -69,10 +69,7 @@ function TerminalRequest({ agent, session, since }: { agent: Agent; session: str
         <h2>{agent.name}</h2>
         <span className="rt">{agent.runtime}</span>
         <span className="grow" />
-        <Button kind="sec" small onClick={() => openTerminal(agent.id, session)}>
-          Open the terminal
-          <Icon name="arrow" size="sm" />
-        </Button>
+        <IconButton icon="arrow" label="Open" onClick={() => openTerminal(agent.id, session)} />
       </header>
       <div className="waits">
         <b>{name} is waiting for you</b>
@@ -97,10 +94,7 @@ function Request({ waiting }: { waiting: Waiting & { question: Question } }) {
         <h2>{agent.name}</h2>
         <span className="rt">{agent.runtime}</span>
         <span className="grow" />
-        <Button kind="sec" small onClick={() => go({ screen: 'agent', agent: agent.id })}>
-          Open the conversation
-          <Icon name="arrow" size="sm" />
-        </Button>
+        <IconButton icon="arrow" label="Open" onClick={() => go({ screen: 'agent', agent: agent.id })} />
       </header>
       <div className="detail" key={question.id}>
         <h1>{question.title}</h1>

@@ -1,8 +1,11 @@
+import { shellWord } from '../lib/command.ts';
 import { createStore, useStore } from './store.ts';
 
 export const OWN_PROFILE = 'own';
 export { workspaceProfile as WORKSPACE_PROFILE } from '@murmello/contract';
 export const PROFILE_RUNTIME = 'claude-code';
+const PROFILE_PROGRAM = 'claude';
+const PROFILE_FOLDER_SET_BY = 'CLAUDE_CONFIG_DIR';
 
 export interface ProfileAccount {
   signedIn: boolean;
@@ -71,6 +74,9 @@ export function holdsParts(holds: ProfileHolds): string[] {
     holds.servers.length ? counted(holds.servers.length, 'MCP server') : null,
   ].filter((part): part is string => part !== null);
 }
+
+export const profileCommand = (profile: Pick<Profile, 'own' | 'directory'>): string =>
+  profile.own ? PROFILE_PROGRAM : `${PROFILE_FOLDER_SET_BY}=${shellWord(profile.directory)} ${PROFILE_PROGRAM}`;
 
 export const profilesKept = (machine: string) => `profiles\n${machine}`;
 

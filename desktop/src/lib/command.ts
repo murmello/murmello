@@ -5,6 +5,10 @@ export function splitCommand(typed: string): string[] {
 export const joinCommand = (command: string[]) =>
   command.map((word) => (/\s/.test(word) ? `"${word}"` : word)).join(' ');
 
+const PLAIN_WORD = /^[\w@%+=:,./-]+$/;
+
+export const shellWord = (word: string) => (PLAIN_WORD.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
+
 const OWN_SHELL = 'exec "$SHELL" -l';
 const SHELL_READS = /[|&;<>()$`\\*?[\]{}~!#]|^\w+=/;
 

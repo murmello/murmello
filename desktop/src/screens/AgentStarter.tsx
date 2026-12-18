@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { cx, Icon } from '../kit.tsx';
+import { Icon, IconButton } from '../kit.tsx';
 import { commandFor } from '../lib/command.ts';
 import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
@@ -103,6 +103,16 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
           choose={here}
           machine={machine}
         />
+        {repository !== null ? (
+          <IconButton
+            small
+            icon="worktree"
+            label={started.apart ? 'In a worktree of its own' : 'In the folder itself'}
+            on={started.apart}
+            aria-pressed={started.apart}
+            onClick={() => rememberStart({ ...started, apart: !started.apart })}
+          />
+        ) : null}
         {reached.length > 1 ? (
           <Picker
             label="Machine"
@@ -116,24 +126,12 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
             onPick={pickMachine}
           />
         ) : null}
-        {repository !== null ? (
-          <button
-            type="button"
-            className={cx('chip pick', started.apart && 'on')}
-            aria-pressed={started.apart}
-            data-tip={
-              started.apart
-                ? `Its own worktree: a copy on a branch of its own, so ${repository} stays as it is until you land it`
-                : 'It works in your folder directly, on the branch checked out there'
-            }
-            onClick={() => rememberStart({ ...started, apart: !started.apart })}
-          >
-            <Icon name="worktree" size="sm" />
-            Worktree
-          </button>
-        ) : null}
       </div>
       <div className="starter-list" role="menu" aria-label="What it runs" ref={list} onKeyDown={move}>
+        <button type="button" className="mi" role="menuitem" disabled={!ready} onClick={() => start(OWN_SHELL)}>
+          <Icon name="terminal" />
+          <span className="grow clip">Terminal</span>
+        </button>
         {kinds.map((kind) => (
           <button
             type="button"
@@ -143,20 +141,10 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
             disabled={!ready}
             onClick={() => start(kind.command)}
           >
-            <Icon name="terminal" />
-            <span className="grow">
-              <b>{kindName(kind)}</b>
-              <small className="mono clip">{kind.command.trim()}</small>
-            </span>
+            <Icon name="agents" />
+            <span className="grow clip">{kindName(kind)}</span>
           </button>
         ))}
-        <button type="button" className="mi" role="menuitem" disabled={!ready} onClick={() => start(OWN_SHELL)}>
-          <Icon name="terminal" />
-          <span className="grow">
-            <b>Terminal</b>
-            <small>A shell, to run any command yourself</small>
-          </span>
-        </button>
         <button
           type="button"
           className="mi"
@@ -167,9 +155,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
           }}
         >
           <Icon name="plus" />
-          <span className="grow">
-            <b>Add an agent…</b>
-          </span>
+          <span className="grow clip">Add an agent…</span>
         </button>
       </div>
     </div>
