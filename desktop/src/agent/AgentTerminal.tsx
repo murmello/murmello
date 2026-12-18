@@ -10,7 +10,15 @@ import { useSource } from '../world.tsx';
 
 const pasted = (words: string) => (words.includes('\n') ? `\x1b[200~${words}\x1b[201~` : words);
 
-export function AgentTerminal({ agent }: { agent: Agent }) {
+export function AgentTerminal({
+  agent,
+  terminal = AGENT_TERMINAL,
+  beside = false,
+}: {
+  agent: Agent;
+  terminal?: string;
+  beside?: boolean;
+}) {
   const source = useSource();
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<Live | null>(null);
@@ -29,7 +37,6 @@ export function AgentTerminal({ agent }: { agent: Agent }) {
       (made) => {
         if (left) return made.dispose();
         live.current = made;
-        made.focus();
         setOpening((count) => count + 1);
       },
       () => setFailed(true),
@@ -44,7 +51,8 @@ export function AgentTerminal({ agent }: { agent: Agent }) {
     const made = live.current;
     if (!opening || !made) return;
     setEnded(null);
-    const link = source.connectTerminal(agent.id, AGENT_TERMINAL, made.size());
+    if (!beside) made.focus();
+    const link = source.connectTerminal(agent.id, terminal, made.size());
     linked.current = link;
     const untie = tie(made, link, (why) => setEnded(why), tied.current++ > 0);
     const mine = () => {
@@ -63,7 +71,7 @@ export function AgentTerminal({ agent }: { agent: Agent }) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: typed once the terminal is open, and again for each new draft
   useEffect(() => {
-    if (!draft || !linked.current) return;
+    if (beside || !draft || !linked.current) return;
     linked.current.send(pasted(draft));
     setDraft(agent.id, '');
     live.current?.focus();

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AgentTerminal } from '../agent/AgentTerminal.tsx';
 import { Answers, waitingOn, words } from '../agent/Chat.tsx';
 import { Composer } from '../agent/Composer.tsx';
 import { Button, cx, Empty, Face, Icon } from '../kit.tsx';
@@ -73,32 +74,13 @@ function TerminalRequest({ agent, session, since }: { agent: Agent; session: str
           <Icon name="arrow" size="sm" />
         </Button>
       </header>
-      <div className="detail">
-        <h1>{name} is waiting for you</h1>
-        {words ? (
-          <div className="say quote">
-            <p>{words}</p>
-          </div>
-        ) : null}
-        <dl className="kv">
-          <dt>Where</dt>
-          <dd>
-            <span className="mono">{agent.folder}</span>
-          </dd>
-          {said?.kind ? (
-            <>
-              <dt>Needs</dt>
-              <dd>{needWords[said.kind]}</dd>
-            </>
-          ) : null}
-          <dt>Since</dt>
-          <dd>{agoWords(since, now)}</dd>
-        </dl>
-        <div className="foot">
-          <Icon name="terminal" />
-          <span>A program in it can’t go on without you. Answer it in the terminal.</span>
-        </div>
+      <div className="waits">
+        <b>{name} is waiting for you</b>
+        {words ? <span className="clip">{words}</span> : null}
+        <span className="grow" />
+        <small>{[said?.kind ? needWords[said.kind] : null, agoWords(since, now)].filter(Boolean).join(' · ')}</small>
       </div>
+      <AgentTerminal agent={agent} terminal={session} beside />
     </section>
   );
 }
