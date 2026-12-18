@@ -908,7 +908,6 @@ export function createEngineSource(): Source {
 
   function connectTerminal(agent: string, terminal: string, size: { cols: number; rows: number }): TerminalLink {
     const outputs = new Set<(bytes: Uint8Array) => void>();
-    const opens = new Set<() => void>();
     const closes = new Set<(why: string, lost: boolean) => void>();
     const query = new URLSearchParams({ cols: String(size.cols), rows: String(size.rows) });
     const link = socket(agentPath(agent, `/terminals/${encodeURIComponent(terminal)}?${query}`));
@@ -941,7 +940,6 @@ export function createEngineSource(): Source {
         );
       link.onopen = () => {
         opened.set(agent, new Set([...(opened.get(agent) ?? []), terminal]));
-        for (const listener of [...opens]) listener();
       };
     }
     return {
@@ -954,10 +952,6 @@ export function createEngineSource(): Source {
       onOutput: (listener) => {
         outputs.add(listener);
         return () => outputs.delete(listener);
-      },
-      onOpen: (listener) => {
-        opens.add(listener);
-        return () => opens.delete(listener);
       },
       onClose: (listener) => {
         closes.add(listener);

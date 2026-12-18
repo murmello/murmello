@@ -169,12 +169,16 @@ export function tie(
   heard: { opened: () => void; closed: (why: string, lost: boolean) => void },
   again = false,
 ): () => void {
+  let first = true;
   const stops = [
-    link.onOpen(() => {
-      if (again) live.reset();
-      heard.opened();
+    link.onOutput((bytes) => {
+      if (first) {
+        first = false;
+        if (again) live.reset();
+        heard.opened();
+      }
+      live.write(bytes);
     }),
-    link.onOutput((bytes) => live.write(bytes)),
     link.onClose(heard.closed),
     live.onData((text) => link.send(text)),
     live.onResize((cols, rows) => link.resize(cols, rows)),
