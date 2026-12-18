@@ -6,7 +6,7 @@ export interface AgentKind {
   command: string;
 }
 
-export const TERMINAL = 'terminal';
+const TERMINAL = 'terminal';
 export const MOST = 24;
 const NAME_LENGTH = 40;
 const COMMAND_LENGTH = 400;

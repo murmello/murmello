@@ -50,7 +50,6 @@ export interface UI {
   views: Record<string, AgentView>;
   theme: Appearance;
   drafts: Record<string, string>;
-  firstDraft: string;
   renaming: string | null;
   unseen: string[];
   setAside: string[];
@@ -123,7 +122,6 @@ export function initialUI(first: Route, saved: Partial<UI> = {}): UI {
     ),
     theme: saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : 'system',
     drafts: saved.drafts ?? {},
-    firstDraft: typeof saved.firstDraft === 'string' ? saved.firstDraft : '',
     renaming: null,
     unseen: Array.isArray(saved.unseen) ? saved.unseen.filter((each): each is string => typeof each === 'string') : [],
     setAside: Array.isArray(saved.setAside)
@@ -176,7 +174,6 @@ export function restoreUI(first: Route): void {
       utilityWidth,
       views,
       drafts,
-      firstDraft,
       theme,
       started,
       unseen,
@@ -195,7 +192,6 @@ export function restoreUI(first: Route): void {
           utilityWidth,
           views,
           drafts,
-          firstDraft,
           theme,
           started,
           unseen,
@@ -313,12 +309,13 @@ export const goForward = () =>
       : state;
   });
 
+export const startMenu = createStore(false);
+
 export function openNewAgent(): void {
-  go({ screen: 'home' });
-  ui.set((state) => ({ ...state, sheet: null, replyAsked: state.replyAsked + 1 }));
+  closeSheet();
+  if (sidebarHidden(ui.get())) go({ screen: 'home' });
+  else startMenu.set(true);
 }
-export const setFirstDraft = (text: string) =>
-  ui.set((state) => (state.firstDraft === text ? state : { ...state, firstDraft: text }));
 
 export const setRenaming = (agent: string | null) =>
   ui.set((state) => (state.renaming === agent ? state : { ...state, renaming: agent }));

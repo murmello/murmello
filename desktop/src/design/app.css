@@ -2770,53 +2770,6 @@ kbd {
   color: var(--t3);
   opacity: 1;
 }
-.box.task textarea {
-  min-height: 44px;
-}
-.task-where {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: calc(var(--inset) - 12px) 0 0 calc(var(--inset) - 14px);
-  cursor: default;
-}
-.task-where .field.folder {
-  flex: 0 1 420px;
-  height: 30px;
-  border-radius: calc(var(--outer-r) - var(--inset));
-}
-.task-where .pick {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.box.task .tools {
-  align-items: flex-end;
-}
-.task-tools {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 4px;
-}
-.draft-more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  padding: 10px 6px 0 14px;
-  font-size: 12px;
-  color: var(--t3);
-}
-.draft-more small {
-  font-size: 12px;
-  line-height: 1.5;
-}
-.draft-more small.bad {
-  flex-basis: 100%;
-  color: var(--del);
-}
 .list.rows.form li {
   min-height: 42px;
   gap: 12px;

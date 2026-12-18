@@ -1,7 +1,8 @@
-import type { DragEvent, MouseEvent, ReactNode } from 'react';
+import { type DragEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { cx, Face, Icon, IconButton, Keys, toneClass } from '../kit.tsx';
 import { openContextMenu } from '../lib/ContextMenu.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
+import { placeBy, showAsPopover } from '../lib/place.ts';
 import { useNow } from '../lib/time.ts';
 import { removalWords } from '../model/archived.ts';
 import { useStore } from '../model/store.ts';
@@ -12,15 +13,16 @@ import {
   goBack,
   goForward,
   openFind,
-  openNewAgent,
   type Route,
   sameRoute,
   setPeek,
   sidebarHidden,
   sidebarList,
+  startMenu,
   toggleSidebar,
   ui,
 } from '../model/ui.ts';
+import { AgentStarter } from '../screens/AgentStarter.tsx';
 import { agentMenu, archivedMenu } from '../screens/Ending.tsx';
 import { useSource, useWorld } from '../world.tsx';
 import { AppMark } from './AppMark.tsx';
@@ -91,18 +93,49 @@ function FootButton({ to, icon, label, keys }: { to: Route; icon: string; label:
 }
 
 function NewAgentRow() {
-  const on = useStore(ui, (state) => state.route.screen === 'home');
+  const home = useStore(ui, (state) => state.route.screen === 'home');
+  const open = useStore(startMenu, (state) => state);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = menu.current;
+    if (!node) return;
+    const toggled = (event: Event) => {
+      if ((event as ToggleEvent).newState === 'closed') startMenu.set(false);
+    };
+    node.addEventListener('toggle', toggled);
+    return () => {
+      node.removeEventListener('toggle', toggled);
+      startMenu.set(false);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const node = menu.current;
+    if (!node) return;
+    showAsPopover(node, open);
+    if (!open || !button.current) return;
+    placeBy(node, button.current);
+    node.querySelector<HTMLElement>('[role=menuitem]')?.focus();
+  }, [open]);
   return (
-    <button
-      type="button"
-      className={cx('row new', on && 'on')}
-      aria-current={on ? 'page' : undefined}
-      onClick={() => openNewAgent()}
-    >
-      <Icon name="new" />
-      <span>New agent</span>
-      <Keys keys={shortcut('N')} />
-    </button>
+    <>
+      <button
+        type="button"
+        className={cx('row new', (home || open) && 'on')}
+        ref={button}
+        aria-current={home ? 'page' : undefined}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => startMenu.set(!open)}
+      >
+        <Icon name="new" />
+        <span>New agent</span>
+        <Keys keys={shortcut('N')} />
+      </button>
+      <div className="menu picks starter-menu" ref={menu} popover="auto" hidden={!open}>
+        {open ? <AgentStarter id="start-menu" done={() => startMenu.set(false)} /> : null}
+      </div>
+    </>
   );
 }
 
