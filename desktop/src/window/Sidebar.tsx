@@ -259,6 +259,7 @@ export function Sidebar() {
         </nav>
         <div className="side-foot">
           <FootButton to={{ screen: 'settings' }} icon="gear" label="Settings" keys={shortcut(',')} />
+          <FootButton to={{ screen: 'profiles' }} icon="profiles" label="Agent profiles" keys={shiftedShortcut('L')} />
           <FootButton to={{ screen: 'machines' }} icon="machines" label="Machines" keys={shiftedShortcut('M')} />
         </div>
       </div>

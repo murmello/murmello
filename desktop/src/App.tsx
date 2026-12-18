@@ -97,7 +97,7 @@ function intoFilesSearch(tries = 10): void {
 function pageKey(key: PageKey, source: Source): boolean {
   const state = ui.get();
   if (state.sheet) return false;
-  if (key === 'machines' || key === 'needs-you') {
+  if (key === 'machines' || key === 'needs-you' || key === 'profiles') {
     go({ screen: key });
     return true;
   }

@@ -87,6 +87,7 @@ export function everything(world: World, view: UI): Found[] {
     ...agents,
     ...archived,
     place('go:needs-you', 'Needs you', 'inbox', () => go({ screen: 'needs-you' })),
+    place('go:profiles', 'Agent profiles', 'profiles', () => go({ screen: 'profiles' })),
     place('go:machines', 'Machines', 'machines', () => go({ screen: 'machines' })),
     ...(world.ended.length ? [place('go:archived', 'Archived agents', 'archive', showArchived)] : []),
     command('do:new-agent', 'New agent', 'new', shortcut('N'), () => openNewAgent()),

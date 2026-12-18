@@ -373,6 +373,7 @@ function Shortcuts() {
     ['New agent', shortcut('N')],
     ['Settings', shortcut(',')],
     ['Needs you', shifted('Y')],
+    ['Agent profiles', shifted('L')],
     ['Machines', shifted('M')],
     ['Back / forward', `${shortcut('[')} / ${shortcut(']')}`],
     ['Back / forward on the trackpad', 'Swipe with two fingers'],

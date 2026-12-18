@@ -21,6 +21,7 @@ export type PageKey =
   | 'find-files'
   | 'machines'
   | 'needs-you'
+  | 'profiles'
   | 'show-changes'
   | 'show-web'
   | 'show-pr'
@@ -32,6 +33,7 @@ const shifted: Record<string, PageKey> = {
   f: 'find-files',
   m: 'machines',
   y: 'needs-you',
+  l: 'profiles',
   g: 'show-changes',
   b: 'show-web',
   p: 'show-pr',
