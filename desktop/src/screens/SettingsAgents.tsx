@@ -14,6 +14,7 @@ import {
 import { useKept } from '../model/kept.ts';
 import { type Profile, profileCommand, profilesKept } from '../model/profiles.ts';
 import { useStore } from '../model/store.ts';
+import { COMMAND_LENGTH, setWorkspaceCommand, workspaceCommand } from '../model/workspace-command.ts';
 import { useSource } from '../world.tsx';
 
 const NO_PROFILES: Profile[] = [];
@@ -88,6 +89,35 @@ function ProfileRow({ profile, kinds }: { profile: Profile; kinds: AgentKind[] }
   );
 }
 
+function WorkspaceRuns() {
+  const kept = useStore(workspaceCommand, (state) => state);
+  const [typed, setTyped] = useState(kept);
+  return (
+    <li>
+      <span className="kind-name">Command</span>
+      <div className="field kind-runs">
+        <input
+          type="text"
+          spellCheck={false}
+          autoCapitalize="off"
+          maxLength={COMMAND_LENGTH}
+          placeholder="Command"
+          aria-label="The command the Workspace agent runs"
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          onBlur={() => {
+            setWorkspaceCommand(typed);
+            setTyped(workspaceCommand.get());
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') event.currentTarget.blur();
+          }}
+        />
+      </div>
+    </li>
+  );
+}
+
 export function AgentKinds() {
   const source = useSource();
   const kinds = useStore(agentKinds, (state) => state);
@@ -119,6 +149,10 @@ export function AgentKinds() {
           </ul>
         </>
       ) : null}
+      <h6>Workspace agent</h6>
+      <ul className="list rows form kinds">
+        <WorkspaceRuns />
+      </ul>
     </>
   );
 }

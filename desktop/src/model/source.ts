@@ -43,8 +43,7 @@ export interface Source {
   branches(folder: string): Promise<{ current: string | null; branches: string[] }>;
   createAgent(spec: NewAgent): Promise<string>;
   profiles: ProfileSource;
-  openWorkspaceAgent(): Promise<void>;
-  showWorkspaceAgent(shown: boolean): void;
+  openWorkspaceAgent(command: string[]): Promise<void>;
   send(agent: string, text: string): void;
   answer(agent: string, ask: string, answer: Answer): void;
   choose(agent: string, ask: string, option: string): void;

@@ -422,6 +422,9 @@
   width: 28px;
   margin-left: 0;
 }
+.p-workspace > .tscreen.runtime {
+  margin: 8px;
+}
 .ucol > .ustack {
   align-self: flex-end;
 }

@@ -529,11 +529,8 @@ export function createEngineSource(): Source {
     return conversation;
   }
 
-  let sideViews = 0;
-
   function keepOpen() {
-    const side = sideViews > 0 ? world.get().workspaceAgent?.id : undefined;
-    const shown = [...shownAgents(), ...(side ? [side] : [])];
+    const shown = shownAgents();
     const waiting = world
       .get()
       .agents.filter((agent) => agent.status === 'needs-you')
@@ -1043,16 +1040,12 @@ export function createEngineSource(): Source {
         : Promise.resolve(null),
     branches: (folder) => shell()?.folders.branches(folder) ?? Promise.resolve({ current: null, branches: [] }),
     profiles: profileSource(),
-    async openWorkspaceAgent() {
-      const said = await call('POST', '/v1/workspace-agent', undefined, 'this');
+    async openWorkspaceAgent(command) {
+      const said = await call('POST', '/v1/workspace-agent', { command }, 'this');
       const agent = object(said, 'agent');
       if (!agent || !string(agent, 'id')) throw new EngineError('invalid_request');
       keep(agent, 'this');
       showAgents();
-    },
-    showWorkspaceAgent(shown) {
-      sideViews = Math.max(0, sideViews + (shown ? 1 : -1));
-      keepOpen();
     },
     async createAgent(spec) {
       const worktree =

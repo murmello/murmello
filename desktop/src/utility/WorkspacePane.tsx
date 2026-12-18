@@ -1,64 +1,59 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Chat } from '../agent/Chat.tsx';
-import { Composer } from '../agent/Composer.tsx';
-import { ReplyOver } from '../agent/ReplyOver.tsx';
+import { AgentTerminal } from '../agent/AgentTerminal.tsx';
 import { Empty } from '../kit.tsx';
-import type { Conversation } from '../model/types.ts';
+import { commandFor } from '../lib/command.ts';
+import { useStore } from '../model/store.ts';
+import { workspaceCommand } from '../model/workspace-command.ts';
 import { useSource, useWorld } from '../world.tsx';
 
-const empty: Conversation = { entries: [], working: null };
+const same = (one: readonly string[] | undefined, other: readonly string[]) =>
+  one !== undefined && one.length === other.length && one.every((word, at) => word === other[at]);
 
 export function WorkspacePane({ showing }: { showing: boolean }) {
   const source = useSource();
   const agent = useWorld((world) => world.workspaceAgent);
-  const conversation =
-    useWorld((world) => (world.workspaceAgent ? world.conversations[world.workspaceAgent.id] : undefined)) ?? empty;
   const reached = useWorld((world) => world.engine.reached);
+  const line = useStore(workspaceCommand, (state) => state);
   const [problem, setProblem] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const asked = useRef<string | null>(null);
 
   const open = useCallback(() => {
     setProblem(null);
+    setOpening(true);
     source
-      .openWorkspaceAgent()
-      .catch((failed: unknown) => setProblem(failed instanceof Error ? failed.message : 'Try again in a moment.'));
-  }, [source]);
+      .openWorkspaceAgent(commandFor(line))
+      .catch((failed: unknown) => setProblem(failed instanceof Error ? failed.message : 'Try again in a moment.'))
+      .finally(() => setOpening(false));
+  }, [source, line]);
 
+  const running = agent !== null && same(agent.command, commandFor(line));
   useEffect(() => {
-    if (!showing) return;
-    source.showWorkspaceAgent(true);
-    return () => source.showWorkspaceAgent(false);
-  }, [source, showing]);
-
-  const asked = useRef(false);
-  useEffect(() => {
-    if (!showing || agent || asked.current || !reached) return;
-    asked.current = true;
+    if (!showing || !reached || running || asked.current === line) return;
+    asked.current = line;
     open();
-  }, [showing, agent, reached, open]);
+  }, [showing, reached, running, line, open]);
 
   return (
-    <div className="pane p-workspace talk" role="tabpanel" aria-label="Workspace agent">
-      {agent ? (
-        <ReplyOver>
-          <Chat agent={agent.id} conversation={conversation} key={agent.id} />
-          <Composer
-            agent={agent}
-            working={agent.status === 'working'}
-            placeholder="Ask about your agents, or say what to have them do"
-          />
-        </ReplyOver>
+    <div className="pane p-workspace" role="tabpanel" aria-label="Workspace agent">
+      {agent && running ? (
+        showing ? (
+          <AgentTerminal agent={agent} beside key={agent.id} />
+        ) : null
       ) : problem ? (
         <Empty
           icon="chat"
-          title="The Workspace agent couldn’t be opened"
+          title="The Workspace agent couldn’t be started"
           actions={[{ words: 'Try again', icon: 'reload', run: open }]}
         >
           {problem}
         </Empty>
       ) : (
-        <Empty icon="chat" title="Workspace agent">
-          One chat for all your agents: ask what they are doing, or say what to have them do.
-        </Empty>
+        <Empty
+          icon="chat"
+          title="Workspace agent"
+          actions={reached && !opening ? [{ words: 'Start', icon: 'play', run: open }] : []}
+        />
       )}
     </div>
   );
