@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Empty, IconButton } from '../kit.tsx';
 import { colourOf, onThemeChange } from '../lib/theme.ts';
 import type { TerminalLink } from '../model/source.ts';
@@ -125,11 +125,57 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
   };
 }
 
-export function tie(live: Live, link: TerminalLink, closed: (why: string) => void, again = false): () => void {
-  if (again) live.reset();
+const RETRY_FIRST = 400;
+const RETRY_LONGEST = 3000;
+const QUIET_TRIES = 3;
+const MOST_TRIES = 40;
+
+export function useReopening(
+  setOpening: Dispatch<SetStateAction<number>>,
+  setEnded: Dispatch<SetStateAction<string | null>>,
+) {
+  const tries = useRef(0);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const opened = useCallback(() => {
+    tries.current = 0;
+    setEnded(null);
+  }, [setEnded]);
+  const closed = useCallback(
+    (why: string, lost: boolean) => {
+      window.clearTimeout(timer.current);
+      if (!lost || tries.current >= MOST_TRIES) {
+        setEnded(why);
+        return;
+      }
+      if (tries.current >= QUIET_TRIES) setEnded(why);
+      const wait = Math.min(RETRY_LONGEST, RETRY_FIRST * 2 ** tries.current);
+      tries.current += 1;
+      timer.current = window.setTimeout(() => setOpening((count) => count + 1), wait);
+    },
+    [setOpening, setEnded],
+  );
+  const openAgain = useCallback(() => {
+    window.clearTimeout(timer.current);
+    tries.current = 0;
+    setOpening((count) => count + 1);
+  }, [setOpening]);
+  return { opened, closed, openAgain };
+}
+
+export function tie(
+  live: Live,
+  link: TerminalLink,
+  heard: { opened: () => void; closed: (why: string, lost: boolean) => void },
+  again = false,
+): () => void {
   const stops = [
+    link.onOpen(() => {
+      if (again) live.reset();
+      heard.opened();
+    }),
     link.onOutput((bytes) => live.write(bytes)),
-    link.onClose(closed),
+    link.onClose(heard.closed),
     live.onData((text) => link.send(text)),
     live.onResize((cols, rows) => link.resize(cols, rows)),
   ];
@@ -147,6 +193,7 @@ function Screen({ agent, terminal, showing }: { agent: string; terminal: Termina
   const [failed, setFailed] = useState(false);
   const [ended, setEnded] = useState<string | null>(null);
   const [opening, setOpening] = useState(0);
+  const reopening = useReopening(setOpening, setEnded);
   const written = useRef('');
   const tied = useRef(0);
 
@@ -177,13 +224,7 @@ function Screen({ agent, terminal, showing }: { agent: string; terminal: Termina
   useEffect(() => {
     const made = live.current;
     if (!opening || !made || !source.connectTerminal) return;
-    setEnded(null);
-    untie.current = tie(
-      made,
-      source.connectTerminal(agent, terminal.id, made.size()),
-      (why) => setEnded(why),
-      tied.current++ > 0,
-    );
+    untie.current = tie(made, source.connectTerminal(agent, terminal.id, made.size()), reopening, tied.current++ > 0);
     return () => {
       untie.current?.();
       untie.current = null;
@@ -214,7 +255,7 @@ function Screen({ agent, terminal, showing }: { agent: string; terminal: Termina
       {ended !== null && (
         <div className="tnote" role="status">
           <p>{ended}</p>
-          <Button kind="sec" small onClick={() => setOpening((count) => count + 1)}>
+          <Button kind="sec" small onClick={reopening.openAgain}>
             Open again
           </Button>
         </div>

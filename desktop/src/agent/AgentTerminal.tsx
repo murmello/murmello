@@ -5,7 +5,7 @@ import type { TerminalLink } from '../model/source.ts';
 import { useStore } from '../model/store.ts';
 import type { Agent } from '../model/types.ts';
 import { setDraft, ui } from '../model/ui.ts';
-import { type Live, start, tie } from '../utility/TerminalPane.tsx';
+import { type Live, start, tie, useReopening } from '../utility/TerminalPane.tsx';
 import { useSource } from '../world.tsx';
 
 const pasted = (words: string) => (words.includes('\n') ? `\x1b[200~${words}\x1b[201~` : words);
@@ -25,6 +25,7 @@ export function AgentTerminal({
   const [failed, setFailed] = useState(false);
   const [ended, setEnded] = useState<string | null>(null);
   const [opening, setOpening] = useState(0);
+  const reopening = useReopening(setOpening, setEnded);
   const tied = useRef(0);
   const linked = useRef<TerminalLink | null>(null);
   const claim = useRef(() => {});
@@ -50,11 +51,11 @@ export function AgentTerminal({
   useEffect(() => {
     const made = live.current;
     if (!opening || !made) return;
-    setEnded(null);
-    if (!beside) made.focus();
+    const again = tied.current++ > 0;
+    if (!beside && !again) made.focus();
     const link = source.connectTerminal(agent.id, terminal, made.size());
     linked.current = link;
-    const untie = tie(made, link, (why) => setEnded(why), tied.current++ > 0);
+    const untie = tie(made, link, reopening, again);
     const mine = () => {
       const { cols, rows } = made.size();
       link.resize(cols, rows);
@@ -104,7 +105,7 @@ export function AgentTerminal({
       {ended !== null && (
         <div className="tnote" role="status">
           <p>{ended}</p>
-          <Button kind="sec" small onClick={() => setOpening((count) => count + 1)}>
+          <Button kind="sec" small onClick={reopening.openAgain}>
             Open again
           </Button>
         </div>

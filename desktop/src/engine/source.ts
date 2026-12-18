@@ -903,19 +903,23 @@ export function createEngineSource(): Source {
     }).catch((error: unknown) => toast(error instanceof Error ? error.message : 'It couldn’t be typed in.'));
   }
 
+  const ENGINE_RESTARTING = 1012;
+  const CONNECTION_LOST = new Set([1001, 1006, ENGINE_RESTARTING]);
+
   function connectTerminal(agent: string, terminal: string, size: { cols: number; rows: number }): TerminalLink {
     const outputs = new Set<(bytes: Uint8Array) => void>();
-    const closes = new Set<(why: string) => void>();
+    const opens = new Set<() => void>();
+    const closes = new Set<(why: string, lost: boolean) => void>();
     const query = new URLSearchParams({ cols: String(size.cols), rows: String(size.rows) });
     const link = socket(agentPath(agent, `/terminals/${encodeURIComponent(terminal)}?${query}`));
     const encoder = new TextEncoder();
     let ended = false;
-    const end = (why: string) => {
+    const end = (why: string, lost: boolean) => {
       if (ended) return;
       ended = true;
-      for (const listener of [...closes]) listener(why);
+      for (const listener of [...closes]) listener(why, lost);
     };
-    if (!link) queueMicrotask(() => end('Murmello can’t reach its engine.'));
+    if (!link) queueMicrotask(() => end('Murmello can’t reach its engine.', true));
     else {
       link.binaryType = 'arraybuffer';
       link.onmessage = (message) => {
@@ -926,13 +930,18 @@ export function createEngineSource(): Source {
         }
         try {
           const said = JSON.parse(String(message.data)) as Json;
-          if (said.type === 'exit') end('The shell ended.');
-          else if (said.type === 'refused') end('The shell couldn’t open.');
+          if (said.type === 'exit') end('The shell ended.', false);
+          else if (said.type === 'refused') end('The shell couldn’t open.', false);
         } catch {}
       };
-      link.onclose = (event) => end(event.code === 1012 ? 'The engine is restarting.' : 'The shell closed.');
+      link.onclose = (event) =>
+        end(
+          event.code === ENGINE_RESTARTING ? 'The engine is restarting.' : 'The shell closed.',
+          CONNECTION_LOST.has(event.code),
+        );
       link.onopen = () => {
         opened.set(agent, new Set([...(opened.get(agent) ?? []), terminal]));
+        for (const listener of [...opens]) listener();
       };
     }
     return {
@@ -945,6 +954,10 @@ export function createEngineSource(): Source {
       onOutput: (listener) => {
         outputs.add(listener);
         return () => outputs.delete(listener);
+      },
+      onOpen: (listener) => {
+        opens.add(listener);
+        return () => opens.delete(listener);
       },
       onClose: (listener) => {
         closes.add(listener);

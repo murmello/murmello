@@ -23,7 +23,8 @@ export interface TerminalLink {
   send(text: string): void;
   resize(cols: number, rows: number): void;
   onOutput(listener: (bytes: Uint8Array) => void): () => void;
-  onClose(listener: (why: string) => void): () => void;
+  onOpen(listener: () => void): () => void;
+  onClose(listener: (why: string, lost: boolean) => void): () => void;
   close(): void;
 }
 
