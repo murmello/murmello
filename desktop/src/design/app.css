@@ -575,10 +575,6 @@ button:disabled {
   width: var(--util-w);
   overflow: clip;
   overflow-clip-margin: 26px;
-  transition:
-    width var(--t-move) var(--glide),
-    margin-left var(--t-move) var(--glide),
-    opacity 0.2s ease;
 }
 .ucol > .ustack {
   flex: 1;
@@ -739,9 +735,6 @@ button:disabled {
 .resizer:focus-visible::after,
 .resizing .resizer::after {
   opacity: 1;
-}
-.resizing .ucol {
-  transition: none;
 }
 .resizing,
 .resizing * {

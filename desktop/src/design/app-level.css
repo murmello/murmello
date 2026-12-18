@@ -417,9 +417,6 @@
 .talk > .ih > .panel-room {
   width: 0;
   margin-left: -8px;
-  transition:
-    width var(--t-move) var(--glide),
-    margin-left var(--t-move) var(--glide);
 }
 .util-closed > .talk > .ih > .panel-room {
   width: 28px;
