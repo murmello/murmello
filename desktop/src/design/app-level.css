@@ -144,8 +144,8 @@
 }
 .starter-where .field.folder {
   flex: 1 1 140px;
-  height: 34px;
-  gap: 11px;
+  height: 30px;
+  gap: 9px;
   padding: 0 6px 0 10px;
   background: none;
   box-shadow: none;
@@ -165,7 +165,12 @@
 .starter-list {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+}
+.starter-list .mi {
+  height: 30px;
+  gap: 9px;
+  padding: 0 10px;
 }
 .starter-list .mi:disabled {
   opacity: 0.5;
