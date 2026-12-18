@@ -3,13 +3,13 @@ import type { MachineView } from '../../shell/bridge.ts';
 import { type Happened, notifyHappened } from '../lib/notify.ts';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
-import { AGENT_TERMINAL, keepFirstWords, sayTo } from '../model/agent-terminal.ts';
+import { AGENT_TERMINAL } from '../model/agent-terminal.ts';
 import { changesView } from '../model/changes-view.ts';
 import type { AgentFiles } from '../model/files.ts';
 import { listing, preview, searchResult } from '../model/files-model.ts';
 import { WORKSPACE_PROFILE } from '../model/profiles.ts';
 import { noteSent } from '../model/sent.ts';
-import type { BranchOutcome, Source, TerminalLink, TerminalStatus, TerminalWait } from '../model/source.ts';
+import type { BranchOutcome, Source, TerminalLink, TerminalWait } from '../model/source.ts';
 import { createStore } from '../model/store.ts';
 import type {
   Agent,
@@ -178,19 +178,6 @@ function runtimeOf(json: Json): Runtime {
     defaultMode: string(json, 'defaultMode') ?? '',
     sandbox: json.sandbox === true,
     update: updateOf(object(json, 'update')),
-  };
-}
-
-const STATES: TerminalStatus['state'][] = ['idle', 'working', 'done', 'blocked', 'error'];
-
-function statusOf(json: Json | undefined): TerminalStatus | null {
-  const state = STATES.find((each) => each === string(json, 'state'));
-  if (!state) return null;
-  const kind = string(json, 'kind');
-  return {
-    state,
-    kind: kind === 'permission' || kind === 'question' || kind === 'auth' ? kind : null,
-    says: string(json, 'msg') ?? string(json, 'title') ?? null,
   };
 }
 
@@ -911,20 +898,18 @@ export function createEngineSource(): Source {
     }
   };
 
-  function connectTerminal(
-    agent: string,
-    terminal: string,
-    size: { cols: number; rows: number },
-    withStatus = false,
-  ): TerminalLink {
+  function typeInto(agent: string, text: string, whenReady = false): void {
+    call('POST', agentPath(agent, `/terminals/${AGENT_TERMINAL}/input`), {
+      text,
+      submit: true,
+      ...(whenReady ? { whenReady: true } : {}),
+    }).catch((error: unknown) => toast(error instanceof Error ? error.message : 'It couldn’t be typed in.'));
+  }
+
+  function connectTerminal(agent: string, terminal: string, size: { cols: number; rows: number }): TerminalLink {
     const outputs = new Set<(bytes: Uint8Array) => void>();
-    const statuses = new Set<(status: TerminalStatus | null) => void>();
     const closes = new Set<(why: string) => void>();
-    const query = new URLSearchParams({
-      cols: String(size.cols),
-      rows: String(size.rows),
-      ...(withStatus ? { status: '1' } : {}),
-    });
+    const query = new URLSearchParams({ cols: String(size.cols), rows: String(size.rows) });
     const link = socket(agentPath(agent, `/terminals/${encodeURIComponent(terminal)}?${query}`));
     const encoder = new TextEncoder();
     let ended = false;
@@ -946,10 +931,6 @@ export function createEngineSource(): Source {
           const said = JSON.parse(String(message.data)) as Json;
           if (said.type === 'exit') end('The shell ended.');
           else if (said.type === 'refused') end('The shell couldn’t open.');
-          else if (said.type === 'status') {
-            const status = statusOf(object(said, 'status'));
-            for (const listener of [...statuses]) listener(status);
-          }
         } catch {}
       };
       link.onclose = (event) => end(event.code === 1012 ? 'The engine is restarting.' : 'The shell closed.');
@@ -967,10 +948,6 @@ export function createEngineSource(): Source {
       onOutput: (listener) => {
         outputs.add(listener);
         return () => outputs.delete(listener);
-      },
-      onStatus: (listener) => {
-        statuses.add(listener);
-        return () => statuses.delete(listener);
       },
       onClose: (listener) => {
         closes.add(listener);
@@ -1112,7 +1089,7 @@ export function createEngineSource(): Source {
       if (spec.command) {
         const started = object(await call('POST', agentPath(id, '/start')), 'agent');
         if (started) keep(started, machine);
-        if (spec.task.trim()) keepFirstWords(id, spec.task.trim());
+        if (spec.task.trim()) typeInto(id, spec.task.trim(), true);
         showAgents();
         return id;
       }
@@ -1122,7 +1099,7 @@ export function createEngineSource(): Source {
       return id;
     },
     send: (agent, text) => {
-      if (inTerminal(agent)) sayTo(agent, text);
+      if (inTerminal(agent)) typeInto(agent, text);
       else conversationFor(agent).send(text);
       noteSent(agent);
     },

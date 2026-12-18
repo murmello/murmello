@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Empty } from '../kit.tsx';
-import { AGENT_TERMINAL, listenFor, takeFirstWords } from '../model/agent-terminal.ts';
+import { AGENT_TERMINAL } from '../model/agent-terminal.ts';
 import type { TerminalLink } from '../model/source.ts';
 import { useStore } from '../model/store.ts';
 import type { Agent } from '../model/types.ts';
@@ -8,15 +8,7 @@ import { setDraft, ui } from '../model/ui.ts';
 import { type Live, start, tie } from '../utility/TerminalPane.tsx';
 import { useSource } from '../world.tsx';
 
-const SUBMIT_AFTER = 400;
-const SPEAK_ANYWAY_AFTER = 6000;
-
 const pasted = (words: string) => (words.includes('\n') ? `\x1b[200~${words}\x1b[201~` : words);
-
-function say(link: TerminalLink, words: string): void {
-  link.send(pasted(words));
-  window.setTimeout(() => link.send('\r'), SUBMIT_AFTER);
-}
 
 export function AgentTerminal({ agent }: { agent: Agent }) {
   const source = useSource();
@@ -52,18 +44,9 @@ export function AgentTerminal({ agent }: { agent: Agent }) {
     const made = live.current;
     if (!opening || !made) return;
     setEnded(null);
-    const link = source.connectTerminal(agent.id, AGENT_TERMINAL, made.size(), true);
+    const link = source.connectTerminal(agent.id, AGENT_TERMINAL, made.size());
     linked.current = link;
     const untie = tie(made, link, (why) => setEnded(why), tied.current++ > 0);
-    const unheeded = listenFor(agent.id, (words, submit) => (submit ? say(link, words) : link.send(pasted(words))));
-    const speak = () => {
-      const words = takeFirstWords(agent.id);
-      if (words) say(link, words);
-    };
-    const anyway = window.setTimeout(speak, SPEAK_ANYWAY_AFTER);
-    const unheard = link.onStatus((now) => {
-      if (now?.state === 'idle' || now?.state === 'done') speak();
-    });
     const mine = () => {
       const { cols, rows } = made.size();
       link.resize(cols, rows);
@@ -71,10 +54,7 @@ export function AgentTerminal({ agent }: { agent: Agent }) {
     claim.current = mine;
     window.addEventListener('focus', mine);
     return () => {
-      window.clearTimeout(anyway);
       window.removeEventListener('focus', mine);
-      unheard();
-      unheeded();
       untie();
       linked.current = null;
       claim.current = () => {};

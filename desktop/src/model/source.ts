@@ -19,17 +19,10 @@ import type {
 } from './types.ts';
 import type { BrowserSource, Port } from './web.ts';
 
-export interface TerminalStatus {
-  state: 'idle' | 'working' | 'done' | 'blocked' | 'error';
-  kind: 'permission' | 'question' | 'auth' | null;
-  says: string | null;
-}
-
 export interface TerminalLink {
   send(text: string): void;
   resize(cols: number, rows: number): void;
   onOutput(listener: (bytes: Uint8Array) => void): () => void;
-  onStatus(listener: (status: TerminalStatus | null) => void): () => void;
   onClose(listener: (why: string) => void): () => void;
   close(): void;
 }
@@ -90,12 +83,7 @@ export interface Source {
   refreshChanges(agent: string): Promise<void>;
   newTerminal(agent: string): string | null;
   closeTerminal(agent: string, terminal: string): void;
-  connectTerminal(
-    agent: string,
-    terminal: string,
-    size: { cols: number; rows: number },
-    withStatus?: boolean,
-  ): TerminalLink;
+  connectTerminal(agent: string, terminal: string, size: { cols: number; rows: number }): TerminalLink;
   stopProgram(agent: string, terminal: string): void;
   terminalWait(agent: string, session: string): Promise<TerminalWait | null>;
   ports(agent: string): Promise<{ ports: Port[]; asleep: boolean }>;

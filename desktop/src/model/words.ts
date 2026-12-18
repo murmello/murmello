@@ -37,6 +37,8 @@ const said: Record<string, string> = {
   not_a_repository: 'That folder isn’t a git repository.',
   worktree_failed: 'The worktree couldn’t be made. Check the repository, then try again.',
   terminal_not_found: 'That shell has closed.',
+  terminal_waiting: 'It is waiting for an answer. Answer it in its terminal, then send this again.',
+  terminal_unavailable: 'It couldn’t be typed in: its program has ended. Start it again, then send this again.',
   files_path_invalid: 'That isn’t a file or folder in this agent’s folder.',
   file_not_found: 'That file or folder isn’t there anymore.',
   files_not_a_folder: 'That’s a file, not a folder. Open it to see what’s in it.',
