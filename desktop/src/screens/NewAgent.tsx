@@ -1,8 +1,9 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { cx, Empty, Icon } from '../kit.tsx';
-import { splitCommand } from '../lib/command.ts';
+import { commandFor } from '../lib/command.ts';
 import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
+import { agentKinds, kindName, startable, TERMINAL } from '../model/agent-kinds.ts';
 import { keepReading, keptReading, useKept } from '../model/kept.ts';
 import { type Profile, profilesKept } from '../model/profiles.ts';
 import { useStore } from '../model/store.ts';
@@ -12,12 +13,14 @@ import { type Finish, finishes } from '../model/worktree.ts';
 import { PanelRoom } from '../window/PanelButton.tsx';
 import { useSource, useWorld } from '../world.tsx';
 import { FolderField, tidyFolder } from './FolderField.tsx';
+import { showSettings } from './Settings.tsx';
 
 const NO_PROFILES: Profile[] = [];
 
 const TERMINAL_RUNTIME = 'terminal';
 const COMMAND_KEPT = 'new-agent.command';
-const FIRST_COMMAND = 'claude';
+const KIND_KEPT = 'new-agent.kind';
+const ADD_KIND = 'add';
 
 const MOST_FIRST_WORDS = 60;
 
@@ -45,8 +48,12 @@ export function NewAgent() {
   useEffect(() => {
     field.current?.focus();
   }, [asked]);
-  const [command, setCommand] = useState(() => keptReading<string>(COMMAND_KEPT, true) ?? FIRST_COMMAND);
-  const words = splitCommand(command);
+  const kinds = startable(useStore(agentKinds, (state) => state));
+  const [picked, setPicked] = useState(() => keptReading<string>(KIND_KEPT, true) ?? null);
+  const kind = kinds.find((each) => each.id === picked) ?? (picked === TERMINAL ? null : (kinds[0] ?? null));
+  const [command, setCommand] = useState(() => keptReading<string>(COMMAND_KEPT, true) ?? '');
+  const words = commandFor(kind ? kind.command : command);
+  const pickKind = (next: string) => (next === ADD_KIND ? showSettings('agents') : setPicked(next));
   const [folder, setFolder] = useState(folders.this?.[0] ?? '~');
   const pickMachine = (next: string) => {
     setMachine(next);
@@ -97,7 +104,7 @@ export function NewAgent() {
   const [starting, setStarting] = useState(false);
 
   const apartHere = apart && repository !== null;
-  const ready = Boolean(folder.trim()) && words.length > 0 && !starting;
+  const ready = Boolean(folder.trim()) && !starting;
 
   const start = () => {
     if (!ready) return;
@@ -118,7 +125,8 @@ export function NewAgent() {
       })
       .then(
         (agent) => {
-          keepReading(COMMAND_KEPT, command.trim(), true);
+          keepReading(KIND_KEPT, kind ? kind.id : TERMINAL, true);
+          if (!kind) keepReading(COMMAND_KEPT, command.trim(), true);
           rememberStart({ apart, finish: apart ? finish : last.finish, method: last.method });
           setFirstDraft('');
           go({ screen: 'agent', agent });
@@ -197,6 +205,17 @@ export function NewAgent() {
           />
           <div className="tools">
             <div className="task-tools">
+              <Picker
+                label="The agent it starts"
+                value={kind ? kind.id : TERMINAL}
+                icon="terminal"
+                options={[
+                  ...kinds.map((each) => ({ id: each.id, name: kindName(each), note: each.command.trim() })),
+                  { id: TERMINAL, name: 'Terminal', note: 'A command you type, or a shell' },
+                  { id: ADD_KIND, name: 'Add an agent…', icon: 'plus' },
+                ]}
+                onPick={pickKind}
+              />
               {repository !== null ? (
                 <button
                   type="button"
@@ -228,56 +247,60 @@ export function NewAgent() {
             </button>
           </div>
         </div>
-        <div className="draft-more">
-          <label className="kv-in">
-            <span>Runs</span>
-            <span className="field sm mono">
-              <input
-                type="text"
-                spellCheck={false}
-                value={command}
-                placeholder={FIRST_COMMAND}
-                aria-label="The program it runs in its terminal, with its arguments"
-                onChange={(event) => setCommand(event.target.value)}
-              />
-            </span>
-          </label>
-          {apartHere ? (
-            <>
-              <span className="kv-in">
-                <span>Branches from</span>
-                <Picker
-                  label="The branch its worktree starts from"
-                  value={base ?? known.current ?? 'current'}
-                  icon="branch"
-                  {...(known.branches.length > 8 ? { search: 'Find a branch' } : {})}
-                  options={
-                    known.branches.length
-                      ? known.branches.map((each) => ({
-                          id: each,
-                          name: each,
-                          ...(each === known.current ? { note: 'Checked out in the folder' } : {}),
-                        }))
-                      : [
-                          { id: 'current', name: 'The current branch', note: 'The one checked out in the folder' },
-                          { id: 'default', name: 'The default branch', note: 'The repository’s main line' },
-                        ]
-                  }
-                  onPick={setBase}
-                />
-              </span>
-              <span className="kv-in">
-                <span>When done</span>
-                <Picker
-                  label="When it finishes a turn"
-                  value={finish}
-                  options={finishes}
-                  onPick={(id) => setFinish(finishes.find((each) => each.id === id)?.id ?? 'ask')}
-                />
-              </span>
-            </>
-          ) : null}
-        </div>
+        {kind && !apartHere ? null : (
+          <div className="draft-more">
+            {kind ? null : (
+              <label className="kv-in">
+                <span>Runs</span>
+                <span className="field sm mono">
+                  <input
+                    type="text"
+                    spellCheck={false}
+                    value={command}
+                    placeholder="A command, or empty for a shell"
+                    aria-label="The command it runs in its terminal; left empty, it opens a shell"
+                    onChange={(event) => setCommand(event.target.value)}
+                  />
+                </span>
+              </label>
+            )}
+            {apartHere ? (
+              <>
+                <span className="kv-in">
+                  <span>Branches from</span>
+                  <Picker
+                    label="The branch its worktree starts from"
+                    value={base ?? known.current ?? 'current'}
+                    icon="branch"
+                    {...(known.branches.length > 8 ? { search: 'Find a branch' } : {})}
+                    options={
+                      known.branches.length
+                        ? known.branches.map((each) => ({
+                            id: each,
+                            name: each,
+                            ...(each === known.current ? { note: 'Checked out in the folder' } : {}),
+                          }))
+                        : [
+                            { id: 'current', name: 'The current branch', note: 'The one checked out in the folder' },
+                            { id: 'default', name: 'The default branch', note: 'The repository’s main line' },
+                          ]
+                    }
+                    onPick={setBase}
+                  />
+                </span>
+                <span className="kv-in">
+                  <span>When done</span>
+                  <Picker
+                    label="When it finishes a turn"
+                    value={finish}
+                    options={finishes}
+                    onPick={(id) => setFinish(finishes.find((each) => each.id === id)?.id ?? 'ask')}
+                  />
+                </span>
+              </>
+            ) : null}
+          </div>
+        )}
       </div>
     </>
   );

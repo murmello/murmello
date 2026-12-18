@@ -26,6 +26,7 @@ import { finishes, isFinish, isMethod, methods } from '../model/worktree.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { ConnectionsSettings } from './Connections.tsx';
 import { Hooks } from './SettingsAccess.tsx';
+import { AgentKinds } from './SettingsAgents.tsx';
 import { IssueActions } from './SettingsIssues.tsx';
 
 const themes: { id: Appearance; name: string }[] = [
@@ -34,9 +35,10 @@ const themes: { id: Appearance; name: string }[] = [
   { id: 'dark', name: 'Dark' },
 ];
 
-type Tab = 'general' | 'connections' | 'issues' | 'worktrees' | 'terminal' | 'hooks' | 'shortcuts';
+type Tab = 'general' | 'agents' | 'connections' | 'issues' | 'worktrees' | 'terminal' | 'hooks' | 'shortcuts';
 const TAB_NAMES: Record<Tab, string> = {
   general: 'General',
+  agents: 'Agents',
   connections: 'Connections',
   issues: 'Issues',
   worktrees: 'Worktrees',
@@ -44,7 +46,7 @@ const TAB_NAMES: Record<Tab, string> = {
   hooks: 'Hooks',
   shortcuts: 'Shortcuts',
 };
-const tabs: Tab[] = ['general', 'connections', 'issues', 'worktrees', 'terminal', 'hooks', 'shortcuts'];
+const tabs: Tab[] = ['general', 'agents', 'connections', 'issues', 'worktrees', 'terminal', 'hooks', 'shortcuts'];
 
 function Switch({
   label,
@@ -440,6 +442,7 @@ export function Settings() {
         <div className="cbody">
           <div id="settings-page" role="tabpanel" aria-labelledby={`settings-${tab}`}>
             {tab === 'general' ? <General /> : null}
+            {tab === 'agents' ? <AgentKinds /> : null}
             {tab === 'connections' ? <ConnectionsSettings /> : null}
             {tab === 'issues' ? <IssueActions /> : null}
             {tab === 'worktrees' ? <Worktrees /> : null}

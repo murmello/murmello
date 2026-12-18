@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, cx, Empty, Face, IconButton } from '../kit.tsx';
-import { joinCommand } from '../lib/command.ts';
+import { commandShown } from '../lib/command.ts';
 import { shortcut } from '../lib/keys.ts';
 import { SideResizer, useSideColumn, widestSide } from '../lib/side-column.tsx';
 import { useNow } from '../lib/time.ts';
@@ -86,7 +86,7 @@ function EndedScreen({ id }: { id: string }) {
         </header>
         {program ? (
           <Empty icon="terminal" title="Its program ended">
-            Start it again to run <span className="mono">{joinCommand(program)}</span> in its folder.
+            Start it again to run <span className="mono">{commandShown(program)}</span> in its folder.
           </Empty>
         ) : (
           <Chat agent={id} conversation={conversation ?? empty} key={id} />
