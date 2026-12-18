@@ -43,7 +43,6 @@
   flex: none;
   width: var(--lights);
   margin-right: var(--lights-gap);
-  transition: margin-right 0.32s var(--glide);
 }
 .mark-room {
   flex: none;
@@ -51,7 +50,6 @@
   align-items: center;
   width: var(--mark-room);
   overflow: hidden;
-  transition: width 0.32s var(--glide);
 }
 .side-closed .mark-room {
   width: 0;
@@ -100,9 +98,6 @@
 }
 .chrome .ib[aria-disabled="true"]:hover {
   background: none;
-}
-.under-corner {
-  transition: padding-left 0.32s var(--glide);
 }
 .side .under-corner,
 .side-closed .stage > .topbar {
@@ -3686,7 +3681,6 @@ input.compose-line {
   gap: 2px;
   min-width: 0;
   padding: 0 8px 0 2px;
-  transition: padding-left 0.32s var(--glide);
 }
 .topbar > .chip {
   flex: 0 1 auto;

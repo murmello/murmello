@@ -18,9 +18,6 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  transition:
-    width 0.32s var(--glide),
-    margin-right 0.32s var(--glide);
 }
 .chrome {
   position: absolute;
@@ -50,11 +47,6 @@
   min-height: 0;
   border-radius: var(--r);
   background: var(--ground);
-  transition:
-    transform 0.32s var(--glide),
-    opacity 0.22s ease,
-    box-shadow 0.22s ease,
-    padding 0.32s ease;
 }
 .side-closed .side {
   width: 0;
@@ -76,10 +68,13 @@
   transform: none;
   opacity: 1;
   pointer-events: auto;
+  transition:
+    transform 0.32s var(--glide),
+    opacity 0.22s ease,
+    box-shadow 0.22s ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  .side,
-  .side-in {
+  .side-closed.side-peek .side-in {
     transition: none;
   }
 }
