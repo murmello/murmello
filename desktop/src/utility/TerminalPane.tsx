@@ -50,6 +50,7 @@ function look() {
   >;
 }
 
+const ENTER = '\r';
 const LINE_FEED = '\n';
 
 const asksForNewLine = (event: KeyboardEvent) =>
@@ -72,18 +73,21 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
     cursorInactiveStyle: 'outline',
     allowProposedApi: false,
     theme: look(),
+    vtExtensions: { kittyKeyboard: true },
     ...xtermOptions(terminalSettings.get()),
   });
   const fitter = new FitAddon();
   terminal.loadAddon(fitter);
   terminal.open(host);
+  let newLineAsked = false;
   terminal.attachCustomKeyEventHandler((event) => {
-    if (!asksForNewLine(event)) return true;
-    if (event.type === 'keydown') {
-      event.preventDefault();
-      terminal.input(LINE_FEED);
+    newLineAsked = event.type === 'keydown' && asksForNewLine(event);
+    if (newLineAsked) {
+      queueMicrotask(() => {
+        newLineAsked = false;
+      });
     }
-    return false;
+    return true;
   });
   try {
     const drawn = new WebglAddon();
@@ -120,7 +124,7 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
     write: (data) => terminal.write(data),
     size: () => ({ cols: terminal.cols, rows: terminal.rows }),
     onData: (listener) => {
-      const heard = terminal.onData(listener);
+      const heard = terminal.onData((text) => listener(newLineAsked && text === ENTER ? LINE_FEED : text));
       return () => heard.dispose();
     },
     onResize: (listener) => {
