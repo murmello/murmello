@@ -192,6 +192,7 @@ export interface ShellBridge {
     openFullDiskAccess(): void;
   };
   widget(page: string): Promise<string | null>;
+  pathOf(file: File): string | null;
   showInFolder(path: string): void;
   openOutside(url: string): void;
   setAppearance(appearance: Appearance): Promise<void>;

@@ -21,6 +21,7 @@ import {
   attached,
   clearAttached,
   detach,
+  namedPicture,
   previews,
   withAttachments,
 } from '../model/attached.ts';
@@ -516,13 +517,7 @@ export function Composer({
     const pastedFiles = [...event.clipboardData.files];
     if (plain || !pastedFiles.length) return;
     event.preventDefault();
-    attachAll(
-      pastedFiles.map((file) =>
-        file.name && file.name !== 'image.png'
-          ? file
-          : new File([file], `Pasted image.${file.type.split('/')[1] ?? 'png'}`, { type: file.type }),
-      ),
-    );
+    attachAll(pastedFiles.map(namedPicture));
   };
 
   const key = (event: KeyboardEvent<HTMLTextAreaElement>) => {

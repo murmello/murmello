@@ -1,4 +1,4 @@
-import { contextBridge, type IpcRendererEvent, ipcRenderer } from 'electron';
+import { contextBridge, type IpcRendererEvent, ipcRenderer, webUtils } from 'electron';
 import {
   type Command,
   type CookieSite,
@@ -95,6 +95,7 @@ const bridge: ShellBridge = {
     branches: (folder) =>
       ipcRenderer.invoke(channel.foldersBranches, folder) as Promise<{ current: string | null; branches: string[] }>,
   },
+  pathOf: (file) => webUtils.getPathForFile(file) || null,
   showInFolder: (path) => ipcRenderer.send(channel.showInFolder, path),
   openOutside: (url) => ipcRenderer.send(channel.openOutside, url),
   setAppearance: (appearance) => ipcRenderer.invoke(channel.setAppearance, appearance) as Promise<void>,

@@ -1,5 +1,5 @@
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Empty, IconButton } from '../kit.tsx';
+import { Button, cx, Empty, IconButton } from '../kit.tsx';
 import { colourOf, onThemeChange } from '../lib/theme.ts';
 import type { TerminalLink } from '../model/source.ts';
 import { keepShell, terminalAsked } from '../model/terminal-panes.ts';
@@ -7,11 +7,13 @@ import { terminalSettings, xtermOptions } from '../model/terminal-settings.ts';
 import type { Agent, TerminalInfo, Workspace } from '../model/types.ts';
 import { addToDraft, closeTab, type TabId } from '../model/ui.ts';
 import { useSource } from '../world.tsx';
+import { useTerminalFiles } from './terminal-files.ts';
 
 export interface Live {
   fit(): void;
   focus(): void;
   write(data: string | Uint8Array): void;
+  paste(text: string): void;
   size(): { cols: number; rows: number };
   onData(listener: (text: string) => void): () => void;
   onResize(listener: (cols: number, rows: number) => void): () => void;
@@ -122,6 +124,7 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
     fit,
     focus: () => terminal.focus(),
     write: (data) => terminal.write(data),
+    paste: (text) => terminal.paste(text),
     size: () => ({ cols: terminal.cols, rows: terminal.rows }),
     onData: (listener) => {
       const heard = terminal.onData((text) => listener(newLineAsked && text === ENTER ? LINE_FEED : text));
@@ -206,7 +209,7 @@ export function tie(
   };
 }
 
-function Screen({ agent, terminal, showing }: { agent: string; terminal: TerminalInfo; showing: boolean }) {
+function Screen({ agent, terminal, showing }: { agent: Agent; terminal: TerminalInfo; showing: boolean }) {
   const source = useSource();
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<Live | null>(null);
@@ -216,6 +219,7 @@ function Screen({ agent, terminal, showing }: { agent: string; terminal: Termina
   const [opening, setOpening] = useState(0);
   const reopening = useReopening(setOpening, setEnded);
   const written = useRef('');
+  const { over, takes } = useTerminalFiles(agent, live);
   const tied = useRef(0);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the screen opens once with what was written then; the effect below adds what comes after
@@ -245,7 +249,12 @@ function Screen({ agent, terminal, showing }: { agent: string; terminal: Termina
   useEffect(() => {
     const made = live.current;
     if (!opening || !made || !source.connectTerminal) return;
-    untie.current = tie(made, source.connectTerminal(agent, terminal.id, made.size()), reopening, tied.current++ > 0);
+    untie.current = tie(
+      made,
+      source.connectTerminal(agent.id, terminal.id, made.size()),
+      reopening,
+      tied.current++ > 0,
+    );
     return () => {
       untie.current?.();
       untie.current = null;
@@ -272,7 +281,7 @@ function Screen({ agent, terminal, showing }: { agent: string; terminal: Termina
     </Empty>
   ) : (
     <>
-      <div className="thost" ref={host} />
+      <div className={cx('thost', over && 'over')} ref={host} {...takes} />
       {ended !== null && (
         <div className="tnote" role="status">
           <p>{ended}</p>
@@ -330,7 +339,7 @@ export function TerminalPane({
       {terminal ? (
         <>
           <div className="tscreen">
-            <Screen agent={agent.id} terminal={terminal} showing={showing} key={terminal.id} />
+            <Screen agent={agent} terminal={terminal} showing={showing} key={terminal.id} />
           </div>
           <div className="abar flat">
             <div className="arow">

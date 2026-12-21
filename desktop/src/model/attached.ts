@@ -85,6 +85,11 @@ export function detach(agent: string, path: string): void {
 
 export const clearAttached = (agent: string) => attached.set((all) => ({ ...all, [agent]: [] }));
 
+export const namedPicture = (file: File): File =>
+  file.name && file.name !== 'image.png'
+    ? file
+    : new File([file], `Pasted image.${file.type.split('/')[1] ?? 'png'}`, { type: file.type });
+
 const IMAGE = /\.(png|jpe?g|gif|webp|heic|bmp|tiff?)$/i;
 
 export function withAttachments(text: string, files: Attached[]): string {

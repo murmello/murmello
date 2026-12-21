@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Empty } from '../kit.tsx';
+import { Button, cx, Empty } from '../kit.tsx';
 import { AGENT_TERMINAL } from '../model/agent-terminal.ts';
 import type { TerminalLink } from '../model/source.ts';
 import { useStore } from '../model/store.ts';
 import type { Agent } from '../model/types.ts';
 import { setDraft, ui } from '../model/ui.ts';
 import { type Live, start, tie, useReopening } from '../utility/TerminalPane.tsx';
+import { useTerminalFiles } from '../utility/terminal-files.ts';
 import { useSource } from '../world.tsx';
-
-const pasted = (words: string) => (words.includes('\n') ? `\x1b[200~${words}\x1b[201~` : words);
+import { IssueDrop } from './IssueDrop.tsx';
 
 export function AgentTerminal({
   agent,
@@ -29,6 +29,7 @@ export function AgentTerminal({
   const tied = useRef(0);
   const linked = useRef<TerminalLink | null>(null);
   const claim = useRef(() => {});
+  const { over, takes } = useTerminalFiles(agent, live);
   const draft = useStore(ui, (state) => state.drafts[agent.id] ?? '');
 
   useEffect(() => {
@@ -73,7 +74,8 @@ export function AgentTerminal({
   // biome-ignore lint/correctness/useExhaustiveDependencies: typed once the terminal is open, and again for each new draft
   useEffect(() => {
     if (beside || !draft || !linked.current) return;
-    linked.current.send(pasted(draft));
+    if (draft.includes('\n')) live.current?.paste(draft);
+    else linked.current.send(draft);
     setDraft(agent.id, '');
     live.current?.focus();
   }, [draft, opening]);
@@ -101,7 +103,8 @@ export function AgentTerminal({
         claim.current();
       }}
     >
-      <div className="thost" ref={host} />
+      <div className={cx('thost', over && 'over')} ref={host} {...takes} />
+      {beside ? null : <IssueDrop agent={agent} />}
       {ended !== null && (
         <div className="tnote" role="status">
           <p>{ended}</p>

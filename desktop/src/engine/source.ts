@@ -1,5 +1,6 @@
 import type { Conversation, EngineEvents } from '@murmello/client';
 import type { MachineView } from '../../shell/bridge.ts';
+import { isShell, onOneLine } from '../lib/command.ts';
 import { type Happened, notifyHappened } from '../lib/notify.ts';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
@@ -479,7 +480,8 @@ export function createEngineSource(): Source {
     return agentsShown(ui.get());
   }
 
-  const inTerminal = (agent: string) => strings(records.get(agent), 'command').length > 0;
+  const commandOf = (agent: string) => strings(records.get(agent), 'command');
+  const inTerminal = (agent: string) => commandOf(agent).length > 0;
 
   function conversationFor(agent: string): Conversation {
     const held = open.get(agent);
@@ -895,10 +897,10 @@ export function createEngineSource(): Source {
     }
   };
 
-  function typeInto(agent: string, text: string, whenReady = false): void {
+  function typeInto(agent: string, text: string, { submit = true, whenReady = false } = {}): void {
     call('POST', agentPath(agent, `/terminals/${AGENT_TERMINAL}/input`), {
       text,
-      submit: true,
+      submit,
       ...(whenReady ? { whenReady: true } : {}),
     }).catch((error: unknown) => toast(error instanceof Error ? error.message : 'It couldn’t be typed in.'));
   }
@@ -1089,7 +1091,7 @@ export function createEngineSource(): Source {
       if (spec.command) {
         const started = object(await call('POST', agentPath(id, '/start')), 'agent');
         if (started) keep(started, machine);
-        if (spec.task.trim()) typeInto(id, spec.task.trim(), true);
+        if (spec.task.trim()) typeInto(id, spec.task.trim(), { whenReady: true });
         showAgents();
         return id;
       }
@@ -1099,7 +1101,8 @@ export function createEngineSource(): Source {
       return id;
     },
     send: (agent, text) => {
-      if (inTerminal(agent)) typeInto(agent, text);
+      if (isShell(commandOf(agent))) typeInto(agent, onOneLine(text), { submit: false });
+      else if (inTerminal(agent)) typeInto(agent, text);
       else conversationFor(agent).send(text);
       noteSent(agent);
     },
