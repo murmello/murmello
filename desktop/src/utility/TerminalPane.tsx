@@ -50,6 +50,11 @@ function look() {
   >;
 }
 
+const LINE_FEED = '\n';
+
+const asksForNewLine = (event: KeyboardEvent) =>
+  event.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && !event.isComposing;
+
 export async function start(host: HTMLElement, written: string): Promise<Live> {
   const [{ Terminal }, { FitAddon }, { WebglAddon }] = await Promise.all([
     import('@xterm/xterm'),
@@ -72,6 +77,14 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
   const fitter = new FitAddon();
   terminal.loadAddon(fitter);
   terminal.open(host);
+  terminal.attachCustomKeyEventHandler((event) => {
+    if (!asksForNewLine(event)) return true;
+    if (event.type === 'keydown') {
+      event.preventDefault();
+      terminal.input(LINE_FEED);
+    }
+    return false;
+  });
   try {
     const drawn = new WebglAddon();
     drawn.onContextLoss(() => drawn.dispose());
