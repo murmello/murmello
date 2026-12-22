@@ -219,9 +219,6 @@
 .i-x {
   --g: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6.5 6.5 11 11M17.5 6.5l-11 11'/></svg>");
 }
-.i-info {
-  --g: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4.5' width='18' height='15' rx='4.5'/><rect x='6.5' y='8.25' width='11' height='2.5' rx='1.25' fill='black' stroke='none'/><rect x='6.5' y='13.25' width='7' height='2.5' rx='1.25' fill='black' stroke='none'/></svg>");
-}
 .i-pause {
   --g: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='7' y='5' width='3.5' height='14' rx='1.75' fill='black' stroke='none'/><rect x='13.5' y='5' width='3.5' height='14' rx='1.75' fill='black' stroke='none'/></svg>");
 }

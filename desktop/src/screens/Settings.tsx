@@ -382,7 +382,6 @@ function Shortcuts() {
     ['Sidebar', shortcut('B')],
     ['Utility panel', shortcut('J')],
     ['The utility panel alone', shifted(command ? '↩' : 'Enter')],
-    ['Info', shortcut('I')],
     ['Agents side by side', shortcut('\\')],
     ['A tab of the utility panel', `${shortcut('1')}–9`],
     ['Next / previous tab', command ? '⌃Tab / ⌃⇧Tab' : 'Ctrl Tab / Ctrl Shift Tab'],

@@ -324,14 +324,13 @@ export interface WorktreeState {
   behind: number;
   changed: number;
   conflicts: string[];
-  finish: 'ask' | 'turn' | 'keep';
   method: 'merge' | 'squash';
 }
 
 export interface WorktreeAsk {
   base: 'current' | 'default' | { branch: string };
   branch: string;
-  finish: WorktreeState['finish'];
+  finish: 'ask' | 'turn' | 'keep';
   method?: WorktreeState['method'];
 }
 

@@ -1,7 +1,6 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, cx, Empty, IconButton } from '../kit.tsx';
 import { commandShown } from '../lib/command.ts';
-import { shortcut } from '../lib/keys.ts';
 import { SideResizer, useSideColumn, widestSide } from '../lib/side-column.tsx';
 import { useNow } from '../lib/time.ts';
 import { toast } from '../lib/toast.tsx';
@@ -18,10 +17,8 @@ import {
   panelShown,
   panesOf,
   setUtilityWidth,
-  toggleInfo,
   UTILITY,
   ui,
-  viewOf,
 } from '../model/ui.ts';
 import { askToDeleteEnded, startAgain } from '../screens/Ending.tsx';
 import { UtilityIsland } from '../utility/UtilityIsland.tsx';
@@ -119,7 +116,6 @@ function AgentPane({
   const utility = useStore(ui, (state) => panelShown(state, id));
   const full = useStore(ui, (state) => state.utilityFull && state.route.screen === 'agent' && state.route.agent === id);
   const width = useStore(ui, (state) => state.utilityWidth);
-  const info = useStore(ui, (state) => viewOf(state, id).info);
   const limits = together ? SHARED : UTILITY;
   const column = useSideColumn(width, limits, setUtilityWidth);
   const wash = useRef<HTMLDivElement>(null);
@@ -198,14 +194,6 @@ function AgentPane({
           <header className={cx('ih', corner && !full && 'under-corner')}>
             <AgentName agent={agent} />
             <span className="grow" />
-            <IconButton
-              icon="info"
-              label="Info about this agent"
-              keys={shortcut('I')}
-              on={info && utility}
-              aria-pressed={info && utility}
-              onClick={() => toggleInfo(id)}
-            />
             <AgentMenu agent={agent} alone />
             {together ? <IconButton icon="x" label="Close this pane" onClick={() => closePane(id)} /> : null}
             <PanelRoom />

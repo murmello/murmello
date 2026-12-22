@@ -10,7 +10,7 @@ import type { AgentFiles } from '../model/files.ts';
 import { listing, preview, searchResult } from '../model/files-model.ts';
 import { WORKSPACE_PROFILE } from '../model/profiles.ts';
 import { noteSent } from '../model/sent.ts';
-import type { BranchOutcome, Source, TerminalLink, TerminalWait } from '../model/source.ts';
+import type { BranchOutcome, Source, TerminalLink, TerminalWait, WorktreeOutcome } from '../model/source.ts';
 import { createStore } from '../model/store.ts';
 import type {
   Agent,
@@ -143,8 +143,6 @@ function branchesOf(listed: Json | undefined): Branch[] {
 
 function worktreeOf(json: Json | undefined): WorktreeState | null {
   if (!json) return null;
-  const finish = string(json, 'finish'),
-    method = string(json, 'method');
   return {
     branch: string(json, 'branch') ?? '',
     base: string(json, 'base') ?? '',
@@ -152,8 +150,7 @@ function worktreeOf(json: Json | undefined): WorktreeState | null {
     behind: number(json, 'behind') ?? 0,
     changed: number(json, 'changed') ?? 0,
     conflicts: strings(json, 'conflicts'),
-    finish: finish === 'turn' || finish === 'keep' ? finish : 'ask',
-    method: method === 'squash' ? 'squash' : 'merge',
+    method: string(json, 'method') === 'squash' ? 'squash' : 'merge',
   };
 }
 
@@ -721,10 +718,15 @@ export function createEngineSource(): Source {
       }
     });
 
-  const branchGit = async (agent: string, method: string, path: string, body?: unknown): Promise<BranchOutcome> => {
+  const toldGit = async <T>(
+    agent: string,
+    method: string,
+    path: string,
+    body: unknown,
+    told: (said: Json | null) => T,
+  ): Promise<T | 'refused'> => {
     try {
-      const said = await call(method, agentPath(agent, path), body);
-      return (said as Json | null)?.changed === false ? 'nothing' : 'done';
+      return told((await call(method, agentPath(agent, path), body)) as Json | null);
     } catch (error) {
       report(error);
       return 'refused';
@@ -732,6 +734,16 @@ export function createEngineSource(): Source {
       await readWorkspace(agent);
     }
   };
+
+  const branchGit = (agent: string, method: string, path: string, body?: unknown): Promise<BranchOutcome> =>
+    toldGit(agent, method, path, body, (said) => (said?.changed === false ? 'nothing' : 'done'));
+
+  const worktreeGit = (agent: string, path: string): Promise<WorktreeOutcome> =>
+    toldGit(agent, 'POST', path, undefined, (said) => {
+      const outcome = string(object(said ?? {}, 'worktree'), 'outcome');
+      if (outcome === 'conflicts') return 'conflicts';
+      return outcome === 'current' || outcome === 'nothing' ? 'nothing' : 'done';
+    });
 
   const lower = (value: string | undefined) => (value ?? '').toLowerCase();
   const pullRequestState = (json: Json): PullRequestInfo['state'] => {
@@ -1449,9 +1461,8 @@ export function createEngineSource(): Source {
       recordMachine.delete(agent);
       showAgents();
     },
-    setWorktreeWay: (agent, patch) => git(agent, 'PATCH', '/worktree', patch),
-    updateWorktree: (agent) => git(agent, 'POST', '/worktree/update'),
-    landWorktree: (agent) => git(agent, 'POST', '/worktree/merge'),
+    updateWorktree: (agent) => worktreeGit(agent, '/worktree/update'),
+    landWorktree: (agent) => worktreeGit(agent, '/worktree/merge'),
     files,
     readEarlier: (agent) => void open.get(agent)?.conversation.readEarlier(),
     askContext: (agent) => void open.get(agent)?.conversation.askContext(),

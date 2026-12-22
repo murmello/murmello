@@ -14,7 +14,6 @@ import type {
   PanelName,
   PullRequestShown,
   UncommittedWork,
-  WorktreeState,
   World,
 } from './types.ts';
 import type { BrowserSource, Port } from './web.ts';
@@ -34,6 +33,7 @@ export interface TerminalWait {
 }
 
 export type BranchOutcome = 'done' | 'nothing' | 'refused';
+export type WorktreeOutcome = BranchOutcome | 'conflicts';
 
 export interface Source {
   world: Store<World>;
@@ -106,9 +106,8 @@ export interface Source {
   askPanel?(agent: string, name: PanelName): Promise<Panel | null>;
   readLog(agent: string): Promise<void>;
   deleteForGood(agent: string): Promise<void>;
-  setWorktreeWay(agent: string, patch: Partial<Pick<WorktreeState, 'finish' | 'method'>>): void;
-  updateWorktree(agent: string): void;
-  landWorktree(agent: string): void;
+  updateWorktree(agent: string): Promise<WorktreeOutcome>;
+  landWorktree(agent: string): Promise<WorktreeOutcome>;
   files(agent: string): AgentFiles;
   unqueue?(agent: string, index: number, text: string): boolean;
   takeBack?(agent: string, id: string): Promise<boolean>;

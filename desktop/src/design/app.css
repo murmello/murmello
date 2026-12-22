@@ -109,8 +109,7 @@
 :root.in-shell :is(.side-top, .topbar, .ih) {
   -webkit-app-region: drag;
 }
-:root.in-shell :is(.side-top, .topbar, .ih) :is(button, a, input, .tabs, .chip, .anchor, .tb-counted),
-:root.in-shell .infop .ih {
+:root.in-shell :is(.side-top, .topbar, .ih) :is(button, a, input, .tabs, .chip, .anchor, .tb-counted) {
   -webkit-app-region: no-drag;
 }
 .chrome.place {
@@ -872,12 +871,6 @@ button:disabled {
   flex: none;
 }
 
-.infop .list.rows {
-  padding: 0 8px 0 14px;
-}
-.infop .list.rows li:first-child {
-  border-top: 0;
-}
 .st.gutter {
   margin: 0 4.5px;
 }
@@ -3133,11 +3126,6 @@ dialog.sheet.find[open] {
   width: 220px;
 }
 
-.list.rows li.warn .k,
-.list.rows li.warn .grow {
-  color: var(--del);
-}
-
 .isles.merge {
   min-height: 0;
 }
@@ -3710,6 +3698,14 @@ input.compose-line {
 .topbar .chip.pick.on-branch:hover,
 .topbar .chip.pick.on-branch.open {
   background: var(--press);
+}
+.topbar .tb-conflicts {
+  background: transparent;
+  color: var(--warn);
+}
+.topbar .tb-conflicts:hover {
+  background: var(--hover);
+  color: var(--warn);
 }
 .tb-sep {
   width: 1px;
@@ -5435,12 +5431,6 @@ button.link:hover {
   margin: 4px 10px 8px 26px;
   font-size: 13px;
   color: var(--t2);
-}
-.info-subagents {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0 12px 8px;
 }
 .steps li.step-pictures {
   display: flex;

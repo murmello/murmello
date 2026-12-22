@@ -1163,41 +1163,6 @@ button.field {
   opacity: 0.45;
   cursor: default;
 }
-.infop {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  background: var(--island);
-  visibility: hidden;
-  opacity: 0;
-  transform: translateX(14px);
-  transition:
-    opacity 0.18s ease,
-    transform 0.24s var(--glide),
-    visibility 0s 0.24s;
-}
-.i-open .infop {
-  visibility: visible;
-  opacity: 1;
-  transform: none;
-  transition-delay: 0s;
-}
-@media (prefers-reduced-motion: reduce) {
-  .infop {
-    transition: none;
-  }
-}
-.infop .cap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px 4px;
-}
-.infop .cap small {
-  font-weight: 450;
-}
 .list.rows li {
   min-height: 32px;
 }
@@ -1228,7 +1193,6 @@ button.field {
     justify-content: center;
   }
   .tb:not(.keep) .lbl,
-  .w-only,
   .seg.ico span {
     display: none;
   }

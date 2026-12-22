@@ -34,7 +34,6 @@ import {
   sidebarHidden,
   tabsOf,
   terminalTabOf,
-  toggleInfo,
   toggleSidebar,
   toggleUtility,
   toggleUtilityFull,
@@ -59,7 +58,7 @@ import { useSource } from './world.tsx';
 const NARROW = '(max-width: 1099px)';
 
 function run(command: Command): void {
-  const { route, sheet } = ui.get();
+  const { sheet } = ui.get();
   if (command === 'find') {
     if (sheet?.kind === 'find') closeSheet();
     else openFind();
@@ -73,9 +72,7 @@ function run(command: Command): void {
   if (sheet) return;
   if (command === 'toggle-sidebar') toggleSidebar();
   else if (command === 'toggle-utility') toggleUtility();
-  else if (command === 'toggle-info') {
-    if (route.screen === 'agent') toggleInfo(route.agent);
-  } else if (command === 'new-agent') openNewAgent();
+  else if (command === 'new-agent') openNewAgent();
   else if (command === 'back') goBack();
   else if (command === 'forward') goForward();
 }

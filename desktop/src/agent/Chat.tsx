@@ -318,7 +318,7 @@ const subagentWords: Record<SubagentView['state'], string> = {
   stopped: 'Stopped',
 };
 
-export function SubagentRow({ subagent }: { subagent: SubagentView }) {
+function SubagentRow({ subagent }: { subagent: SubagentView }) {
   const [open, setOpen] = useState(false);
   const running = subagent.state === 'running';
   return (

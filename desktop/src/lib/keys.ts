@@ -4,7 +4,6 @@ import { usesCommandKey } from './shell.ts';
 const letters: Record<string, Command> = {
   b: 'toggle-sidebar',
   j: 'toggle-utility',
-  i: 'toggle-info',
   k: 'find',
   n: 'new-agent',
   ',': 'settings',

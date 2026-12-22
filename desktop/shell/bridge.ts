@@ -1,19 +1,10 @@
 export type Appearance = 'system' | 'light' | 'dark';
 
-export type Command =
-  | 'toggle-sidebar'
-  | 'toggle-utility'
-  | 'toggle-info'
-  | 'new-agent'
-  | 'find'
-  | 'settings'
-  | 'back'
-  | 'forward';
+export type Command = 'toggle-sidebar' | 'toggle-utility' | 'new-agent' | 'find' | 'settings' | 'back' | 'forward';
 
 export const commands: readonly Command[] = [
   'toggle-sidebar',
   'toggle-utility',
-  'toggle-info',
   'new-agent',
   'find',
   'settings',

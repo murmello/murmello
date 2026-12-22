@@ -9,7 +9,6 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { InfoPanel } from '../agent/InfoPanel.tsx';
 import { cx, Icon, IconButton, Light, type Tone, useDismiss } from '../kit.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
 import { placeBy, showAsPopover } from '../lib/place.ts';
@@ -150,11 +149,9 @@ export function Launcher({ agent }: { agent: Agent | null }) {
   const [menu, setMenu] = useState(false);
   const corner = useRef<HTMLDivElement>(null);
   useDismiss(corner, menu, () => setMenu(false));
-  const info = useStore(ui, (state) => (agent ? viewOf(state, agent.id).info : false));
-  const workspace = useWorld((world) => (agent ? world.workspaces[agent.id] : undefined));
   return (
     <div className="ustack">
-      <section className={cx('isle uisle upper launcher', info && 'i-open')} aria-label="Utility panel">
+      <section className="isle uisle upper launcher" aria-label="Utility panel">
         <header className="ih">
           {agent ? (
             <div className="anchor" ref={corner}>
@@ -172,7 +169,6 @@ export function Launcher({ agent }: { agent: Agent | null }) {
           <span className="grow" />
           <PanelRoom />
         </header>
-        {agent && workspace ? <InfoPanel agent={agent} workspace={workspace} open={info} /> : null}
         <div className="launch">
           <ul aria-label={agent ? 'Open a tool' : 'The tools an agent has'}>
             {tools.map(({ kind, keys }) => (
@@ -395,7 +391,6 @@ function TabIsland({
   }, [tab, order]);
 
   if (!tab) return null;
-  const info = upper && view.info;
   const canClose = closable(view);
 
   const keys = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -424,30 +419,22 @@ function TabIsland({
           <TerminalPane
             agent={agent}
             workspace={workspace}
-            showing={shown && tab === each && !info}
+            showing={shown && tab === each}
             tab={each}
             shell={shells.get(each) ?? null}
             key={each}
           />
         );
       case 'web':
-        return (
-          <WebPane
-            agent={agent}
-            showing={shown && tab === each && !info}
-            first={each === 'web'}
-            tab={each}
-            key={each}
-          />
-        );
+        return <WebPane agent={agent} showing={shown && tab === each} first={each === 'web'} tab={each} key={each} />;
       case 'files':
         return <FilesPane agent={agent} tab={each} key={each} />;
       case 'pr':
-        return <PullRequestPane agent={agent} showing={shown && tab === each && !info} key={each} />;
+        return <PullRequestPane agent={agent} showing={shown && tab === each} key={each} />;
       case 'issues':
-        return <IssuesPane agent={agent} showing={shown && tab === each && !info} key={each} />;
+        return <IssuesPane agent={agent} showing={shown && tab === each} key={each} />;
       case 'workspace':
-        return <WorkspacePane showing={shown && tab === each && !info} key={each} />;
+        return <WorkspacePane showing={shown && tab === each} key={each} />;
     }
   };
 
@@ -501,7 +488,7 @@ function TabIsland({
 
   return (
     <section
-      className={cx('isle uisle', where, `t-${kindOf(tab)}`, info && 'i-open')}
+      className={cx('isle uisle', where, `t-${kindOf(tab)}`)}
       aria-label={upper ? 'Utility panel' : 'Utility panel, lower island'}
     >
       <header className={cx('ih', upper && full && 'under-corner')}>
@@ -603,7 +590,6 @@ function TabIsland({
         )}
       </header>
 
-      {upper ? <InfoPanel agent={agent} workspace={workspace} open={view.info} /> : null}
       {tabs.map((each) => (
         <div className="tabslot" hidden={each !== tab} key={each}>
           {pane(each)}

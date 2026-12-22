@@ -18,7 +18,6 @@ import {
   showArchived,
   sidebarHidden,
   tabsOf,
-  toggleInfo,
   toggleSidebar,
   toggleUtility,
   type UI,
@@ -110,7 +109,6 @@ export function everything(world: World, view: UI): Found[] {
             shortcut('J'),
             () => toggleUtility(here.id),
           ),
-          command('do:info', `Info about ${here.name}`, 'info', shortcut('I'), () => toggleInfo(here.id)),
           ...(tabs && islands && islands.upper.length > 1
             ? [
                 command('do:tab-out', `Open ${lookOf(tabs.tab).name} in an island of its own`, 'split', null, () =>

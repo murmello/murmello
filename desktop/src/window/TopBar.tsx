@@ -6,9 +6,11 @@ import { placeBy, showAsPopover } from '../lib/place.ts';
 import { useNow } from '../lib/time.ts';
 import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
+import type { WorktreeOutcome } from '../model/source.ts';
 import { createStore, useStore } from '../model/store.ts';
-import type { Agent, GitWorktree, UncommittedWork } from '../model/types.ts';
-import { go, ui } from '../model/ui.ts';
+import type { Agent, GitWorktree, UncommittedWork, WorktreeState } from '../model/types.ts';
+import { go, showTab, ui } from '../model/ui.ts';
+import { landable } from '../model/worktree.ts';
 import { forgetWorktreeSize, measureWorktrees, useWorktreeSizes } from '../model/worktree-sizes.ts';
 import { Sheet } from '../screens/Sheet.tsx';
 import { useSource, useWorld } from '../world.tsx';
@@ -94,6 +96,7 @@ function AgentGit({ agent }: { agent: Agent }) {
           </Counted>
           <CommitButton agent={agent} changed={changed} />
           <WorktreesMenu agent={agent} />
+          {workspace?.worktree ? <OwnWorktree agent={agent} worktree={workspace.worktree} key={agent.id} /> : null}
           <span className="grow" />
           <Button kind="sec" small icon="pr" onClick={() => askPullRequest(agent.id)}>
             Open PR
@@ -101,6 +104,70 @@ function AgentGit({ agent }: { agent: Agent }) {
           <PullRequestSheet agent={agent} open={asking} close={() => pullRequestAsked.set(null)} />
         </>
       )}
+    </>
+  );
+}
+
+const commits = (count: number) => `${count} commit${count === 1 ? '' : 's'}`;
+
+function OwnWorktree({ agent, worktree }: { agent: Agent; worktree: WorktreeState }) {
+  const source = useSource();
+  const [going, setGoing] = useState(false);
+  const { branch, base, ahead, behind, conflicts, method } = worktree;
+  const run = (work: Promise<WorktreeOutcome>, words: Record<Exclude<WorktreeOutcome, 'refused'>, string>) => {
+    setGoing(true);
+    void work.then((how) => {
+      setGoing(false);
+      if (how !== 'refused') toast(words[how]);
+    });
+  };
+  const update = () =>
+    run(source.updateWorktree(agent.id), {
+      done: `Brought ${base} into ${branch}.`,
+      nothing: `${branch} already has everything in ${base}.`,
+      conflicts: `${base} conflicts with ${branch}. Resolve it in the worktree, then commit.`,
+    });
+  const land = () =>
+    run(source.landWorktree(agent.id), {
+      done: `Landed ${branch} on ${base}.`,
+      nothing: `${base} already has everything in ${branch}.`,
+      conflicts: `${branch} conflicts with ${base}, so nothing landed. Update it and resolve the conflicts first.`,
+    });
+  return (
+    <>
+      {conflicts.length ? (
+        <button
+          type="button"
+          className="chip tb-conflicts"
+          data-tip={conflicts.join(', ')}
+          onClick={() => showTab(agent.id, 'changes')}
+        >
+          <Icon name="merge" size="sm" />
+          {`${conflicts.length} conflict${conflicts.length === 1 ? '' : 's'}`}
+        </button>
+      ) : null}
+      {behind > 0 && !conflicts.length ? (
+        <Button
+          kind="sec"
+          small
+          disabled={going}
+          data-tip={`Bring ${commits(behind)} from ${base} into ${branch}`}
+          onClick={update}
+        >
+          Update
+        </Button>
+      ) : null}
+      {landable(worktree) ? (
+        <Button
+          kind="sec"
+          small
+          disabled={going}
+          data-tip={`Land ${commits(ahead)} on ${base}${method === 'squash' ? ', as one' : ''}`}
+          onClick={land}
+        >
+          Land
+        </Button>
+      ) : null}
     </>
   );
 }

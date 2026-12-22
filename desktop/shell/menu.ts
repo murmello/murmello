@@ -64,7 +64,6 @@ export function installMenu(): void {
       submenu: [
         { label: 'Sidebar', accelerator: 'CmdOrCtrl+B', click: send('toggle-sidebar') },
         { label: 'Utility Panel', accelerator: 'CmdOrCtrl+J', click: send('toggle-utility') },
-        { label: 'Info', accelerator: 'CmdOrCtrl+I', click: send('toggle-info') },
         { label: 'Search or Run a Command', accelerator: 'CmdOrCtrl+K', click: send('find') },
         { type: 'separator' },
         { role: 'togglefullscreen' },

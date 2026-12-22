@@ -401,8 +401,7 @@
   position: relative;
 }
 .talk > .ih,
-.uisle > .ih,
-.uisle > .infop > .ih {
+.uisle > .ih {
   height: var(--bar);
 }
 .panel-pin {

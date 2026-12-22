@@ -28,7 +28,6 @@ export interface AgentView {
   lower: TabId[];
   lowerTab: TabId | null;
   split: number;
-  info: boolean;
   openFiles: string[];
   changesSeen: boolean;
 }
@@ -83,7 +82,6 @@ const freshView: AgentView = {
   lower: [],
   lowerTab: null,
   split: SPLIT.initial,
-  info: false,
   openFiles: [],
   changesSeen: false,
 };
@@ -473,9 +471,7 @@ export function showTab(agent: string, tab: TabId): void {
   change(agent, (view) => {
     const closed = view.closed.filter((each) => each !== tab);
     const added = starting(tab) || view.added.includes(tab) ? view.added : [...view.added, tab];
-    return view.lower.includes(tab)
-      ? { ...view, added, closed, lowerTab: tab }
-      : { ...view, added, closed, tab, info: false };
+    return view.lower.includes(tab) ? { ...view, added, closed, lowerTab: tab } : { ...view, added, closed, tab };
   });
 }
 
@@ -524,19 +520,11 @@ export function moveTab(agent: string, tab: TabId, to: Where): void {
     const { upper, lower } = tabsOf(view);
     if (to === 'lower')
       return upper.includes(tab) && upper.length > 1 ? { ...view, lower: [...lower, tab], lowerTab: tab } : view;
-    return lower.includes(tab) ? { ...view, lower: lower.filter((each) => each !== tab), tab, info: false } : view;
+    return lower.includes(tab) ? { ...view, lower: lower.filter((each) => each !== tab), tab } : view;
   });
 }
 
 export const setSplit = (agent: string, share: number) => change(agent, (view) => ({ ...view, split: share }));
-
-export function toggleInfo(agent: string): void {
-  const opening = !viewOf(ui.get(), agent).info;
-  if (opening) showPanel(agent);
-  change(agent, (view) => ({ ...view, info: opening }));
-}
-
-export const closeInfo = (agent: string) => change(agent, (view) => (view.info ? { ...view, info: false } : view));
 
 export function toggleFile(agent: string, path: string): void {
   change(agent, (view) => ({
