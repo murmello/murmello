@@ -1,5 +1,7 @@
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, cx, Empty, IconButton } from '../kit.tsx';
+import { keyOf } from '../lib/keys.ts';
+import { usesCommandKey } from '../lib/shell.ts';
 import { colourOf, onThemeChange } from '../lib/theme.ts';
 import type { TerminalLink } from '../model/source.ts';
 import { keepShell, terminalAsked } from '../model/terminal-panes.ts';
@@ -58,6 +60,16 @@ const LINE_FEED = '\n';
 const asksForNewLine = (event: KeyboardEvent) =>
   event.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && !event.isComposing;
 
+const isWithCommand = (event: KeyboardEvent, letter: string) =>
+  event.key.toLowerCase() === letter && event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+
+function isForApp(event: KeyboardEvent, selected: boolean): boolean {
+  if (!usesCommandKey()) return false;
+  if (keyOf(event, true) !== null) return true;
+  if (!event.metaKey || event.key.length !== 1) return false;
+  return selected || !isWithCommand(event, 'c');
+}
+
 export async function start(host: HTMLElement, written: string): Promise<Live> {
   const [{ Terminal }, { FitAddon }, { WebglAddon }] = await Promise.all([
     import('@xterm/xterm'),
@@ -83,6 +95,10 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
   terminal.open(host);
   let newLineAsked = false;
   terminal.attachCustomKeyEventHandler((event) => {
+    if (isForApp(event, terminal.hasSelection())) {
+      if (event.type === 'keydown' && isWithCommand(event, 'a')) terminal.selectAll();
+      return false;
+    }
     newLineAsked = event.type === 'keydown' && asksForNewLine(event);
     if (newLineAsked) {
       queueMicrotask(() => {
