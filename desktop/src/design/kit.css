@@ -103,7 +103,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 30px;
+  height: 28px;
   flex: none;
   padding: 0 10px;
   border-radius: 8px;
@@ -453,7 +453,7 @@
 }
 
 .ih {
-  height: 44px;
+  height: var(--bar);
   flex: none;
   display: flex;
   align-items: center;

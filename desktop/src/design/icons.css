@@ -1,8 +1,8 @@
 .ic {
   display: inline-block;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   background: currentColor;
   -webkit-mask: var(--g) center / contain no-repeat;
   mask: var(--g) center / contain no-repeat;
