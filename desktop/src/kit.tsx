@@ -176,6 +176,30 @@ export function IconButton({
   );
 }
 
+export function Switch({
+  label,
+  on,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  on: boolean;
+  disabled?: boolean | undefined;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      className={cx('switch', on && 'on')}
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+    />
+  );
+}
+
 export function Tool({
   icon,
   label,

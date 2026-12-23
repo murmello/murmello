@@ -1,3 +1,5 @@
+import type { ComputerNow } from './computer.ts';
+
 export type AgentStatus = 'needs-you' | 'working' | 'idle';
 export type FaceTint = 1 | 2 | 3 | 4 | 5;
 
@@ -19,6 +21,7 @@ export interface Agent {
   notices?: FolderNotice[];
   profile?: string;
   command?: string[];
+  computer?: { app: string; state: ComputerNow };
 }
 
 export interface FolderNotice {

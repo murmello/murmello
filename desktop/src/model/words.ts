@@ -75,6 +75,8 @@ const said: Record<string, string> = {
   gh_missing:
     'Opening a pull request needs the GitHub CLI. Install it with `brew install gh`, then sign in with `gh auth login`.',
   gh_signed_out: 'The GitHub CLI isn’t signed in. Run `gh auth login`, then try again.',
+  computer_unavailable: 'This computer can’t do that: it takes a Mac, with a Murmello that has computer use.',
+  question_answered: 'That was answered already.',
   no_worktree: 'This agent works in its folder itself, not in a worktree.',
   worktree_dirty: 'The worktree has changes that aren’t committed yet. Commit them first.',
   no_base: 'The branch this worktree lands on is gone.',

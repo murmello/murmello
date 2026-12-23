@@ -264,8 +264,8 @@ export function Sidebar() {
   const needing = agents.reduce(
     (count, agent) =>
       count +
-      (agent.status === 'needs-you' && !agent.waitingTerminals?.length ? 1 : 0) +
-      (agent.waitingTerminals?.length ?? 0),
+      ((agent.waitingTerminals?.length ?? 0) + (agent.computer?.state === 'asking' ? 1 : 0) ||
+        (agent.status === 'needs-you' ? 1 : 0)),
     0,
   );
 

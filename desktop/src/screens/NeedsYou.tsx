@@ -8,11 +8,13 @@ import { terminalTitle } from '../model/pane-tabs.ts';
 import type { TerminalWait } from '../model/source.ts';
 import type { Agent, Conversation, Question } from '../model/types.ts';
 import { go, showTab, terminalTabOf, ui, viewOf } from '../model/ui.ts';
+import { ComputerPane } from '../utility/ComputerPane.tsx';
 import { useSource, useWorld } from '../world.tsx';
 
 type Waiting = { key: string; agent: Agent; at: number } & (
-  | { question: Question; terminal?: undefined }
-  | { terminal: string; question?: undefined }
+  | { question: Question; terminal?: undefined; app?: undefined }
+  | { terminal: string; question?: undefined; app?: undefined }
+  | { app: string; question?: undefined; terminal?: undefined }
 );
 
 export const terminalWords = (session: string) => (session === 'agent' ? 'Its own terminal' : terminalTitle(session));
@@ -127,6 +129,30 @@ function Request({ waiting }: { waiting: Waiting & { question: Question } }) {
   );
 }
 
+function AppRequest({ agent }: { agent: Agent }) {
+  return (
+    <section className="isle uisle grow app-request" aria-label={`${agent.name} asks to use an app`}>
+      <header className="ih">
+        <Face tint={agent.face} status={agent.status} agent={agent.id} size="lg" />
+        <h2>{agent.name}</h2>
+        <span className="rt">{agent.runtime}</span>
+        <span className="grow" />
+        <IconButton
+          icon="arrow"
+          label="Open"
+          onClick={() => {
+            go({ screen: 'agent', agent: agent.id });
+            showTab(agent.id, 'computer');
+          }}
+        />
+      </header>
+      <div className="t-computer">
+        <ComputerPane agent={agent} showing />
+      </div>
+    </section>
+  );
+}
+
 export function NeedsYou() {
   const now = useNow();
   const agents = useWorld((world) => world.agents);
@@ -145,7 +171,11 @@ export function NeedsYou() {
         at: each.since ?? now,
         terminal: each.session,
       }));
-      return [...asked, ...terminals];
+      const apps: Waiting[] =
+        agent.computer?.state === 'asking'
+          ? [{ key: `${agent.id}:computer`, agent, at: now, app: agent.computer.app }]
+          : [];
+      return [...apps, ...asked, ...terminals];
     })
     .sort((a, b) => b.at - a.at);
   const chosen = waiting.find((each) => each.key === picked) ?? waiting[0] ?? null;
@@ -174,7 +204,13 @@ export function NeedsYou() {
                     <span className="grow" />
                     <small>{ago(each.at, now)}</small>
                   </h3>
-                  <p>{each.question ? summary(each.question) : `${terminalWords(each.terminal)} is waiting for you`}</p>
+                  <p>
+                    {each.question
+                      ? summary(each.question)
+                      : each.terminal !== undefined
+                        ? `${terminalWords(each.terminal)} is waiting for you`
+                        : `Asks to use ${each.app}`}
+                  </p>
                   <div className="meta">
                     <Icon name="folder" size="sm" />
                     {each.agent.folder.split('/').filter(Boolean).at(-1) ?? each.agent.folder}
@@ -188,6 +224,8 @@ export function NeedsYou() {
       </section>
       {chosen?.question ? (
         <Request waiting={chosen} key={chosen.key} />
+      ) : chosen?.app !== undefined ? (
+        <AppRequest agent={chosen.agent} key={chosen.key} />
       ) : chosen?.terminal ? (
         <TerminalRequest agent={chosen.agent} session={chosen.terminal} since={chosen.at} key={chosen.key} />
       ) : (

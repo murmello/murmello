@@ -1,4 +1,5 @@
 import type { Editor } from '../../shell/bridge.ts';
+import type { ComputerSource } from './computer.ts';
 import type { AgentFiles } from './files.ts';
 import type { ProfileSource } from './profiles.ts';
 import type { Store } from './store.ts';
@@ -43,6 +44,7 @@ export interface Source {
   branches(folder: string): Promise<{ current: string | null; branches: string[] }>;
   createAgent(spec: NewAgent): Promise<string>;
   profiles: ProfileSource;
+  computer: ComputerSource;
   openWorkspaceAgent(command: string[]): Promise<void>;
   send(agent: string, text: string): void;
   answer(agent: string, ask: string, answer: Answer): void;

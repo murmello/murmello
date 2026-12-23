@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Appearance } from '../../shell/bridge.ts';
-import { Button, cx, Icon } from '../kit.tsx';
+import { Button, cx, Icon, Switch } from '../kit.tsx';
 import { shortcut } from '../lib/keys.ts';
 import { Picker } from '../lib/Picker.tsx';
 import { usesCommandKey } from '../lib/shell.ts';
@@ -27,6 +27,7 @@ import { useSource, useWorld } from '../world.tsx';
 import { ConnectionsSettings } from './Connections.tsx';
 import { Hooks } from './SettingsAccess.tsx';
 import { AgentKinds } from './SettingsAgents.tsx';
+import { ComputerSettings } from './SettingsComputer.tsx';
 import { IssueActions } from './SettingsIssues.tsx';
 
 const themes: { id: Appearance; name: string }[] = [
@@ -35,10 +36,22 @@ const themes: { id: Appearance; name: string }[] = [
   { id: 'dark', name: 'Dark' },
 ];
 
-type Tab = 'general' | 'agents' | 'connections' | 'issues' | 'worktrees' | 'terminal' | 'hooks' | 'shortcuts';
+const tabs = [
+  'general',
+  'agents',
+  'computer',
+  'connections',
+  'issues',
+  'worktrees',
+  'terminal',
+  'hooks',
+  'shortcuts',
+] as const;
+type Tab = (typeof tabs)[number];
 const TAB_NAMES: Record<Tab, string> = {
   general: 'General',
   agents: 'Agents',
+  computer: 'Computer use',
   connections: 'Connections',
   issues: 'Issues',
   worktrees: 'Worktrees',
@@ -46,31 +59,6 @@ const TAB_NAMES: Record<Tab, string> = {
   hooks: 'Hooks',
   shortcuts: 'Shortcuts',
 };
-const tabs: Tab[] = ['general', 'agents', 'connections', 'issues', 'worktrees', 'terminal', 'hooks', 'shortcuts'];
-
-function Switch({
-  label,
-  on,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  on: boolean;
-  disabled?: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      className={cx('switch', on && 'on')}
-      aria-checked={on}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-    />
-  );
-}
 
 function Updates({ runtime }: { runtime: Runtime }) {
   const source = useSource();
@@ -388,6 +376,7 @@ function Shortcuts() {
     ['New shell', shortcut('T')],
     ['Split the shell beside / under', `${shortcut('D')} / ${shifted('D')}`],
     ['Changes / web page', `${shifted('G')} / ${shifted('B')}`],
+    ['Computer use', shifted('U')],
     ['Workspace agent', shifted('K')],
     ['Search the files', shifted('F')],
     ['Close the tab in front, or the window', shortcut('W')],
@@ -442,6 +431,7 @@ export function Settings() {
           <div id="settings-page" role="tabpanel" aria-labelledby={`settings-${tab}`}>
             {tab === 'general' ? <General /> : null}
             {tab === 'agents' ? <AgentKinds /> : null}
+            {tab === 'computer' ? <ComputerSettings /> : null}
             {tab === 'connections' ? <ConnectionsSettings /> : null}
             {tab === 'issues' ? <IssueActions /> : null}
             {tab === 'worktrees' ? <Worktrees /> : null}

@@ -1,0 +1,513 @@
+.p-computer {
+  --cu: var(--accent);
+  --cu-deep: color-mix(in oklab, var(--accent) 86%, #000);
+}
+.cu-quiet {
+  margin: auto;
+  padding: 24px;
+  color: var(--t3);
+  text-align: center;
+}
+
+.app-request > .t-computer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.cu-bar {
+  gap: 8px;
+  padding-left: 14px;
+}
+.cu-bar small {
+  min-width: 0;
+  color: var(--t3);
+}
+.cu-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.cu-status .st {
+  margin-right: 3px;
+}
+.cu-status b {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cu-status.live .st {
+  animation: cu-beat 1.8s ease-out infinite;
+}
+@keyframes cu-beat {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+  70%,
+  to {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.cu-may {
+  display: flex;
+  margin: 0 4px 0 2px;
+}
+.cu-may .switch {
+  cursor: default;
+}
+
+.cu-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cu-stage {
+  position: relative;
+  flex: 1 1 62%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 22px 16px;
+  overflow: hidden;
+  background: radial-gradient(var(--dots) 0.75px, transparent 1px) 50% 0 / 14px 14px var(--sunk);
+}
+.cu-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 55% at 50% 45%, color-mix(in oklab, var(--cu) 16%, transparent), transparent);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+.cu-stage.now-working::before {
+  opacity: 1;
+}
+.cu-room {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.cu-room > * {
+  grid-area: 1 / 1;
+}
+
+.cu-window {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--w) / var(--h)), calc(var(--w) * 1px));
+  aspect-ratio: var(--w) / var(--h);
+  border-radius: var(--round);
+  container-type: size;
+  box-shadow: var(--sh-card);
+  transition: box-shadow 0.35s ease;
+}
+.cu-screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--island);
+  transition:
+    filter 0.3s ease,
+    opacity 0.3s ease;
+}
+.cu-screen canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cu-blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  color: var(--t3);
+  text-align: center;
+  text-wrap: balance;
+}
+.cu-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--cu) 70%, transparent),
+    inset 0 0 14px color-mix(in oklab, var(--cu) 34%, transparent),
+    inset 0 0 46px color-mix(in oklab, var(--cu) 22%, transparent);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.now-working .cu-window {
+  box-shadow:
+    0 0 0 2px var(--cu),
+    0 0 0 6px color-mix(in oklab, var(--cu) 18%, transparent),
+    0 16px 48px -10px color-mix(in oklab, var(--cu) 42%, transparent);
+}
+.now-working .cu-edge {
+  opacity: 1;
+  animation: cu-breathe 2.8s ease-in-out infinite;
+}
+@keyframes cu-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+.now-paused .cu-window {
+  box-shadow:
+    0 0 0 2px var(--warn),
+    0 0 0 6px color-mix(in oklab, var(--warn) 16%, transparent),
+    var(--sh-card);
+}
+.now-stopped .cu-screen {
+  filter: saturate(0.25);
+  opacity: 0.72;
+}
+.now-asking .cu-screen {
+  filter: blur(5px) saturate(0.7);
+  opacity: 0.45;
+}
+.cu-stage.lost .cu-window {
+  opacity: 0.5;
+}
+
+.cu-hand {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform: translate(calc(var(--x, 50) * 1cqw), calc(var(--y, 50) * 1cqh));
+  transition:
+    transform 0.28s var(--glide),
+    opacity 0.3s ease;
+  will-change: transform;
+  pointer-events: none;
+}
+.cu-hand svg {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  overflow: visible;
+  fill: var(--cu);
+  stroke: #fff;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+.cu-hand b {
+  position: absolute;
+  top: 17px;
+  left: 14px;
+  max-width: 150px;
+  padding: 2px 7px;
+  overflow: hidden;
+  border-radius: 3px 8px 8px 8px;
+  background: var(--cu-deep);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cu-hand.flip b {
+  right: 1px;
+  left: auto;
+  border-radius: 8px 3px 8px 8px;
+}
+.cu-ring {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--cu) 26%, transparent);
+  box-shadow: inset 0 0 0 2px var(--cu);
+  opacity: 0;
+}
+.now-resting .cu-hand,
+.now-stopped .cu-hand,
+.now-asking .cu-hand {
+  opacity: 0.4;
+}
+
+.cu-dock {
+  position: relative;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--island);
+  box-shadow: var(--sh-card);
+  animation: cu-rise 0.24s var(--glide);
+}
+.cu-dock > span {
+  padding: 0 8px;
+  color: var(--t2);
+  font-size: 12.5px;
+}
+.cu-dock .btn + .cu-stop {
+  margin-left: 4px;
+}
+.cu-stop {
+  background: var(--cu-deep);
+  color: #fff;
+}
+.cu-stop:hover {
+  background: color-mix(in oklab, var(--cu) 78%, #000);
+}
+.cu-stop i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.cu-dock .btn:disabled {
+  opacity: 0.55;
+}
+@keyframes cu-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.cu-question {
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 330px);
+  padding: 22px 20px 16px;
+  border-radius: 16px;
+  background: var(--island);
+  box-shadow: var(--sh-pop);
+  text-align: center;
+  animation: cu-rise 0.28s var(--glide);
+}
+.cu-question .tile {
+  color: var(--accent);
+}
+.cu-question h3 {
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.cu-question p {
+  margin-top: 4px;
+  color: var(--t2);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.cu-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  margin-top: 16px;
+}
+.cu-answers .btn.quiet {
+  grid-column: 1 / -1;
+}
+
+.cu-steps {
+  flex: 1 1 38%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: var(--hair) solid var(--line);
+}
+.cu-steps > header {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 10px 14px 4px;
+}
+.cu-steps > header small {
+  color: var(--t3);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.cu-steps .scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 6px 10px;
+}
+.cu-steps > header h6 {
+  margin: 0;
+}
+.cu-steps .cu-group h6 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0;
+  padding: 6px 8px 4px;
+  background: var(--island);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cu-group li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  color: var(--t2);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.cu-group li:hover {
+  background: var(--hover);
+}
+.cu-group li .ic {
+  margin-top: 1px;
+  color: var(--t3);
+}
+.cu-group li .grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cu-group li b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.cu-group li em {
+  flex: none;
+  color: var(--t3);
+  font-size: 11.5px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.cu-group li time {
+  flex: none;
+  color: var(--t3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.cu-group li.now {
+  background: var(--tint);
+  animation: cu-rise 0.2s var(--glide);
+}
+.cu-group li.now .ic {
+  color: var(--accent);
+}
+.cu-group li:is(.is-failed, .is-stopped) .ic {
+  color: var(--del);
+}
+
+.cu-permits {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 var(--hair) var(--line2);
+}
+.cu-permits li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.cu-permits li + li {
+  border-top: var(--hair) solid var(--line);
+}
+.cu-permits li > .ic {
+  color: var(--t3);
+}
+.cu-permits .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cu-permits b {
+  color: var(--ink);
+  font-weight: 550;
+}
+.cu-permits small {
+  color: var(--t2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.cu-granted {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ok);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.cu-ask-mac {
+  width: min(100% - 32px, 420px);
+  margin: auto;
+  text-align: center;
+}
+.cu-ask-mac h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.cu-ask-mac > p {
+  margin: 4px 0 16px;
+  color: var(--t3);
+}
+.cu-ask-mac .cu-permits {
+  text-align: left;
+}
+.settings .cu-permits {
+  margin: 4px 0 18px;
+}
+.settings .lede + .cu-permits {
+  margin-top: 14px;
+}
+.settings .cu-never {
+  margin-top: 14px;
+}
+
+@container util (min-width: 780px) {
+  .cu-body {
+    flex-direction: row;
+  }
+  .cu-stage {
+    flex: 1 1 0;
+    padding: 28px 28px 20px;
+  }
+  .cu-steps {
+    flex: 0 0 290px;
+    border-top: 0;
+    border-left: var(--hair) solid var(--line);
+  }
+}
+@container util (max-width: 380px) {
+  .cu-stage {
+    padding: 14px 14px 12px;
+  }
+  .cu-bar small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cu-status.live .st,
+  .now-working .cu-edge,
+  .cu-dock,
+  .cu-question,
+  .cu-group li.now {
+    animation: none;
+  }
+  .cu-hand {
+    transition: none;
+  }
+}

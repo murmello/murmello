@@ -16,6 +16,7 @@ import type { Source } from './model/source.ts';
 import { useStore } from './model/store.ts';
 import { askTerminal } from './model/terminal-panes.ts';
 import {
+  addTab,
   closeSheet,
   closeTab,
   go,
@@ -138,6 +139,9 @@ function pageKey(key: PageKey, source: Source): boolean {
     case 'show-web':
       showTab(agent, 'web');
       return true;
+    case 'show-computer':
+      showTab(agent, 'computer');
+      return true;
     case 'show-pr':
       showTab(agent, 'pr');
       return true;
@@ -168,6 +172,26 @@ function useFinished(source: Source): void {
     return () => {
       for (const stop of stops) stop();
     };
+  }, [source]);
+}
+
+function useComputerTabs(source: Source): void {
+  useEffect(() => {
+    let before = new Set<string>();
+    const heard = () => {
+      const now = new Set<string>();
+      for (const { id, computer } of source.world.get().agents) {
+        if (!computer) continue;
+        if (before.has(id)) now.add(id);
+        else if (computer.state === 'working' || computer.state === 'asking') {
+          now.add(id);
+          addTab(id, 'computer');
+        }
+      }
+      before = now;
+    };
+    heard();
+    return source.world.subscribe(heard);
   }, [source]);
 }
 
@@ -242,6 +266,7 @@ export function App() {
   const source = useSource();
   useWindow(source);
   useFinished(source);
+  useComputerTabs(source);
   useKeptPages();
   const hidden = useStore(ui, sidebarHidden);
   const peek = useStore(ui, (state) => state.peek);

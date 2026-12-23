@@ -43,6 +43,7 @@ import {
 import { PanelRoom } from '../window/PanelButton.tsx';
 import { useSource, useWorld } from '../world.tsx';
 import { ChangesPane } from './ChangesPane.tsx';
+import { ComputerPane } from './ComputerPane.tsx';
 import { FilesPane } from './FilesPane.tsx';
 import { IssuesPane } from './IssuesPane.tsx';
 import { MENU_ROWS, menuKeys } from './menu-keys.ts';
@@ -61,6 +62,7 @@ export const tabLooks: Record<TabKind, TabLook> = {
   changes: { name: 'Changes', icon: 'changes', about: 'What the agent changed, file by file' },
   terminal: { name: 'Terminal', icon: 'terminal', about: "The agent's shells and what runs in them" },
   web: { name: 'Web', icon: 'web', about: "A page from the agent's dev server" },
+  computer: { name: 'Computer use', icon: 'cursor', about: 'What the agent does in your Mac’s apps, live' },
   files: { name: 'Files', icon: 'folder', about: "The agent's folder" },
   pr: { name: 'Pull request', icon: 'pr', about: "The branch's checks and reviews, and merging it" },
   issues: { name: 'Issues', icon: 'issues', about: 'Your Linear or Jira issues, to give the agent' },
@@ -73,7 +75,16 @@ export function lookOf(tab: TabId): TabLook {
   return number > 1 ? { ...look, name: `${look.name} ${number}` } : look;
 }
 
-function light(tab: TabKind, workspace: Workspace, shell: string | null): { tone: Tone; says: string } | null {
+function light(
+  agent: Agent,
+  tab: TabKind,
+  workspace: Workspace,
+  shell: string | null,
+): { tone: Tone; says: string } | null {
+  if (tab === 'computer' && agent.computer?.state === 'asking')
+    return { tone: 'you', says: `It asks to use ${agent.computer.app}` };
+  if (tab === 'computer' && agent.computer?.state === 'working')
+    return { tone: 'working', says: `It works in ${agent.computer.app}` };
   if (tab === 'terminal' && workspace.terminals.some((terminal) => terminal.program && terminal.id === shell))
     return { tone: 'working', says: 'A program is working' };
   return null;
@@ -140,6 +151,7 @@ const tools: { kind: TabKind; keys: () => string }[] = [
   { kind: 'changes', keys: () => shiftedShortcut('G') },
   { kind: 'terminal', keys: () => shortcut('T') },
   { kind: 'web', keys: () => shiftedShortcut('B') },
+  { kind: 'computer', keys: () => shiftedShortcut('U') },
   { kind: 'files', keys: () => shiftedShortcut('F') },
   { kind: 'pr', keys: () => shiftedShortcut('P') },
   { kind: 'issues', keys: () => shiftedShortcut('I') },
@@ -427,6 +439,8 @@ function TabIsland({
         );
       case 'web':
         return <WebPane agent={agent} showing={shown && tab === each} first={each === 'web'} tab={each} key={each} />;
+      case 'computer':
+        return <ComputerPane agent={agent} showing={shown && tab === each} key={each} />;
       case 'files':
         return <FilesPane agent={agent} tab={each} key={each} />;
       case 'pr':
@@ -506,7 +520,7 @@ function TabIsland({
           {tabs.map((each, index) => {
             const look = lookOf(each);
             const on = each === tab;
-            const lit = light(kindOf(each), workspace, shells.get(each) ?? null);
+            const lit = light(agent, kindOf(each), workspace, shells.get(each) ?? null);
             const place = first + index;
             return (
               <span className="tabbox" key={each}>

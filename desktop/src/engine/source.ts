@@ -49,6 +49,7 @@ import {
   placeAgent,
   socket,
 } from './client.ts';
+import { computerNow, computerSource } from './computer.ts';
 import { type Json, number, object, objects, string, strings } from './json.ts';
 import { profileSource } from './profiles.ts';
 
@@ -226,8 +227,10 @@ export function createEngineSource(): Source {
       session: string(each, 'session') ?? 'shell',
       since: ms(string(each, 'since')),
     }));
+    const inApp = object(record, 'computer');
+    const doing = computerNow(string(inApp, 'state'));
     const status: AgentStatus =
-      state === 'waiting-user' || waitingTerminals.length || held?.openApproval
+      state === 'waiting-user' || waitingTerminals.length || held?.openApproval || doing === 'asking'
         ? 'needs-you'
         : state === 'running' || state === 'starting' || held?.working
           ? 'working'
@@ -261,6 +264,7 @@ export function createEngineSource(): Source {
       })),
       ...(profile ? { profile } : {}),
       ...(command.length ? { command } : {}),
+      ...(doing ? { computer: { app: string(inApp, 'app') ?? '', state: doing } } : {}),
     };
   }
 
@@ -1061,6 +1065,7 @@ export function createEngineSource(): Source {
         : Promise.resolve(null),
     branches: (folder) => shell()?.folders.branches(folder) ?? Promise.resolve({ current: null, branches: [] }),
     profiles: profileSource(),
+    computer: computerSource(),
     async openWorkspaceAgent(command) {
       const said = await call('POST', '/v1/workspace-agent', { command }, 'this');
       const agent = object(said, 'agent');

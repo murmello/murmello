@@ -12,7 +12,7 @@ export type Route =
   | { screen: 'settings' }
   | { screen: 'profiles' };
 
-export const tabs = ['workspace', 'changes', 'terminal', 'web', 'files', 'pr', 'issues'] as const;
+export const tabs = ['workspace', 'changes', 'terminal', 'web', 'computer', 'files', 'pr', 'issues'] as const;
 export type TabKind = (typeof tabs)[number];
 export type TabId = TabKind | `${TabKind}-${number}`;
 export const kindOf = (tab: TabId): TabKind => tab.replace(/-\d+$/, '') as TabKind;
