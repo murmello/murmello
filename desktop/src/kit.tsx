@@ -15,21 +15,13 @@ const bars = [0, 1, 2].map((at) => {
   return { x, d: at ? `M${x} 0a4 4 0 0 1 4 4v8h-4Z` : 'M0 0h4v12h-4Z' };
 });
 
-function Bars({ state }: { state: ShownStatus }) {
-  const into = useRef((Date.now() / 1000) % BEAT).current;
-  return bars.map(({ x, d }, at) => (
-    <path
-      key={x}
-      d={d}
-      style={state === 'working' ? { animationDelay: `${(at * 0.2 - into - BEAT).toFixed(3)}s` } : undefined}
-    />
-  ));
-}
-
 export function WorkingMark({ size = 16 }: { size?: number }) {
+  const into = useRef((Date.now() / 1000) % BEAT).current;
   return (
-    <svg className="mark is-working" width={size} height={size} viewBox="0 -1 14 14" aria-hidden="true">
-      <Bars state="working" />
+    <svg className="mark" width={size} height={size} viewBox="0 -1 14 14" aria-hidden="true">
+      {bars.map(({ x, d }, at) => (
+        <path key={x} d={d} style={{ animationDelay: `${(at * 0.2 - into - BEAT).toFixed(3)}s` }} />
+      ))}
     </svg>
   );
 }
@@ -48,16 +40,11 @@ export function AgentMark({
   const shown = useShown(status ?? 'idle', agent);
   const says = !asleep && status !== undefined;
   const state = says ? shown : 'idle';
-  const drawn = <Bars state={state} />;
-  const className = cx('mark', 'of-agent', size, `is-${state}`);
+  const className = cx('light', size, `is-${state}`);
   return says ? (
-    <svg className={className} viewBox="-3 -4 20 20" role="img" aria-label={statusWords[state]}>
-      {drawn}
-    </svg>
+    <i className={className} role="img" aria-label={statusWords[state]} />
   ) : (
-    <svg className={className} viewBox="-3 -4 20 20" aria-hidden="true">
-      {drawn}
-    </svg>
+    <i className={className} aria-hidden="true" />
   );
 }
 
