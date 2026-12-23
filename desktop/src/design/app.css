@@ -105,6 +105,11 @@
 :root.in-shell :is(.side-top, .topbar, .ih) {
   -webkit-app-region: drag;
 }
+:root.in-shell :is(.side-top, .topbar) {
+  height: calc(var(--top) + var(--gap));
+  margin-top: calc(-1 * var(--gap));
+  padding-top: var(--gap);
+}
 :root.in-shell :is(.side-top, .topbar, .ih) :is(button, a, input, .tabs, .chip, .anchor, .tb-counted) {
   -webkit-app-region: no-drag;
 }
