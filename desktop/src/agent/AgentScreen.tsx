@@ -67,7 +67,7 @@ function EndedScreen({ id }: { id: string }) {
     <div className="isles">
       <section className="isle grow talk" aria-label={`Conversation with ${ended.name}, archived`}>
         <header className="ih under-corner">
-          <AgentMark asleep size="lg" />
+          <AgentMark asleep />
           <h2 className="clip">{ended.name}</h2>
           <span className="chip">Archived</span>
           {removal ? <small className={cx('archived-when clip', ended.holds && 'held')}>{removal.whole}</small> : null}
@@ -185,7 +185,7 @@ function AgentPane({
       >
         <section className="isle grow talk" aria-label={`Conversation with ${agent.name}`}>
           <header className={cx('ih', corner && !full && 'under-corner')}>
-            <AgentMark status={agent.status} agent={agent.id} size="lg" />
+            <AgentMark status={agent.status} agent={agent.id} />
             <AgentName agent={agent} />
             <span className="grow" />
             <IconButton
