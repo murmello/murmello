@@ -143,7 +143,6 @@ function Row({
   to,
   icon,
   children,
-  sub,
   className,
   menu,
   keys,
@@ -153,7 +152,6 @@ function Row({
   agent?: string;
   icon?: string;
   children: ReactNode;
-  sub?: boolean;
   className?: string;
   menu?: (event: MouseEvent) => void;
   keys?: string;
@@ -162,7 +160,7 @@ function Row({
   return (
     <button
       type="button"
-      className={cx('row', sub && 'sub', on && 'on', className)}
+      className={cx('row', on && 'on', className)}
       data-screen={to.screen}
       aria-current={on ? 'page' : undefined}
       onClick={() => go(on ? { screen: 'home' } : to)}
@@ -189,7 +187,7 @@ const whereabouts = (agent: Agent) =>
 
 function AgentRow({ agent, twin }: { agent: Agent; twin: boolean }) {
   return (
-    <Row to={{ screen: 'agent', agent: agent.id }} sub agent={agent.id} menu={(event) => agentMenu(event, agent)}>
+    <Row to={{ screen: 'agent', agent: agent.id }} agent={agent.id} menu={(event) => agentMenu(event, agent)}>
       <AgentMark status={agent.status} agent={agent.id} />
       <span>{agent.name}</span>
       {twin ? <em className="where">{whereabouts(agent)}</em> : null}
@@ -203,7 +201,6 @@ function ArchivedRow({ agent, now }: { agent: EndedAgent; now: number }) {
   return (
     <Row
       to={{ screen: 'agent', agent: agent.id }}
-      sub
       className="archived"
       menu={(event) => archivedMenu(event, agent, source)}
     >
