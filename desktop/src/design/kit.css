@@ -23,14 +23,14 @@
   position: absolute;
   left: calc(var(--gap) + 8px);
   top: var(--gap);
-  height: var(--bar);
+  height: var(--top);
   display: flex;
   align-items: center;
   gap: 10px;
   z-index: 6;
 }
 .side-top {
-  height: var(--bar);
+  height: var(--top);
   flex: none;
   display: flex;
   align-items: center;

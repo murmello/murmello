@@ -79,6 +79,7 @@
   --window-r: 16px;
   --gap: 6px;
   --r: calc(var(--window-r) - var(--gap));
+  --top: 28px;
   --bar: 36px;
   --sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;

@@ -200,7 +200,7 @@ const appWindows = () => BrowserWindow.getAllWindows().filter((window) => !windo
 
 const keptPlace = () => placeFile(path.join(app.getPath('userData'), 'window.json'));
 const WINDOW = { width: 1440, height: 900, least: { width: 900, height: 640 } } as const;
-const BAR = 36;
+const BAR = 28;
 
 function keepPlace(window: BrowserWindow): void {
   let later: NodeJS.Timeout | undefined;

@@ -3665,7 +3665,7 @@ input.compose-line {
 }
 
 .topbar {
-  height: var(--bar);
+  height: var(--top);
   flex: none;
   display: flex;
   align-items: center;
