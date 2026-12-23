@@ -32,7 +32,7 @@ export function AgentMark({
   agent,
   asleep,
 }: {
-  size?: 'xs' | 'lg';
+  size?: 'xs';
   status?: AgentStatus | undefined;
   agent?: string;
   asleep?: boolean;

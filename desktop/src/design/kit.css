@@ -265,25 +265,20 @@
   flex: none;
 }
 .light {
-  --d: 8px;
   display: grid;
   place-items: center;
   width: 17px;
   height: 17px;
   flex: none;
 }
-.light.lg {
-  --d: 9px;
-}
 .light.xs {
-  --d: 7px;
   width: 12px;
 }
 .light::before {
   content: "";
-  width: var(--d);
-  height: var(--d);
-  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
   background: var(--t3);
 }
 .light.is-idle::before {
