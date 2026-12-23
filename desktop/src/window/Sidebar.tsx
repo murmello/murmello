@@ -26,7 +26,7 @@ import { AgentStarter } from '../screens/AgentStarter.tsx';
 import { agentMenu, archivedMenu } from '../screens/Ending.tsx';
 import { useSource, useWorld } from '../world.tsx';
 import { AppMark } from './AppMark.tsx';
-import { Wordmark } from './Wordmark.tsx';
+import { Logo } from './Logo.tsx';
 
 let leaving = 0;
 const peek = {
@@ -68,7 +68,7 @@ export function CornerPlace() {
       <span className="lights-room" />
       <span className="mark-room">
         <span className="brand-btn">
-          <Wordmark />
+          <Logo />
         </span>
       </span>
       <span className="ib" />

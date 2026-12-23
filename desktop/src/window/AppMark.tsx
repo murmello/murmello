@@ -1,9 +1,9 @@
-import { Wordmark } from './Wordmark.tsx';
+import { Logo } from './Logo.tsx';
 
 export function AppMark() {
   return (
     <span className="brand-btn brand-still">
-      <Wordmark />
+      <Logo />
       <span className="vh">Murmello</span>
     </span>
   );

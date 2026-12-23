@@ -2,7 +2,7 @@
   --lights: 0px;
   --lights-gap: 0px;
   --corner-room: calc(8px + var(--lights) + var(--lights-gap) + 3 * 28px + 14px);
-  --mark-room: 90px;
+  --mark-room: 39px;
 }
 :root.mac-shell:not(.full-screen) {
   --lights: 52px;
@@ -13,9 +13,6 @@
 }
 :root.mac-shell:not(.full-screen) .chrome {
   translate: 0 -1px;
-}
-:root.mac-shell:not(.full-screen) .chrome .brand-btn .wordmark {
-  translate: none;
 }
 :root.mac-shell:not(.full-screen) .chrome .i-sidebar {
   width: 16.8px;
@@ -83,10 +80,9 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.brand-btn .wordmark {
-  height: 12px;
-  width: auto;
-  translate: 0 -1.5px;
+.brand-btn .logo {
+  width: 17px;
+  height: 15px;
 }
 .chrome .ib[aria-disabled="true"] {
   opacity: 0.36;
