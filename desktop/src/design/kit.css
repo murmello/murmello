@@ -993,7 +993,7 @@
 }
 .tbar {
   flex: none;
-  height: 40px;
+  height: var(--bar);
   display: flex;
   align-items: center;
   gap: 2px;
@@ -1002,6 +1002,9 @@
   font-size: 12.5px;
   color: var(--t2);
   min-width: 0;
+}
+.tbar .field {
+  height: 28px;
 }
 .tb {
   display: inline-flex;
