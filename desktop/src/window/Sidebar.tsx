@@ -1,5 +1,5 @@
 import { type DragEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
-import { cx, Face, Icon, IconButton, Keys, toneClass } from '../kit.tsx';
+import { AgentMark, cx, Icon, IconButton, Keys, toneClass } from '../kit.tsx';
 import { openContextMenu } from '../lib/ContextMenu.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
 import { placeBy, showAsPopover } from '../lib/place.ts';
@@ -184,11 +184,15 @@ function Row({
   );
 }
 
-function AgentRow({ agent }: { agent: Agent }) {
+const whereabouts = (agent: Agent) =>
+  (agent.worktree && agent.branch) || (agent.folder.split('/').filter(Boolean).at(-1) ?? agent.folder);
+
+function AgentRow({ agent, twin }: { agent: Agent; twin: boolean }) {
   return (
     <Row to={{ screen: 'agent', agent: agent.id }} sub agent={agent.id} menu={(event) => agentMenu(event, agent)}>
-      <Face tint={agent.face} status={agent.status} agent={agent.id} />
+      <AgentMark status={agent.status} agent={agent.id} />
       <span>{agent.name}</span>
+      {twin ? <em className="where">{whereabouts(agent)}</em> : null}
     </Row>
   );
 }
@@ -203,7 +207,7 @@ function ArchivedRow({ agent, now }: { agent: EndedAgent; now: number }) {
       className="archived"
       menu={(event) => archivedMenu(event, agent, source)}
     >
-      <Face tint={agent.face} asleep />
+      <AgentMark asleep />
       <span>{agent.name}</span>
       {removal ? (
         <em className={cx(agent.holds && 'held')} data-tip={removal.whole}>
@@ -251,7 +255,13 @@ function AgentList({ agents }: { agents: Agent[] }) {
       <AgentsHeading archived={archived} live={agents.length} ended={ended.length} />
       {archived
         ? ended.map((agent) => <ArchivedRow agent={agent} now={now} key={agent.id} />)
-        : agents.map((agent) => <AgentRow agent={agent} key={agent.id} />)}
+        : agents.map((agent) => (
+            <AgentRow
+              agent={agent}
+              twin={agents.some((each) => each !== agent && each.name === agent.name)}
+              key={agent.id}
+            />
+          ))}
       {opened.map((agent) => (
         <ArchivedRow agent={agent} now={now} key={agent.id} />
       ))}

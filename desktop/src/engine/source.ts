@@ -20,7 +20,6 @@ import type {
   ChangesShown,
   DiffLine,
   EndedAgent,
-  FaceTint,
   GitWorktree,
   PullRequestBrief,
   PullRequestInfo,
@@ -66,12 +65,6 @@ const emptyWorkspace = (): Workspace => ({
   commits: [],
   worktree: null,
 });
-
-function faceOf(id: string): FaceTint {
-  let sum = 0;
-  for (const char of id) sum = (sum * 31 + char.charCodeAt(0)) >>> 0;
-  return ((sum % 5) + 1) as FaceTint;
-}
 
 const DAY = 86_400_000;
 
@@ -245,7 +238,6 @@ export function createEngineSource(): Source {
     return {
       id,
       name: string(record, 'name') ?? id,
-      face: faceOf(id),
       machine: recordMachine.get(id) ?? 'this',
       status,
       folder: string(record, 'folder') ?? '',
@@ -278,7 +270,6 @@ export function createEngineSource(): Source {
     return {
       id,
       name: string(record, 'name') ?? id,
-      face: faceOf(id),
       folder: string(record, 'folder') ?? '',
       endedAt,
       worktree: !!object(record, 'worktree'),

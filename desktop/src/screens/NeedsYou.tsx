@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AgentTerminal } from '../agent/AgentTerminal.tsx';
 import { Answers, waitingOn, words } from '../agent/Chat.tsx';
 import { Composer } from '../agent/Composer.tsx';
-import { cx, Empty, Face, Icon, IconButton } from '../kit.tsx';
+import { AgentMark, cx, Empty, Icon, IconButton } from '../kit.tsx';
 import { ago, agoWords, useNow } from '../lib/time.ts';
 import { terminalTitle } from '../model/pane-tabs.ts';
 import type { TerminalWait } from '../model/source.ts';
@@ -67,7 +67,7 @@ function TerminalRequest({ agent, session, since }: { agent: Agent; session: str
   return (
     <section className="isle grow" aria-label={`${agent.name}'s terminal`}>
       <header className="ih">
-        <Face tint={agent.face} status={agent.status} agent={agent.id} size="lg" />
+        <AgentMark status={agent.status} agent={agent.id} size="lg" />
         <h2>{agent.name}</h2>
         <span className="rt">{agent.runtime}</span>
         <span className="grow" />
@@ -92,7 +92,7 @@ function Request({ waiting }: { waiting: Waiting & { question: Question } }) {
   return (
     <section className="isle grow" aria-label={`${agent.name}'s request`}>
       <header className="ih">
-        <Face tint={agent.face} status={agent.status} agent={agent.id} size="lg" />
+        <AgentMark status={agent.status} agent={agent.id} size="lg" />
         <h2>{agent.name}</h2>
         <span className="rt">{agent.runtime}</span>
         <span className="grow" />
@@ -133,7 +133,7 @@ function AppRequest({ agent }: { agent: Agent }) {
   return (
     <section className="isle uisle grow app-request" aria-label={`${agent.name} asks to use an app`}>
       <header className="ih">
-        <Face tint={agent.face} status={agent.status} agent={agent.id} size="lg" />
+        <AgentMark status={agent.status} agent={agent.id} size="lg" />
         <h2>{agent.name}</h2>
         <span className="rt">{agent.runtime}</span>
         <span className="grow" />
@@ -197,7 +197,7 @@ export function NeedsYou() {
                 key={each.key}
                 onClick={() => setPicked(each.key)}
               >
-                <Face tint={each.agent.face} status={each.agent.status} agent={each.agent.id} size="lg" />
+                <AgentMark status={each.agent.status} agent={each.agent.id} size="lg" />
                 <div className="grow">
                   <h3>
                     {each.agent.name}

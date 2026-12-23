@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import { cx, Face, Icon, statusWords } from '../kit.tsx';
+import { AgentMark, cx, Icon, statusWords } from '../kit.tsx';
 import { shortcut } from '../lib/keys.ts';
 import { ranked } from '../lib/rank.ts';
 import { useStore } from '../model/store.ts';
@@ -50,7 +50,7 @@ export function everything(world: World, view: UI): Found[] {
     group: 'Agents',
     name: agent.name,
     hint: statusWords[agent.status],
-    lead: <Face tint={agent.face} status={agent.status} agent={agent.id} />,
+    lead: <AgentMark status={agent.status} agent={agent.id} />,
     keys: null,
     run: () => go({ screen: 'agent', agent: agent.id }),
   }));
@@ -59,7 +59,7 @@ export function everything(world: World, view: UI): Found[] {
     group: 'Agents',
     name: agent.name,
     hint: 'Archived',
-    lead: <Face tint={agent.face} asleep />,
+    lead: <AgentMark asleep />,
     keys: null,
     run: () => go({ screen: 'agent', agent: agent.id }),
   }));

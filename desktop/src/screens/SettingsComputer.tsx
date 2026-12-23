@@ -1,4 +1,4 @@
-import { Face, IconButton, Switch } from '../kit.tsx';
+import { AgentMark, IconButton, Switch } from '../kit.tsx';
 import { timeOfDay } from '../lib/time.ts';
 import type { ComputerAccess } from '../model/computer.ts';
 import { complain, useComputerAccess } from '../model/computer-access.ts';
@@ -127,7 +127,7 @@ function AgentRow({
           : 'Has it once it is started again';
   return (
     <li>
-      <Face tint={agent.face} status={agent.status} agent={agent.id} />
+      <AgentMark status={agent.status} agent={agent.id} />
       <span className="grow said">
         <b>{agent.name}</b>
         <small>{says}</small>

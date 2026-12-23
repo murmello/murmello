@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
-import { Button, cx, Face, Icon } from '../kit.tsx';
+import { AgentMark, Button, cx, Icon } from '../kit.tsx';
 import { ago } from '../lib/time.ts';
 import { words as fileWords } from '../model/files-model.ts';
 import type { GitWorktree, UncommittedWork, WorktreeAgent } from '../model/types.ts';
@@ -64,13 +64,10 @@ function changedFile(line: string): { file: string; how: string } {
 }
 
 function Who({ agent, open }: { agent: WorktreeAgent; open: (agent: string) => void }) {
-  const face = useWorld(
-    (world) =>
-      world.agents.find((each) => each.id === agent.id)?.face ?? world.ended.find((each) => each.id === agent.id)?.face,
-  );
+  const live = useWorld((world) => world.agents.find((each) => each.id === agent.id));
   return (
     <button type="button" className="tb-who" data-tip={`Open ${agent.name}`} onClick={() => open(agent.id)}>
-      {face ? <Face tint={face} size="xs" asleep={agent.ended} /> : null}
+      <AgentMark status={live?.status} agent={agent.id} size="xs" asleep={agent.ended} />
       <span className="clip">{agent.name}</span>
     </button>
   );

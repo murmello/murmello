@@ -1,6 +1,6 @@
-import { type ButtonHTMLAttributes, type ReactNode, type RefObject, useEffect, useId, useRef } from 'react';
+import { type ButtonHTMLAttributes, type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { useStore } from './model/store.ts';
-import type { AgentStatus, FaceTint } from './model/types.ts';
+import type { AgentStatus } from './model/types.ts';
 import { ui } from './model/ui.ts';
 
 export const cx = (...parts: (string | false | null | undefined)[]): string => parts.filter(Boolean).join(' ');
@@ -9,103 +9,55 @@ export function Icon({ name, size, className }: { name: string; size?: 'sm' | 'l
   return <i className={cx('ic', `i-${name}`, size, className)} aria-hidden="true" />;
 }
 
-type Head = { cx: number; cy: number; a: number; delay: number };
-const back: Head = { cx: 336, cy: 688, a: 173, delay: 0 };
-const mid: Head = { cx: 444, cy: 580, a: 215, delay: 0.18 };
-const front: Head = { cx: 596, cy: 428, a: 262, delay: 0.36 };
-const GAP = 46,
-  CORNER = 0.52,
-  LIFT = 62;
-const BOX = { x: 154.5, y: 157.5, side: 712 };
-const ALL = { x: 0, y: -200, width: 1024, height: 1424 };
-const tenth = (value: number) => Math.round(value * 10) / 10;
-function headPath({ cx, cy, a }: Head, more = 0): string {
-  const half = a + more;
-  const r = tenth(a * CORNER + more);
-  const side = tenth(2 * (half - r));
-  return `M${tenth(cx - half + r)} ${cy - half}h${side}a${r} ${r} 0 0 1 ${r} ${r}v${side}a${r} ${r} 0 0 1 ${-r} ${r}h${-side}a${r} ${r} 0 0 1 ${-r} ${-r}v${-side}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
-}
-const EYE = { w: 0.295, h: 0.543, apart: 0.28, below: 0.08 };
-const eyes = [-1, 1].map((side) => ({
-  x: tenth(front.cx + side * EYE.apart * front.a - (EYE.w * front.a) / 2),
-  y: tenth(front.cy + EYE.below * front.a - (EYE.h * front.a) / 2),
-  width: tenth(EYE.w * front.a),
-  height: tenth(EYE.h * front.a),
-  rx: tenth((EYE.w * front.a) / 2),
-}));
 const BEAT = 1.4;
+const bars = [0, 1, 2].map((at) => {
+  const x = at * 5;
+  return { x, d: at ? `M${x} 0a4 4 0 0 1 4 4v8h-4Z` : 'M0 0h4v12h-4Z' };
+});
+
+function Bars({ state }: { state: ShownStatus }) {
+  const into = useRef((Date.now() / 1000) % BEAT).current;
+  return bars.map(({ x, d }, at) => (
+    <path
+      key={x}
+      d={d}
+      style={state === 'working' ? { animationDelay: `${(at * 0.2 - into - BEAT).toFixed(3)}s` } : undefined}
+    />
+  ));
+}
 
 export function WorkingMark({ size = 16 }: { size?: number }) {
-  const id = `wm${useId().replace(/[^\w-]/g, '')}`;
-  const into = useRef((Date.now() / 1000) % BEAT).current;
-  const starts = (head: Head) => ({ animationDelay: `${(head.delay - into).toFixed(3)}s` });
   return (
-    <svg
-      className="wm"
-      width={size}
-      height={(size * (BOX.side + LIFT)) / BOX.side}
-      viewBox={`${BOX.x} ${BOX.y - LIFT} ${BOX.side} ${BOX.side + LIFT}`}
-      style={{ marginTop: (-size * LIFT) / BOX.side }}
-      aria-hidden="true"
-    >
-      <defs>
-        <mask id={`${id}m`} maskUnits="userSpaceOnUse" {...ALL}>
-          <rect {...ALL} fill="#fff" />
-          <path className="head" style={starts(mid)} d={headPath(mid, GAP)} fill="#000" />
-        </mask>
-        <mask id={`${id}f`} maskUnits="userSpaceOnUse" {...ALL}>
-          <rect {...ALL} fill="#fff" />
-          <path className="head" style={starts(front)} d={headPath(front, GAP)} fill="#000" />
-        </mask>
-        <mask id={`${id}e`} maskUnits="userSpaceOnUse" {...ALL}>
-          <rect {...ALL} fill="#fff" />
-          {eyes.map((eye) => (
-            <rect key={eye.x} className="eye" style={starts(front)} {...eye} fill="#000" />
-          ))}
-        </mask>
-      </defs>
-      <g mask={`url(#${id}m)`}>
-        <path className="head back" style={starts(back)} d={headPath(back)} />
-      </g>
-      <g mask={`url(#${id}f)`}>
-        <path className="head mid" style={starts(mid)} d={headPath(mid)} />
-      </g>
-      <g className="head" style={starts(front)}>
-        <path className="front" mask={`url(#${id}e)`} d={headPath(front)} />
-      </g>
+    <svg className="mark is-working" width={size} height={size} viewBox="0 -1 14 14" aria-hidden="true">
+      <Bars state="working" />
     </svg>
   );
 }
 
-export function Face({
-  tint,
+export function AgentMark({
   size,
   status,
   agent,
   asleep,
 }: {
-  tint: FaceTint;
   size?: 'xs' | 'lg';
-  status?: AgentStatus;
+  status?: AgentStatus | undefined;
   agent?: string;
   asleep?: boolean;
 }) {
   const shown = useShown(status ?? 'idle', agent);
-  const state = asleep || !status ? null : shown;
-  const className = cx(
-    'face',
-    tint > 1 && `f${tint}`,
-    size,
-    (asleep || state === 'idle') && 'zz',
-    state === 'idle' && 'dozing',
-    state === 'working' && 'busy',
-    state === 'needs-you' && 'you',
-    state === 'done' && 'done',
-  );
-  return state ? (
-    <b className={className} role="img" aria-label={statusWords[state]} />
+  const says = !asleep && status !== undefined;
+  const state = says ? shown : 'idle';
+  const drawn = <Bars state={state} />;
+  const className = cx('mark', 'of-agent', size, `is-${state}`);
+  return says ? (
+    <svg className={className} viewBox="-3 -4 20 20" role="img" aria-label={statusWords[state]}>
+      {drawn}
+    </svg>
   ) : (
-    <b className={className} aria-hidden="true" />
+    <svg className={className} viewBox="-3 -4 20 20" aria-hidden="true">
+      {drawn}
+    </svg>
   );
 }
 

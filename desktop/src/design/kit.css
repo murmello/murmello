@@ -124,6 +124,12 @@
   color: var(--t3);
   font-variant-numeric: tabular-nums;
 }
+.row em.where {
+  flex: 0 1 auto;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .row em.is-you {
   color: var(--accent-ink);
   font-weight: 600;
@@ -261,159 +267,55 @@
   margin: 0 4px;
   flex: none;
 }
-.face {
-  --s: 20px;
+.mark {
   display: block;
-  width: var(--s);
-  height: var(--s);
-  border-radius: calc(var(--s) * 0.28);
   flex: none;
-  position: relative;
-  --fc: #e7a989;
-  --eye: var(--island);
-  background: var(--fc);
+  fill: var(--off);
 }
-.face::before,
-.face::after {
-  content: "";
-  position: absolute;
-  top: calc(var(--s) * 0.42);
-  width: calc(var(--s) * 0.11);
-  height: calc(var(--s) * 0.15);
-  border-radius: 50%;
-  background: var(--eye);
-  animation: mm-blink 5.6s infinite;
+.mark.of-agent {
+  width: 20px;
+  height: 20px;
 }
-.face::before {
-  left: calc(var(--s) * 0.29);
+.mark.of-agent.lg {
+  width: 24px;
+  height: 24px;
 }
-.face::after {
-  right: calc(var(--s) * 0.29);
+.mark.of-agent.xs {
+  width: 16px;
+  height: 16px;
 }
-.face.zz::before,
-.face.zz::after {
-  top: calc(var(--s) * 0.48);
-  width: calc(var(--s) * 0.17);
-  height: calc(var(--s) * 0.08);
-  border-radius: 99px;
-  animation: none;
+.mark.is-done {
+  fill: var(--ink);
 }
-.face.zz::before {
-  left: calc(var(--s) * 0.25);
+.mark.is-needs-you {
+  fill: var(--accent);
 }
-.face.zz::after {
-  right: calc(var(--s) * 0.25);
+.mark.is-working {
+  fill: var(--ink);
 }
-.face.dozing::before,
-.face.dozing::after {
-  animation: mm-doze 3.6s ease-in-out infinite;
+.mark.is-working path {
+  opacity: 0.28;
+  animation: mark-wave 1.4s ease-in-out infinite;
 }
-@keyframes mm-doze {
+@keyframes mark-wave {
   0%,
+  60%,
   100% {
-    transform: translateY(0);
+    opacity: 0.28;
   }
-  50% {
-    transform: translateY(calc(var(--s) * 0.06));
-  }
-}
-.face.busy::before,
-.face.busy::after {
-  animation: mm-look 4.8s ease-in-out infinite;
-}
-@keyframes mm-look {
-  0%,
-  22%,
-  100% {
-    transform: translateX(0) scaleY(1);
-  }
-  30%,
-  44% {
-    transform: translateX(calc(var(--s) * -0.07)) scaleY(1);
-  }
-  52%,
-  66% {
-    transform: translateX(calc(var(--s) * 0.07)) scaleY(1);
-  }
-  74%,
-  86% {
-    transform: translateX(0) scaleY(1);
-  }
-  88% {
-    transform: translateX(0) scaleY(0.1);
-  }
-  90% {
-    transform: translateX(0) scaleY(1);
-  }
-}
-.face.lg {
-  --s: 24px;
-}
-.face.f2 {
-  --fc: #93b3dc;
-}
-.face.f3 {
-  --fc: #8cc4ac;
-}
-.face.f4 {
-  --fc: #b39ad8;
-}
-.face.f5 {
-  --fc: #dcc07a;
-}
-.face.f2::before,
-.face.f2::after {
-  animation-delay: -1.4s;
-}
-.face.f3::before,
-.face.f3::after {
-  animation-delay: -2.9s;
-}
-.face.f4::before,
-.face.f4::after {
-  animation-delay: -4.1s;
-}
-.face.busy {
-  --fc: light-dark(#7c7e85, #a8a8aa);
-}
-.face.zz {
-  --fc: light-dark(#b9bbc0, #5a5a5d);
-}
-.face.done {
-  --fc: var(--info);
-}
-.face.you {
-  --fc: var(--accent);
-  animation: mm-call 1.8s ease-in-out infinite;
-}
-@keyframes mm-call {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--fc) 45%, transparent);
-  }
-  50% {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--fc) 0%, transparent);
-  }
-}
-@keyframes mm-blink {
-  0%,
-  95%,
-  100% {
-    transform: scaleY(1);
-  }
-  97.5% {
-    transform: scaleY(0.1);
+  25% {
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .face::before,
-  .face::after,
-  .face.dozing::before,
-  .face.dozing::after,
-  .face.busy::before,
-  .face.busy::after,
-  .face.you {
+  .mark.is-working path {
     animation: none;
+  }
+  .mark.is-working path:nth-child(2) {
+    opacity: 0.6;
+  }
+  .mark.is-working path:nth-child(3) {
+    opacity: 1;
   }
 }
 .state {
@@ -658,58 +560,6 @@
 }
 .notice.problem {
   color: var(--ink);
-}
-.wm {
-  flex: none;
-  overflow: visible;
-}
-.wm .front {
-  fill: var(--ink);
-}
-.wm .mid {
-  fill: var(--accent);
-}
-.wm .back {
-  fill: var(--mark-back);
-}
-.wm .head {
-  animation: wm-lift 1.4s cubic-bezier(0.33, 0, 0.67, 1) infinite;
-}
-.wm .eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: wm-blink 1.4s linear infinite;
-}
-@keyframes wm-lift {
-  0% {
-    transform: translateY(0);
-  }
-  22% {
-    transform: translateY(-62px);
-  }
-  55%,
-  100% {
-    transform: translateY(0);
-  }
-}
-@keyframes wm-blink {
-  0%,
-  61% {
-    transform: scaleY(1);
-  }
-  66% {
-    transform: scaleY(0.1);
-  }
-  72%,
-  100% {
-    transform: scaleY(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wm .head,
-  .wm .eye {
-    animation: none;
-  }
 }
 @keyframes mm-spin {
   to {
@@ -1153,9 +1003,6 @@ button.field {
 }
 .pane .cap small {
   font-weight: 450;
-}
-.face.xs {
-  --s: 14px;
 }
 .switch.on {
   background: var(--ok);

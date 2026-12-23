@@ -74,8 +74,6 @@
   --team-5: light-dark(#1090a0, #3fc4d0);
   --team-6: light-dark(#cf3f97, #f27ab9);
 
-  --mark-back: light-dark(#c4c5c9, #4a4a4a);
-
   --window-r: 16px;
   --gap: 6px;
   --r: calc(var(--window-r) - var(--gap));
