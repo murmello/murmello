@@ -112,6 +112,9 @@
 :root.in-shell :is(.side-top, .topbar, .ih) :is(button, a, input, .tabs, .chip, .anchor, .tb-counted) {
   -webkit-app-region: no-drag;
 }
+:root.in-shell .util-closed > .ucol :is(.ih, .ih *) {
+  -webkit-app-region: initial;
+}
 .chrome.place {
   display: none;
   pointer-events: none;
