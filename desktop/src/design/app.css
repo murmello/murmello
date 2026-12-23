@@ -127,7 +127,7 @@
 .chrome.place .brand-btn {
   opacity: 0;
 }
-:root.in-shell:has(dialog[open], :popover-open, [role="menu"]:not([hidden], [popover], .starter-list))
+:root.in-shell:has(dialog[open], :popover-open, [role="menu"]:not([hidden], [popover]))
   :is(.side-top, .topbar, .ih, .bar),
 :root.in-shell .side-peek .stage :is(.ih, .bar) {
   -webkit-app-region: no-drag;
