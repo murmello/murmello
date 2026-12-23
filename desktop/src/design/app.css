@@ -11,27 +11,23 @@
 .chrome {
   gap: 0;
 }
-:root.mac-shell:not(.full-screen) {
-  --mark-room: 101px;
-}
 :root.mac-shell:not(.full-screen) .chrome {
   translate: 0 -1px;
 }
 :root.mac-shell:not(.full-screen) .chrome .brand-btn .wordmark {
-  height: 14px;
   translate: none;
 }
 :root.mac-shell:not(.full-screen) .chrome .i-sidebar {
-  width: 19.76px;
-  height: 19.76px;
+  width: 16.8px;
+  height: 16.8px;
 }
 :root.mac-shell:not(.full-screen) .side-closed {
   --lights-gap: 19px;
   --corner-room: calc(8px + var(--lights) + var(--lights-gap) + 3 * 28px + 14px);
 }
 :root.mac-shell:not(.full-screen) .chrome :is(.i-left, .i-right) {
-  width: 21.1px;
-  height: 21.1px;
+  width: 18px;
+  height: 18px;
 }
 :root.mac-shell:not(.full-screen) .chrome .i-left {
   --g: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'><path d='m15 18-6-6 6-6'/></svg>");
