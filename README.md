@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="desktop/assets/icon/icon.png" width="144" height="144" alt="Murmello's icon: three heads, one behind the other">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="desktop/assets/icon/icon-light.png">
+    <img src="desktop/assets/icon/icon.png" width="144" height="144" alt="Murmello's icon: an m made of three pieces side by side">
+  </picture>
 </p>
 
 <h1 align="center">Murmello</h1>
