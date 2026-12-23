@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, cx, Empty, Face, IconButton } from '../kit.tsx';
+import { AgentMark, Button, cx, Empty, IconButton } from '../kit.tsx';
 import { shortcut } from '../lib/keys.ts';
 import { SideResizer, useSideColumn, widestSide } from '../lib/side-column.tsx';
 import { useNow } from '../lib/time.ts';
@@ -67,7 +67,7 @@ function EndedScreen({ id }: { id: string }) {
     <div className="isles">
       <section className="isle grow talk" aria-label={`Conversation with ${ended.name}, archived`}>
         <header className="ih under-corner">
-          <Face tint={ended.face} asleep size="lg" />
+          <AgentMark asleep size="lg" />
           <h2 className="clip">{ended.name}</h2>
           <span className="chip">Archived</span>
           {removal ? <small className={cx('archived-when clip', ended.holds && 'held')}>{removal.whole}</small> : null}
@@ -185,7 +185,7 @@ function AgentPane({
       >
         <section className="isle grow talk" aria-label={`Conversation with ${agent.name}`}>
           <header className={cx('ih', corner && !full && 'under-corner')}>
-            <Face tint={agent.face} status={agent.status} agent={agent.id} size="lg" />
+            <AgentMark status={agent.status} agent={agent.id} size="lg" />
             <AgentName agent={agent} />
             <span className="grow" />
             <IconButton

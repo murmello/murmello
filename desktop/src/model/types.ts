@@ -1,10 +1,8 @@
 export type AgentStatus = 'needs-you' | 'working' | 'idle';
-export type FaceTint = 1 | 2 | 3 | 4 | 5;
 
 export interface Agent {
   id: string;
   name: string;
-  face: FaceTint;
   machine: string;
   status: AgentStatus;
   folder: string;
@@ -390,7 +388,6 @@ export interface NewAgent {
 export interface EndedAgent {
   id: string;
   name: string;
-  face: FaceTint;
   folder: string;
   endedAt: number | null;
   worktree: boolean;

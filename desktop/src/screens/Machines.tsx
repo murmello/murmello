@@ -1,7 +1,7 @@
 import type { RemoteLevel } from '@murmello/client';
 import { type KeyboardEvent, useState } from 'react';
 import { engineOf } from '../engine/client.ts';
-import { Button, Face, Icon, State, type Tone } from '../kit.tsx';
+import { AgentMark, Button, Icon, State, type Tone } from '../kit.tsx';
 import { Picker } from '../lib/Picker.tsx';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
@@ -303,7 +303,7 @@ function MachineCard({ machine }: { machine: Machine }) {
           agents.map((agent) => (
             <li key={agent.id}>
               <button type="button" className="who" onClick={() => go({ screen: 'agent', agent: agent.id })}>
-                <Face tint={agent.face} status={agent.status} agent={agent.id} />
+                <AgentMark status={agent.status} agent={agent.id} />
                 <span className="grow clip">{agent.name}</span>
               </button>
             </li>
