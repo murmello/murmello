@@ -277,7 +277,7 @@ export function ComputerPane({ agent, showing }: { agent: Agent; showing: boolea
       </Pane>
     );
 
-  const going = state === 'working' || (state === 'resting' && agent.status === 'working');
+  const going = state === 'working';
   const app = live.asking?.app ?? live.window?.app ?? steps.at(-1)?.app ?? '';
 
   return (
@@ -352,7 +352,7 @@ export function ComputerPane({ agent, showing }: { agent: Agent; showing: boolea
             </div>
           ) : null}
         </div>
-        <Steps steps={steps} going={state === 'working'} />
+        <Steps steps={steps} going={going} />
       </div>
     </Pane>
   );
@@ -381,7 +381,7 @@ function Status({ state, app, lost }: { state: ComputerLive['state']; app: strin
     asking: ['you', 'Asks to use'],
     paused: ['off', 'Paused in'],
     stopped: ['off', 'Stopped in'],
-    resting: ['idle', 'Last in'],
+    resting: ['idle', 'Done in'],
   };
   const [tone, says] = lost ? (['off', 'Reconnecting to'] as const) : said[state ?? 'resting'];
   return (
