@@ -24,10 +24,11 @@
   color: var(--t3);
 }
 .cu-status {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 5px;
-  min-width: 0;
+  max-width: 60%;
   white-space: nowrap;
 }
 .cu-status .st {
