@@ -71,9 +71,10 @@ function isForApp(event: KeyboardEvent, selected: boolean): boolean {
 }
 
 export async function start(host: HTMLElement, written: string): Promise<Live> {
-  const [{ Terminal }, { FitAddon }, { WebglAddon }] = await Promise.all([
+  const [{ Terminal }, { FitAddon }, { Unicode11Addon }, { WebglAddon }] = await Promise.all([
     import('@xterm/xterm'),
     import('@xterm/addon-fit'),
+    import('@xterm/addon-unicode11'),
     import('@xterm/addon-webgl'),
     import('@xterm/xterm/css/xterm.css'),
   ]);
@@ -85,13 +86,15 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
     lineHeight: 1,
     cursorStyle: 'block',
     cursorInactiveStyle: 'outline',
-    allowProposedApi: false,
+    allowProposedApi: true,
     theme: look(),
     vtExtensions: { kittyKeyboard: true },
     ...xtermOptions(terminalSettings.get()),
   });
   const fitter = new FitAddon();
   terminal.loadAddon(fitter);
+  terminal.loadAddon(new Unicode11Addon());
+  terminal.unicode.activeVersion = '11';
   terminal.open(host);
   let newLineAsked = false;
   terminal.attachCustomKeyEventHandler((event) => {

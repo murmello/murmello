@@ -18,6 +18,7 @@
     "@murmello/client": "*",
     "@murmello/contract": "*",
     "@xterm/addon-fit": "0.12.0-beta.336",
+    "@xterm/addon-unicode11": "0.10.0-beta.334",
     "@xterm/addon-webgl": "0.20.0-beta.333",
     "@xterm/xterm": "6.1.0-beta.340",
     "pdfjs-dist": "6.5.438",
