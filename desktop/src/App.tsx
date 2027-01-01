@@ -157,7 +157,8 @@ function pageKey(key: PageKey, source: Source): boolean {
 
 function useFinished(source: Source): void {
   useEffect(() => {
-    const statuses = () => new Map(source.world.get().agents.map((agent) => [agent.id, agent.status]));
+    const statuses = () =>
+      new Map(source.world.get().agents.map((agent) => [agent.id, agent.starting ? null : agent.status]));
     let before = statuses();
     const heard = () => {
       const now = statuses();

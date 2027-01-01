@@ -242,6 +242,7 @@ export function createEngineSource(): Source {
       name: string(record, 'name') ?? id,
       machine: recordMachine.get(id) ?? 'this',
       status,
+      ...(state === 'starting' ? { starting: true } : {}),
       ...(status === 'failed' ? { failure: string(record, 'reason') ?? '' } : {}),
       folder: string(record, 'folder') ?? '',
       place: string(worktree, 'path') ?? string(record, 'folder') ?? '',

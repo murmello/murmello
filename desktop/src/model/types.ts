@@ -7,6 +7,7 @@ export interface Agent {
   name: string;
   machine: string;
   status: AgentStatus;
+  starting?: boolean;
   failure?: string;
   folder: string;
   place: string;
