@@ -124,6 +124,12 @@ export const agentRecord = named(
       .describe(
         'Why it is in its state, when that says more (a failure’s code). A terminal agent’s: the message its program reports with `error`, or, once it ended, `exit <code>` or `signal`',
       ),
+    turnFailed: z
+      .boolean()
+      .optional()
+      .describe(
+        'Whether its last turn ended in an error, as its program reports it; `reason` holds the message, when there was one. Only a terminal agent’s. False once it goes on',
+      ),
     folder: z.string().describe('The folder it works in, a full path on this machine'),
     worktree: agentWorktree.nullable().describe('The worktree it works in; null when it works in the folder itself'),
     directory: z

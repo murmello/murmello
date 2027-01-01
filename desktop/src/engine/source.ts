@@ -32,7 +32,7 @@ import type {
   WorktreeState,
   World,
 } from '../model/types.ts';
-import { agentsShown, rememberFolder, ui } from '../model/ui.ts';
+import { agentsShown, noteFinished, rememberFolder, ui } from '../model/ui.ts';
 import type { BrowserSource } from '../model/web.ts';
 import { errorWords } from '../model/words.ts';
 import { conversationOf } from './chat.ts';
@@ -227,7 +227,9 @@ export function createEngineSource(): Source {
         ? 'needs-you'
         : state === 'running' || state === 'starting' || held?.working
           ? 'working'
-          : 'idle';
+          : record.turnFailed === true
+            ? 'failed'
+            : 'idle';
     const worktree = object(record, 'worktree');
     const runtimeType = string(object(record, 'runtime'), 'type') ?? 'claude-code';
     const runtime = world.get().runtimes.find((each) => each.type === runtimeType);
@@ -240,6 +242,7 @@ export function createEngineSource(): Source {
       name: string(record, 'name') ?? id,
       machine: recordMachine.get(id) ?? 'this',
       status,
+      ...(status === 'failed' ? { failure: string(record, 'reason') ?? '' } : {}),
       folder: string(record, 'folder') ?? '',
       place: string(worktree, 'path') ?? string(record, 'folder') ?? '',
       branch,
@@ -390,8 +393,11 @@ export function createEngineSource(): Source {
       if ((was === 'running' || was === 'waiting-user') && now === 'idle' && shownAgents().includes(id))
         void readWorkspace(id);
       showAgents();
-    } else if (event.type === 'agent.waiting' || event.type === 'agent.failed') {
-      if (!onWorkspace(records.get(string(object(event, 'agent'), 'id') ?? ''))) notifyHappened(event as Happened);
+    } else if (event.type === 'agent.turn.ended' || event.type === 'agent.waiting' || event.type === 'agent.failed') {
+      const id = string(object(event, 'agent'), 'id') ?? '';
+      if (onWorkspace(records.get(id))) return;
+      if (event.type === 'agent.turn.ended' && event.failed !== true) noteFinished([id]);
+      else notifyHappened(event as Happened);
     } else if (event.type === 'agent.removed') {
       const id = string(event, 'id');
       if (id) {

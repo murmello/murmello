@@ -288,6 +288,9 @@
 .light.is-working::before {
   animation: light-pulse 1.8s ease-in-out infinite;
 }
+.light.is-failed::before {
+  background: var(--del);
+}
 .light.is-done::before {
   background: var(--ink);
 }
@@ -342,6 +345,9 @@
 }
 .state.is-you {
   color: var(--accent-ink);
+}
+.state.is-failed {
+  color: var(--del);
 }
 .state.is-done {
   color: var(--info);

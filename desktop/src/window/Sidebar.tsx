@@ -188,7 +188,7 @@ const whereabouts = (agent: Agent) =>
 function AgentRow({ agent, twin }: { agent: Agent; twin: boolean }) {
   return (
     <Row to={{ screen: 'agent', agent: agent.id }} agent={agent.id} menu={(event) => agentMenu(event, agent)}>
-      <AgentMark status={agent.status} agent={agent.id} />
+      <AgentMark status={agent.status} agent={agent.id} why={agent.failure} />
       <span>{agent.name}</span>
       {twin ? <em className="where">{whereabouts(agent)}</em> : null}
     </Row>

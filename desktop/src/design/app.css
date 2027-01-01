@@ -3282,8 +3282,10 @@ dialog.sheet.ask .lede.warn {
 }
 .banner small {
   color: var(--t2);
+  overflow-wrap: anywhere;
 }
-.talk > .folder-notice {
+.talk > .folder-notice,
+.talk > .turn-failed {
   margin: 0 14px 8px;
   align-items: flex-start;
 }

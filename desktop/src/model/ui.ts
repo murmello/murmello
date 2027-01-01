@@ -221,17 +221,17 @@ export const setNoticeAside = (agent: string, at: number) =>
 
 export function noteFinished(agents: readonly string[]): void {
   ui.set((state) => {
-    const open = state.route.screen === 'agent' ? state.route.agent : null;
-    const fresh = agents.filter((agent) => agent !== open && !state.unseen.includes(agent));
+    const shown = agentsShown(state);
+    const fresh = agents.filter((agent) => !shown.includes(agent) && !state.unseen.includes(agent));
     return fresh.length ? { ...state, unseen: [...state.unseen, ...fresh] } : state;
   });
 }
 
 export function seeOpen(): void {
   ui.set((state) => {
-    const route = state.route;
-    if (route.screen !== 'agent' || !state.unseen.includes(route.agent)) return state;
-    return { ...state, unseen: state.unseen.filter((agent) => agent !== route.agent) };
+    const shown = agentsShown(state);
+    const unseen = state.unseen.filter((agent) => !shown.includes(agent));
+    return unseen.length === state.unseen.length ? state : { ...state, unseen };
   });
 }
 

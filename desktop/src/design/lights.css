@@ -8,6 +8,9 @@
 .st.is-you {
   background: var(--accent);
 }
+.st.is-failed {
+  background: var(--del);
+}
 .st.is-done {
   background: var(--info);
 }

@@ -417,7 +417,7 @@ export const typeInTerminalRequest = named(
         .boolean()
         .optional()
         .describe(
-          'Waits for the program to say it is idle or done before typing, and types anyway after six seconds: for the first words to a program that has only just started',
+          'Waits for the program to say it is idle or done before typing, and types anyway after six seconds: for the first words to a program that has only just started. A program that doesn’t report its status itself gets Return only once its terminal shows the text; where it doesn’t, that is refused as `terminal_waiting`',
         ),
     })
     .strict(),
@@ -1182,7 +1182,7 @@ export const agentRoutes: readonly Route[] = [
     group: agents,
     summary: 'Asks for an agent to run, or an ended one to run again; answered at once',
     description:
-      'A terminal agent’s program starts at once, in its `agent` terminal; from then on its state is what the program reports through the Program Status Protocol: `working` is running, `blocked` waiting on the person (its terminal in `waitingTerminals`), `idle`, `done` or nothing said idle, `error` idle with the message as its reason, and the program’s end ended.',
+      'A terminal agent’s program starts at once, in its `agent` terminal; from then on its state is what the program reports through the Program Status Protocol: `working` is running, `blocked` waiting on the person (its terminal in `waitingTerminals`), `idle`, `done` or nothing said idle, `error` idle with the message as its reason, and the program’s end ended. Of a program that reports nothing, the state is read from its terminal’s title where that shows one: a spinner is running, a call for action waiting on the person.',
     params: agentPath,
     answers: { 202: agentAnswer },
     refusals: [
@@ -1293,7 +1293,7 @@ export const agentRoutes: readonly Route[] = [
     group: live,
     summary: 'Sends an agent a message without a connection; it is never refused for a turn running',
     description:
-      'The message goes in now when the agent is idle (a turn starts, waking the agent), is handed to the running turn, or waits until the conversation is idle (`delivery`). A message that waits is kept by the conversation, across restarts, so whoever sent it needn’t stay. Needs `send`, and from another computer `start` too for an agent never started, since the message brings it up (refused `forbidden` without it). To a terminal agent the text is typed into its program and Return pressed, as `typeInTerminal` does: `turn` when its program wasn’t working, `handed` when it was, and nothing is held. With `when: idle` the engine waits a few seconds for its program to say it is ready, then types.',
+      'The message goes in now when the agent is idle (a turn starts, waking the agent), is handed to the running turn, or waits until the conversation is idle (`delivery`). A message that waits is kept by the conversation, across restarts, so whoever sent it needn’t stay. Needs `send`, and from another computer `start` too for an agent never started, since the message brings it up (refused `forbidden` without it). To a terminal agent the text is typed into its program and Return pressed, as `typeInTerminal` does: `turn` when its program wasn’t working, `handed` when it was, and nothing is held. With `when: idle` the engine waits a few seconds for its program to say it is ready, then types, as `whenReady` does.',
     params: agentPath,
     body: sendMessageRequest,
     answers: { 202: messageSent },
@@ -1309,7 +1309,7 @@ export const agentRoutes: readonly Route[] = [
       refuse(
         409,
         'terminal_waiting',
-        'A terminal agent’s program says it is blocked on an answer: text typed now would be read as that answer',
+        'A terminal agent’s program says it is blocked on an answer, or doesn’t show the text typed into it: Return pressed now could be read as that answer',
       ),
       refuse(409, 'terminal_unavailable', 'A terminal agent’s program has ended'),
     ],
@@ -1392,7 +1392,7 @@ export const agentRoutes: readonly Route[] = [
       refuse(
         409,
         'terminal_waiting',
-        'Its program says it is blocked on an answer: text typed now would be read as that answer',
+        'Its program says it is blocked on an answer, or, with `whenReady`, doesn’t show the text typed into it: Return pressed now could be read as that answer',
       ),
       refuse(
         409,

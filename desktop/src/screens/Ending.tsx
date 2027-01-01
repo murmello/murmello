@@ -29,7 +29,7 @@ const leave = (agents: string[]) => {
 };
 
 export function stopsWords(agents: Agent[]): string | null {
-  const busy = agents.filter((agent) => agent.status !== 'idle');
+  const busy = agents.filter((agent) => agent.status === 'working' || agent.status === 'needs-you');
   if (!busy.length) return null;
   if (busy.length === 1)
     return busy[0]!.status === 'working'

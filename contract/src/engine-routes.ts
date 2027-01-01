@@ -143,8 +143,12 @@ export const engineEvent = named(
     z.object({ type: z.literal('resync').describe('Read every list again') }),
     z.object({ type: z.literal('agent.turn.started').describe('Its state became running'), ...happened }),
     z.object({
-      type: z.literal('agent.turn.ended').describe('Its state became idle from running or waiting-user'),
+      type: z
+        .literal('agent.turn.ended')
+        .describe('Its turn is over: it was running since it was last idle, and is idle again'),
       ...happened,
+      failed: z.literal(true).optional().describe('Set when its program reports that the turn ended in an error'),
+      reason: z.string().nullable().optional().describe('With `failed`: the program’s own message, when it gave one'),
     }),
     z.object({
       type: z.literal('agent.waiting').describe('It waits for the person: an approval or question, or a shell'),

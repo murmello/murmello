@@ -199,6 +199,14 @@ function AgentPane({
             <PanelRoom />
           </header>
           <FolderNoticeBanner agent={agent} />
+          {agent.status === 'failed' ? (
+            <div className="banner warn turn-failed" role="status">
+              <div className="grow">
+                <span>Its turn failed.</span>
+                {agent.failure ? <small>{agent.failure}</small> : null}
+              </div>
+            </div>
+          ) : null}
           {agent.command ? (
             <AgentTerminal agent={agent} key={id} />
           ) : (

@@ -16,6 +16,7 @@ function words(event: Happened): string | null {
     if (event.what === 'terminal') return 'A shell waits for your input.';
     return 'It wants your OK to go on.';
   }
+  if (event.type === 'agent.turn.ended') return event.reason ? `Its turn failed: ${event.reason}` : 'Its turn failed.';
   if (event.type === 'agent.failed') return event.reason ? `It stopped: ${event.reason}` : 'It stopped with a problem.';
   return null;
 }

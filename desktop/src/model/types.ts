@@ -1,12 +1,13 @@
 import type { ComputerNow } from './computer.ts';
 
-export type AgentStatus = 'needs-you' | 'working' | 'idle';
+export type AgentStatus = 'needs-you' | 'working' | 'failed' | 'idle';
 
 export interface Agent {
   id: string;
   name: string;
   machine: string;
   status: AgentStatus;
+  failure?: string;
   folder: string;
   place: string;
   branch: string;

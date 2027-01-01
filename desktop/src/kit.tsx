@@ -31,24 +31,31 @@ export function AgentMark({
   status,
   agent,
   asleep,
+  why,
 }: {
   size?: 'xs';
   status?: AgentStatus | undefined;
   agent?: string;
   asleep?: boolean;
+  why?: string | undefined;
 }) {
   const shown = useShown(status ?? 'idle', agent);
   const says = !asleep && status !== undefined;
   const state = says ? shown : 'idle';
   const className = cx('light', size, `is-${state}`);
   return says ? (
-    <i className={className} role="img" aria-label={statusWords[state]} />
+    <i
+      className={className}
+      role="img"
+      aria-label={state === 'failed' && why ? `${statusWords.failed}: ${why}` : statusWords[state]}
+      data-tip={state === 'failed' ? why || statusWords.failed : undefined}
+    />
   ) : (
     <i className={className} aria-hidden="true" />
   );
 }
 
-export type Tone = 'you' | 'done' | 'working' | 'idle' | 'off';
+export type Tone = 'you' | 'failed' | 'done' | 'working' | 'idle' | 'off';
 export const toneClass = (tone: Tone) => `is-${tone}`;
 
 export function Light({ tone, says, className }: { tone: Tone; says?: string; className?: string }) {
@@ -72,12 +79,14 @@ export type ShownStatus = AgentStatus | 'done';
 export const statusWords: Record<ShownStatus, string> = {
   'needs-you': 'Needs you',
   working: 'Working',
+  failed: 'Failed',
   done: 'Done',
   idle: 'Idle',
 };
 export const statusTones: Record<ShownStatus, Tone> = {
   'needs-you': 'you',
   working: 'working',
+  failed: 'failed',
   done: 'done',
   idle: 'idle',
 };
