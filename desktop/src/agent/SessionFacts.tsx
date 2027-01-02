@@ -17,7 +17,12 @@ export function SessionFacts({ agent }: { agent: Agent }) {
         <span className="clip">{programOf(agent, kinds)}</span>
       </span>
       {agent.stackedOn ? <StackedOn on={agent.stackedOn} /> : null}
-      {agent.sandboxed ? (
+      {agent.sandboxed && agent.guest ? (
+        <span className="chip">
+          <Icon name="lock" size="sm" />
+          Sandboxed
+        </span>
+      ) : agent.sandboxed ? (
         <button
           type="button"
           className={cx('chip', asks && 'asks')}

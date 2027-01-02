@@ -12,7 +12,6 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
   const source = useSource();
   const keptDays = useWorld((world) => world.engine.keptDays);
   const inGit = useWorld((world) => !!agent.mounts || world.workspaces[agent.id]?.repository !== null);
-  const guest = useWorld((world) => world.machines.some((each) => each.id === agent.machine && each.guest));
   const [ending, setEnding] = useState<'asking' | 'ending' | null>(null);
   const end = () => {
     setEnding('ending');
@@ -27,7 +26,7 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
       },
     );
   };
-  if (guest) return <span className="chip">Shared with you</span>;
+  if (agent.guest) return <span className="chip">Shared with you</span>;
   if (ending) {
     return (
       <span className="row-gap" role="group" aria-label={`Archive ${agent.name}`}>

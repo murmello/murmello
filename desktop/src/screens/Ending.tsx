@@ -50,11 +50,15 @@ export function agentMenu(event: MouseEvent, agent: Agent) {
     agent.name,
     [
       { id: 'open', name: 'Open', icon: 'arrow' },
-      { id: 'branch', name: 'Branch new agent…', icon: 'branch' },
-      { id: 'rename', name: 'Rename…', icon: 'edit' },
-      { id: 'end', name: 'Archive…', icon: 'archive' },
-      'line',
-      { id: 'delete', name: 'Delete…', icon: 'x', danger: true },
+      ...(agent.guest
+        ? []
+        : ([
+            { id: 'branch', name: 'Branch new agent…', icon: 'branch' },
+            { id: 'rename', name: 'Rename…', icon: 'edit' },
+            { id: 'end', name: 'Archive…', icon: 'archive' },
+            'line',
+            { id: 'delete', name: 'Delete…', icon: 'x', danger: true },
+          ] as const)),
     ],
     (id) => {
       if (id === 'open' || id === 'rename') go({ screen: 'agent', agent: agent.id });

@@ -11,7 +11,10 @@ export function AgentName({ agent }: { agent: Agent }) {
   const renaming = useStore(ui, (state) => state.renaming === agent.id);
   if (renaming) return <Typed agent={agent} />;
   return (
-    <h2 className="clip" data-tip="Double-click to rename" onDoubleClick={() => setRenaming(agent.id)}>
+    <h2
+      className="clip"
+      {...(agent.guest ? {} : { 'data-tip': 'Double-click to rename', onDoubleClick: () => setRenaming(agent.id) })}
+    >
       {agent.name}
     </h2>
   );

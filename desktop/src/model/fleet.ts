@@ -31,12 +31,16 @@ export function repositoriesWords(agent: Pick<Agent, 'mounts' | 'folder'>): stri
   return more.length ? `${first} and ${more.length} more` : first;
 }
 
+const ownerWaits = (agent: Agent): string[] => [
+  ...(agent.computer?.state === 'asking' ? [`Asks to use ${agent.computer.app}`] : []),
+  ...(agent.waitingEgress ?? []).map((each) => `Wants to reach ${domainWords(each)}`),
+  ...(agent.waitingRepositories ?? []).map((each) => `Asks for the repository ${each.asked}`),
+  ...(agent.waitingSandbox ? ['Its repository asks for more'] : []),
+];
+
 export function waitsOf(agent: Agent): string[] {
   const waits = [
-    ...(agent.computer?.state === 'asking' ? [`Asks to use ${agent.computer.app}`] : []),
-    ...(agent.waitingEgress ?? []).map((each) => `Wants to reach ${domainWords(each)}`),
-    ...(agent.waitingRepositories ?? []).map((each) => `Asks for the repository ${each.asked}`),
-    ...(agent.waitingSandbox ? ['Its repository asks for more'] : []),
+    ...(agent.guest ? [] : ownerWaits(agent)),
     ...(agent.waitingTerminals ?? []).map(({ session }) =>
       session === 'agent' ? (agent.heldTask?.asks ?? 'Waits for your answer') : 'A program in its shell waits for you',
     ),

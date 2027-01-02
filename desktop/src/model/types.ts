@@ -15,6 +15,7 @@ export interface Agent {
   doing?: string;
   changedAt?: number;
   sandboxed?: boolean;
+  guest?: boolean;
   folder: string;
   place: string;
   branch: string;

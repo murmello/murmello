@@ -403,7 +403,9 @@ export function NeedsYou() {
         kind: 'repository',
         repository: each,
       }));
-      return [...apps, ...asked, ...domains, ...repositories, ...asks, ...terminals];
+      return agent.guest
+        ? [...asked, ...terminals]
+        : [...apps, ...asked, ...domains, ...repositories, ...asks, ...terminals];
     })
     .sort((a, b) => b.at - a.at);
   const chosen = waiting.find((each) => each.key === picked) ?? waiting[0] ?? null;

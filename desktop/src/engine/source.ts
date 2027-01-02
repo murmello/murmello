@@ -211,12 +211,13 @@ export function createEngineSource(): Source {
     const heldTask = heldTaskOf(record);
     const inApp = object(record, 'computer');
     const inAppNow = computerNow(string(inApp, 'state'));
+    const machine = recordMachine.get(id) ?? 'this';
+    const guest = machinesNow().some((view) => view.id === machine && view.guest);
+    const asksOwner = waitingEgress.length || waitingRepositories.length || waitingSandbox;
     const status: AgentStatus =
       state === 'waiting-user' ||
       waitingTerminals.length ||
-      waitingEgress.length ||
-      waitingRepositories.length ||
-      waitingSandbox ||
+      (asksOwner && !guest) ||
       held?.openApproval ||
       inAppNow === 'asking'
         ? 'needs-you'
@@ -241,7 +242,8 @@ export function createEngineSource(): Source {
     return {
       id,
       name: string(record, 'name') ?? id,
-      machine: recordMachine.get(id) ?? 'this',
+      machine,
+      ...(guest ? { guest } : {}),
       status,
       ...(state === 'starting' ? { starting: true } : {}),
       ...(status === 'failed' ? { failure: string(record, 'reason') ?? '' } : {}),

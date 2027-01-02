@@ -6,6 +6,8 @@ import type { Agent, EgressWait, HeldTask } from '../model/types.ts';
 import { go, showTab } from '../model/ui.ts';
 import { useSource } from '../world.tsx';
 
+const OWNER_WORDS = 'It waits for the session’s owner to answer.';
+
 export function DomainRequest({ agent, asked }: { agent: Agent; asked: EgressWait }) {
   const source = useSource().sandbox;
   return (
@@ -15,20 +17,22 @@ export function DomainRequest({ agent, asked }: { agent: Agent; asked: EgressWai
         <span>
           Wants to reach <b>{domainWords(asked)}</b>
         </span>
-        <small>{HELD_WORDS}</small>
-        <div className="asks-answers">
-          {egressAnswers.map(({ key, words, about }, at) => (
-            <Button
-              kind={at ? 'quiet' : 'sec'}
-              small
-              key={key}
-              data-tip={about}
-              onClick={() => source.answer(agent.id, asked.id, key)}
-            >
-              {words}
-            </Button>
-          ))}
-        </div>
+        <small>{agent.guest ? OWNER_WORDS : HELD_WORDS}</small>
+        {agent.guest ? null : (
+          <div className="asks-answers">
+            {egressAnswers.map(({ key, words, about }, at) => (
+              <Button
+                kind={at ? 'quiet' : 'sec'}
+                small
+                key={key}
+                data-tip={about}
+                onClick={() => source.answer(agent.id, asked.id, key)}
+              >
+                {words}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -78,7 +82,7 @@ export function HeldTaskBanner({ task, starting = false }: { task: HeldTask; sta
 export function SessionRequests({ agent }: { agent: Agent }) {
   const waiting = agent.waitingEgress ?? [];
   const repositories = agent.waitingRepositories ?? [];
-  const asks = agent.waitingSandbox;
+  const asks = agent.guest ? undefined : agent.waitingSandbox;
   const task = agent.heldTask;
   if (!waiting.length && !repositories.length && !asks && !task) return null;
   return (
@@ -94,12 +98,14 @@ export function SessionRequests({ agent }: { agent: Agent }) {
             <span>
               {each.access === 'rw' ? 'Wants to change' : 'Wants to read'} <b>{each.asked}</b>
             </span>
-            <small>{each.reason ?? 'It can’t reach it until you answer.'}</small>
-            <div className="asks-answers">
-              <Button kind="sec" small onClick={() => go({ screen: 'needs-you' })}>
-                Answer in Needs you
-              </Button>
-            </div>
+            <small>{agent.guest ? OWNER_WORDS : (each.reason ?? 'It can’t reach it until you answer.')}</small>
+            {agent.guest ? null : (
+              <div className="asks-answers">
+                <Button kind="sec" small onClick={() => go({ screen: 'needs-you' })}>
+                  Answer in Needs you
+                </Button>
+              </div>
+            )}
           </div>
         </section>
       ))}

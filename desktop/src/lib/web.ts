@@ -19,11 +19,13 @@ export interface WebPage {
 }
 
 const SHELL_TABS: readonly TabKind[] = ['web', 'issues'];
+const GUEST_TABS: readonly TabKind[] = ['changes', 'files'];
 
 let page: WebPage | null = null;
 
 export const webPage = (): WebPage | null => page;
-export const offersTab = (kind: TabKind): boolean => !page || !SHELL_TABS.includes(kind);
+export const offersTab = (kind: TabKind, agent?: Pick<Agent, 'guest'>): boolean =>
+  agent?.guest ? GUEST_TABS.includes(kind) : !page || !SHELL_TABS.includes(kind);
 export const setWebPage = (given: WebPage): void => {
   page = given;
 };

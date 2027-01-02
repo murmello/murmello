@@ -127,13 +127,15 @@ function AddMenu({ agent, open, close }: { agent: Agent; open: TabId[]; close: (
       </span>
     </button>
   );
-  const more = allTabs.filter((kind) => !open.includes(kind) && offersTab(kind) && (kind !== 'computer' || offered));
+  const more = allTabs.filter(
+    (kind) => !open.includes(kind) && offersTab(kind, agent) && (kind !== 'computer' || offered),
+  );
   const opened = new Set(open.map(kindOf));
   const again = [
-    opened.has('terminal')
+    opened.has('terminal') && offersTab('terminal', agent)
       ? item('terminal', 'Terminal', 'A new shell, in a Terminal tab of its own', () => openShell(source, agent.id))
       : null,
-    opened.has('web')
+    opened.has('web') && offersTab('web', agent)
       ? item('web', 'Web page', "Another page, or another of the agent's servers", () => openAnother(agent.id, 'web'))
       : null,
     opened.has('files')
@@ -171,7 +173,7 @@ function Launcher({ agent }: { agent: Agent }) {
   const [menu, setMenu] = useState(false);
   const corner = useRef<HTMLDivElement>(null);
   useDismiss(corner, menu, () => setMenu(false));
-  const shown = tools.filter(({ kind }) => offersTab(kind) && (kind !== 'computer' || offered));
+  const shown = tools.filter(({ kind }) => offersTab(kind, agent) && (kind !== 'computer' || offered));
   return (
     <div className="ustack">
       <section className="isle uisle upper launcher" aria-label="Utility panel">

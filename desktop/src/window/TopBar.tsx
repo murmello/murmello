@@ -78,7 +78,12 @@ function AgentGit({ agent }: { agent: Agent }) {
           <Icon name="branch" size="sm" />
           Not a git repository
         </span>
-      ) : repository === undefined ? null : (
+      ) : repository === undefined ? null : agent.guest ? (
+        <span className="chip tb-none">
+          <Icon name="branch" size="sm" />
+          <span className="mono clip">{agent.branch}</span>
+        </span>
+      ) : (
         <>
           <BranchMenu agent={agent} />
           <span className="tb-sep" />

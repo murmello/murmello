@@ -37,6 +37,7 @@ import {
   setPhone,
   showTab,
   sidebarHidden,
+  type TabKind,
   tabsOf,
   terminalTabOf,
   toggleSidebar,
@@ -109,6 +110,8 @@ function pageKey(key: PageKey, source: Source): boolean {
   const view = viewOf(state, agent);
   const { upper, lower } = tabsOf(view);
   const all = [...upper, ...lower];
+  const shown = source.world.get().agents.find((each) => each.id === agent);
+  const offers = (tab: TabKind) => offersTab(tab, shown);
   switch (key) {
     case 'next-tab':
     case 'previous-tab': {
@@ -117,6 +120,7 @@ function pageKey(key: PageKey, source: Source): boolean {
       return Boolean(next);
     }
     case 'new-shell': {
+      if (!offers('terminal')) return false;
       if (all.some((tab) => kindOf(tab) === 'terminal')) openShell(source, agent);
       else showTab(agent, terminalTabOf(view));
       return true;
@@ -142,23 +146,24 @@ function pageKey(key: PageKey, source: Source): boolean {
       showTab(agent, 'changes');
       return true;
     case 'show-web':
-      if (!offersTab('web')) return false;
+      if (!offers('web')) return false;
       showTab(agent, 'web');
       return true;
     case 'show-computer': {
-      const shown = source.world.get().agents.find((each) => each.id === agent);
-      if (!shown || !offersComputer(shown)) return false;
+      if (!shown || !offers('computer') || !offersComputer(shown)) return false;
       showTab(agent, 'computer');
       return true;
     }
     case 'show-pr':
+      if (!offers('pr')) return false;
       showTab(agent, 'pr');
       return true;
     case 'show-issues':
-      if (!offersTab('issues')) return false;
+      if (!offers('issues')) return false;
       showTab(agent, 'issues');
       return true;
     case 'show-workspace':
+      if (!offers('workspace')) return false;
       showTab(agent, 'workspace');
       return true;
   }
