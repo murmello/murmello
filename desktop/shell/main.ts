@@ -43,7 +43,8 @@ const uiRoot = path.join(here, '..', 'ui');
 const APP_ORIGIN = 'app://murmello';
 const originOf = (url: string) => {
   try {
-    return new URL(url).origin;
+    const { protocol: scheme, host, origin } = new URL(url);
+    return scheme === 'app:' ? `app://${host}` : origin;
   } catch {
     return null;
   }
