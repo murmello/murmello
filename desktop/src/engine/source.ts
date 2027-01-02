@@ -527,6 +527,7 @@ export function createEngineSource(): Source {
         missing: view.missing,
         version: view.url ? (versions.get(view.id) ?? null) : null,
         guest: view.guest !== undefined,
+        unshared: view.unshared === true,
         team: view.team ?? null,
         note: view.note ?? null,
       })),

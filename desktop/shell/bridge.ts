@@ -117,6 +117,7 @@ export interface MachineView {
   needs: 'password' | 'key' | 'engine' | null;
   missing: string[];
   guest?: 'view' | 'control';
+  unshared?: boolean;
   team?: string;
   note?: string;
 }

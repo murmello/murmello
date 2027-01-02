@@ -471,6 +471,7 @@ export interface Machine {
   missing: string[];
   version: string | null;
   guest: boolean;
+  unshared: boolean;
   team: string | null;
   note: string | null;
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { placeOfAgent } from '../engine/client.ts';
-import { Button, Icon } from '../kit.tsx';
+import { Button, Empty, Icon } from '../kit.tsx';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
 import { webPage } from '../lib/web.ts';
@@ -35,12 +35,25 @@ export function AsleepNote({ machine }: { machine: Machine }) {
   );
 }
 
+const UNSHARED = 'This session is no longer shared with you';
+const UNSHARED_WHY = 'Its owner stopped sharing it, or deleted it.';
+
 export const retry = (machine: Machine) =>
   machine.kind === 'cloud' ? webPage()?.machines.retry(machine.id) : void shell()?.machines.retry(machine.id);
 
 export function AwayBanner({ machine: id }: { machine: string }) {
   const machine = useWorld((world) => world.machines.find((each) => each.id === id));
   if (!machine || machine.state === 'ready') return null;
+  if (machine.unshared)
+    return (
+      <div className="banner" role="status">
+        <Icon name="eye" />
+        <div className="grow">
+          <span>{UNSHARED}.</span>
+          <small>{UNSHARED_WHY} This is how it was.</small>
+        </div>
+      </div>
+    );
   const asleep = machine.state === 'asleep';
   return (
     <div className="banner" role="status">
@@ -72,6 +85,14 @@ export function useAway(agent: string): Machine[] {
 
 export function Away({ machines }: { machines: Machine[] }) {
   const [only] = machines;
+  if (machines.length === 1 && only?.unshared)
+    return (
+      <section className="isle grow away-session" aria-label="No longer shared">
+        <Empty icon="eye" title={UNSHARED}>
+          {UNSHARED_WHY}
+        </Empty>
+      </section>
+    );
   const asleep = machines.length === 1 && only?.state === 'asleep';
   return (
     <section className="isle grow away-session" aria-label="Not here now">
