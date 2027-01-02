@@ -21,6 +21,18 @@ export function SessionFacts({ agent }: { agent: Agent }) {
       <span className="chip">
         <span className="clip">{programOf(agent, kinds)}</span>
       </span>
+      {agent.branchedFrom && !agent.guest ? (
+        <span
+          className="chip"
+          data-tip={
+            agent.branchedFrom.over
+              ? 'They no longer reach it, so it was stopped. What it made is still here.'
+              : 'It runs on this computer with its sign-in. You can stop it.'
+          }
+        >
+          {agent.branchedFrom.over ? 'Was a teammate’s' : 'Started by a teammate'}
+        </span>
+      ) : null}
       {agent.stackedOn ? <StackedOn on={agent.stackedOn} /> : null}
       {agent.sandboxed && agent.guest ? (
         <span className="chip">

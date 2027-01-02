@@ -295,6 +295,30 @@ export const agentRecord = named(
       .enum(sharings)
       .optional()
       .describe('What everyone else who reaches this machine may do with it (`shareAgent`); absent is `private`'),
+    branching: z
+      .object({ most: z.number().int().min(1).max(8).describe('How many of them may run at once, of everyone’s') })
+      .optional()
+      .describe(
+        'Whoever may use it may also start agents of their own from it (`branchAgent`); absent while its owner hasn’t allowed it (`allowBranching`). Not said to who may only look',
+      ),
+    branchedFrom: z
+      .object({
+        agent: agentId.describe('The agent it was started from, which may be gone since'),
+        owner: z
+          .string()
+          .optional()
+          .describe(
+            'The account of that agent’s owner, who sees this one and may stop it; absent when that one was started at this machine',
+          ),
+        over: z
+          .literal(true)
+          .optional()
+          .describe('Its `owner` lost it, and it was stopped; what it made is still there, its source’s owner’s'),
+      })
+      .optional()
+      .describe(
+        'It was started with `branchAgent`, by its `owner`, from someone else’s agent, on whose machine and with whose sign-in it runs; absent for any other',
+      ),
     activity: agentActivity.nullable().describe('What it is doing now; null between turns'),
     waiting: z
       .object({

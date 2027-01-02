@@ -61,7 +61,14 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
   if (agent.guest) {
     return (
       <>
-        <span className="chip">{own ? 'Yours, on their computer' : 'Shared with you'}</span>
+        <span
+          className="chip"
+          {...(own
+            ? { 'data-tip': 'This runs on its owner’s computer with their sign-in. They can see it and stop it.' }
+            : {})}
+        >
+          {own ? 'Yours, on their computer' : 'Shared with you'}
+        </span>
         <Picker
           look="icon"
           label={`More for ${agent.name}`}

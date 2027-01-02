@@ -262,6 +262,11 @@ export class EngineClient {
     return (await this.call<{ agent: Agent }>('PUT', path(agent, '/shared'), { shared })).agent;
   }
 
+  async allowBranching(agent: string, allowed: boolean, most?: number): Promise<Agent> {
+    const asked = { allowed, ...(most === undefined ? {} : { most }) };
+    return (await this.call<{ agent: Agent }>('PUT', path(agent, '/branching'), asked)).agent;
+  }
+
   async linkAgents(agent: string, agents: string[]): Promise<Agent> {
     return (await this.call<{ agent: Agent }>('PUT', path(agent, '/linked'), { agents })).agent;
   }

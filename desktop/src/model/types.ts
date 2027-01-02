@@ -19,7 +19,7 @@ export interface Agent {
   owner?: string;
   mine?: boolean;
   branching?: { most: number };
-  branchedFrom?: { agent: string; owner?: string };
+  branchedFrom?: { agent: string; owner?: string; over?: boolean };
   folder: string;
   place: string;
   branch: string;

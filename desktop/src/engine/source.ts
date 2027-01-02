@@ -254,7 +254,15 @@ export function createEngineSource(): Source {
       ...(owner ? { owner } : {}),
       ...(owner && owner === persons.get(machine) ? { mine: true } : {}),
       ...(most ? { branching: { most } } : {}),
-      ...(source ? { branchedFrom: { agent: source, ...(sourceOwner ? { owner: sourceOwner } : {}) } } : {}),
+      ...(source
+        ? {
+            branchedFrom: {
+              agent: source,
+              ...(sourceOwner ? { owner: sourceOwner } : {}),
+              ...(from?.over === true ? { over: true } : {}),
+            },
+          }
+        : {}),
       status,
       ...(state === 'starting' ? { starting: true } : {}),
       ...(status === 'failed' ? { failure: string(record, 'reason') ?? '' } : {}),

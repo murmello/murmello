@@ -153,6 +153,29 @@ export const shareAgentRequest = named(
   'What others may do with an agent.',
 );
 
+export const allowBranchingRequest = named(
+  z
+    .object({
+      allowed: z.boolean(),
+      most: z
+        .number()
+        .int()
+        .min(1)
+        .max(8)
+        .optional()
+        .describe('How many may run at once, of everyone’s; 2 when absent'),
+    })
+    .strict(),
+  'AllowBranchingRequest',
+  'Whether those who may use an agent may start their own from it.',
+);
+
+export const branchAgentRequest = named(
+  z.object({ name: agentName.optional().describe('Absent: the name of the agent it starts from') }).strict(),
+  'BranchAgentRequest',
+  'An agent of one’s own, from one that was shared.',
+);
+
 export const createAgentRequest = named(
   z
     .object({
@@ -1347,11 +1370,60 @@ export const agentRoutes: readonly Route[] = [
     group: agents,
     summary: 'Sets what others who reach this machine may do with an agent',
     description:
-      'Only whoever started it, or someone at the machine. A caller whose `person` is an account reads and uses the agents it started, and those started at the machine when it is the machine’s own person; of the rest, and for a caller nothing signed names, only those shared, as far as they are and as what it was granted allows: any other is `agent_not_found`, and is in no list or event. `view`: what a caller held to some agents with `view` reads. `control`: all that `control` of the machine allows, its terminal included. Made `private` again, it is taken from them at once. A grant that names an agent reaches it whatever this says. Whoever is at the machine reads and uses every agent.',
+      'Only whoever started it, or someone at the machine. A caller whose `person` is an account reads and uses the agents it started, and those started at the machine when it is the machine’s own person; of the rest, and for a caller nothing signed names, only those shared, as far as they are and as what it was granted allows: any other is `agent_not_found`, and is in no list or event. `view`: what a caller held to some agents with `view` reads. `control`: it is also written to, its questions answered and its program’s terminal typed in. Nothing else of it, which is `forbidden`: not its other terminals or its ports, no action of git, nothing that changes what it may reach (`answerEgressQuestion`, `answerRepositoryQuestion`) or its permission mode, which wait for its owner. The same holds for a grant that names it, unless it is its owner’s. In an agent with no sandbox, typing still runs anything on this machine. Made `private` again, it is taken from them at once. A grant that names an agent reaches it whatever this says, as far as the grant allows. Whoever is at the machine reads and uses every agent.',
     params: agentPath,
     body: shareAgentRequest,
     answers: { 200: agentAnswer },
     refusals: [agentNotFound, refuse(403, 'forbidden', 'It is someone else’s')],
+  }),
+  route({
+    operation: 'allowBranching',
+    method: 'PUT',
+    path: '/v1/agents/{id}/branching',
+    group: agents,
+    summary: 'Sets whether those who may use an agent may start their own from it',
+    description:
+      'Off until its owner allows it, and never part of `control`. Only for an agent whose program runs in a terminal, in the engine’s sandbox. What others start runs on this machine and with its sign-in; the owner sees all of it and may stop it. Taken back, every agent started from it is stopped and its starter loses it (`branchedFrom.over`); what it made stays. Sharing it with less than `control` takes this back too, and so does a grant that ends, for the one it was for. Allowing it again gives back none of those.',
+    params: agentPath,
+    body: allowBranchingRequest,
+    answers: { 200: agentAnswer },
+    refusals: [
+      agentNotFound,
+      refuse(403, 'forbidden', 'It is someone else’s, or was itself started with `branchAgent`'),
+      refuse(
+        409,
+        'branching_needs_sandbox',
+        'It has no sandbox of the engine’s: it isn’t in one, or is a conversation',
+      ),
+    ],
+  }),
+  route({
+    operation: 'branchAgent',
+    method: 'POST',
+    path: '/v1/agents/{id}/branches',
+    group: agents,
+    summary: 'Starts an agent of one’s own from one that was shared',
+    description:
+      'For someone an agent was shared with to use (`control`), when its owner allows it (`allowBranching`) and this machine’s remote level is `full`; its owner uses `createAgent`. It starts from that agent’s work as it is now, in a worktree and a branch of its own, with the same program, sandbox, domains and secrets, and is running when this answers, or `failed` with its `reason`. Its `owner` is the caller, who reaches it as they reach the agent it came from, and may do with it what `control` of a shared agent allows, and name it and end it. The rest, such as git, its other terminals, more domains and sharing it, is for the owner of the agent it came from.',
+    params: agentPath,
+    body: branchAgentRequest,
+    answers: { 201: agentAnswer },
+    refusals: [
+      agentNotFound,
+      refuse(
+        403,
+        'forbidden',
+        'The caller may not use it, its owner doesn’t allow this, or the remote level is less than `full`',
+      ),
+      refuse(403, 'over_ceiling', 'This machine’s ceiling no longer allows what that agent has; `reason` says why'),
+      refuse(404, 'folder_not_found', 'That agent’s folder is gone'),
+      refuse(409, 'branching_full', 'As many as its owner allows are running'),
+      refuse(409, 'branching_needs_sandbox', 'That agent has no sandbox of the engine’s'),
+      refuse(409, 'runtime_missing', "Its program isn't installed on this machine any more"),
+      refuse(409, 'sandbox_unavailable', 'This machine makes no sandbox (`readSandboxAvailability` says why)'),
+      refuse(409, 'not_a_repository', 'That agent’s folder is in no git repository'),
+      refuse(409, 'worktree_failed', 'Its worktree couldn’t be made, or that agent’s work couldn’t be read whole'),
+    ],
   }),
   route({
     operation: 'reportTitle',
