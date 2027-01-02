@@ -13,11 +13,13 @@ export function StarterSandbox({
   level,
   sets,
   stands,
+  here,
   pick,
 }: {
   level: SandboxLevel;
   sets: FolderSandbox | null;
   stands: string | null;
+  here: boolean;
   pick: (level: SandboxLevel) => void;
 }) {
   const on = level !== 'off';
@@ -40,7 +42,7 @@ export function StarterSandbox({
       {on && sets?.asks ? (
         <>
           <RepositoryRequest asks={sets.asks} />
-          <p>{waitsWords(sets.asks)}</p>
+          <p>{waitsWords(sets.asks, here)}</p>
         </>
       ) : null}
     </div>

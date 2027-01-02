@@ -149,7 +149,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
           />
         ) : null}
       </div>
-      <StarterSandbox level={level} sets={sets} stands={stands ?? broken} pick={setChosen} />
+      <StarterSandbox level={level} sets={sets} stands={stands ?? broken} here={here} pick={setChosen} />
       <div className="starter-list" role="menu" aria-label="What it runs" ref={list} onKeyDown={move}>
         <button type="button" className="mi" role="menuitem" disabled={!ready} onClick={() => start(OWN_SHELL)}>
           <Icon name="terminal" />

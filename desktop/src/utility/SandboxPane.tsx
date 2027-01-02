@@ -8,6 +8,7 @@ import { domainWords, type Egress, type SandboxReading, standingWords } from '..
 import type { Agent, McpServerView } from '../model/types.ts';
 import { openCommand } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
+import { ApproveThere } from './ApproveThere.tsx';
 import { RepositoryRequest } from './RepositoryRequest.tsx';
 
 const LOOKS_AGAIN = 3000;
@@ -35,7 +36,7 @@ function Section({ title, about, children }: { title: string; about?: string; ch
   );
 }
 
-function Allowed({ egress, remove }: { egress: Egress; remove: (domain: string) => void }) {
+function Allowed({ egress, remove }: { egress: Egress; remove: ((domain: string) => void) | null }) {
   return (
     <Section title="Allowed domains" {...(egress.allow.length ? {} : { about: 'None yet. It asks you first.' })}>
       {egress.allow.length ? (
@@ -43,7 +44,9 @@ function Allowed({ egress, remove }: { egress: Egress; remove: (domain: string) 
           {egress.allow.map((domain) => (
             <li key={domain}>
               <span className="mono grow clip">{domain === '*' ? 'Any domain' : domain}</span>
-              <IconButton icon="x" small label={`Stop allowing ${domain}`} onClick={() => remove(domain)} />
+              {remove ? (
+                <IconButton icon="x" small label={`Stop allowing ${domain}`} onClick={() => remove(domain)} />
+              ) : null}
             </li>
           ))}
         </ul>
@@ -164,6 +167,7 @@ function Body({
 }) {
   const source = useSource().sandbox;
   const [sending, setSending] = useState(false);
+  const here = agent.machine === 'this';
   const { egress, confinement } = reading;
   const { asks, problem } = confinement;
   const standing = standingWords(confinement, !!agent.command, egress.on);
@@ -204,6 +208,8 @@ function Body({
               <Icon name="check" size="sm" />
               Approved
             </span>
+          ) : !here ? (
+            <ApproveThere agent={agent} />
           ) : (
             <div className="asks-answers">
               <Button kind="pri" small disabled={sending} onClick={() => change(source.approve(agent.id, asks.mark))}>
@@ -216,7 +222,7 @@ function Body({
       ) : null}
       {egress.on ? (
         <>
-          <Allowed egress={egress} remove={(domain) => change(source.disallow(agent.id, domain))} />
+          <Allowed egress={egress} remove={here ? (domain) => change(source.disallow(agent.id, domain)) : null} />
           <AskedFor egress={egress} />
           <Section
             title="Secrets"

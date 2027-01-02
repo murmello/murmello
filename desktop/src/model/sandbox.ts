@@ -75,8 +75,12 @@ export const levelFor = (sets: FolderSandbox | null, chosen: SandboxLevel | null
   return level === 'standard' && sets?.profile === 'read-only' ? 'read-only' : level;
 };
 
-export const waitsWords = (asks: RepositoryAsks): string =>
-  asks.approved ? 'You approved this for this repository.' : 'It starts without this, and you’re asked to approve it.';
+export const waitsWords = (asks: RepositoryAsks, here: boolean): string => {
+  if (asks.approved) return 'You approved this for this repository.';
+  return here
+    ? 'It starts without this, and you’re asked to approve it.'
+    : 'It starts without this, until you approve it on that machine.';
+};
 
 export const domainWords = ({ host, port }: { host: string; port: number }): string =>
   port === 443 || port === 80 ? host : `${host.includes(':') ? `[${host}]` : host}:${port}`;

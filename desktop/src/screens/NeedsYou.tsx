@@ -10,6 +10,7 @@ import { domainWords, egressAnswers, HELD_WORDS, type RepositoryAsks } from '../
 import type { TerminalWait } from '../model/source.ts';
 import type { Agent, Conversation, EgressWait, Question } from '../model/types.ts';
 import { go, showTab, terminalTabOf, ui, viewOf } from '../model/ui.ts';
+import { ApproveThere } from '../utility/ApproveThere.tsx';
 import { ComputerPane } from '../utility/ComputerPane.tsx';
 import { RepositoryRequest } from '../utility/RepositoryRequest.tsx';
 import { useSource, useWorld } from '../world.tsx';
@@ -198,6 +199,7 @@ function EgressRequest({ agent, asked }: { agent: Agent; asked: EgressWait }) {
 
 function SandboxRequest({ agent, asks }: { agent: Agent; asks: RepositoryAsks }) {
   const source = useSource().sandbox;
+  const here = agent.machine === 'this';
   const approve = () =>
     void source
       .approve(agent.id, asks.mark)
@@ -216,18 +218,23 @@ function SandboxRequest({ agent, asks }: { agent: Agent; asks: RepositoryAsks })
       <div className="detail">
         <h1>Its repository asks for more</h1>
         <RepositoryRequest asks={asks} />
+        {here ? null : <ApproveThere agent={agent} />}
         <AnswerList
           options={[
-            {
-              key: 'approve',
-              words: 'Approve',
-              about: 'For every agent in this repository, until the file asks for something else.',
-              give: approve,
-            },
+            ...(here
+              ? [
+                  {
+                    key: 'approve',
+                    words: 'Approve',
+                    about: 'For every agent in this repository, until the file asks for something else.',
+                    give: approve,
+                  },
+                ]
+              : []),
             {
               key: 'later',
               words: 'Not now',
-              about: 'The agent works without it. You can still approve it in its Sandbox tab.',
+              about: 'The agent works without it. Its Sandbox tab still shows how to approve it.',
               give: () => source.putOff(agent.id, asks.mark),
             },
           ]}
