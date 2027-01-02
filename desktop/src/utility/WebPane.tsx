@@ -385,6 +385,10 @@ function LiveWeb({
   }, [showing, picking]);
 
   const suggesting = ports.length > 0 && (focused || !text);
+  const cookiesInto =
+    far && agent.sandboxed
+      ? { machine: agent.machine, agent: agent.id, name: `${agent.name} on ${machineName}` }
+      : { machine: agent.machine, agent: null, name: machineName };
   const pageId = () => view.current?.id() ?? null;
   const asks = useStore(pageAsks, (all) => all);
   const ask = opened ? asks[pageId() ?? -1]?.[0] : undefined;
@@ -481,7 +485,7 @@ function LiveWeb({
           disabled={!opened}
           onClick={mentionPage}
         />
-        <WebMenu machine={agent.machine} machineName={machineName} page={pageId} address={address} tools={tools} />
+        <WebMenu into={cookiesInto} page={pageId} address={address} tools={tools} />
       </div>
       {note ? (
         <p className="wnote" role="alert">

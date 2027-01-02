@@ -33,7 +33,7 @@ import { installMenu, menuReaches } from './menu.ts';
 import { Pairing } from './pairing.ts';
 import { Previews } from './previews.ts';
 import { Copies } from './viewer.ts';
-import { capturePage, clearWebData, guardWebviews, pageTitle, webSessionOf } from './web.ts';
+import { capturePage, clearWebData, guardWebviews, pageTitle, webSession, webSessionsOf } from './web.ts';
 import { cookieSites, cookieSources, importCookies } from './web-cookies.ts';
 import { WebPermissions } from './web-permissions.ts';
 import { type Place, placeFile, placeOn } from './window-place.ts';
@@ -444,9 +444,9 @@ function serve(
     if (!fromInterface(event)) return { failed: 'machine_not_found' };
     const removed = machines.remove(id);
     if ('done' in removed) {
-      const store = webSessionOf(id as string);
-      permissions.forget([store]);
-      void clearWebData([store]);
+      const stores = webSessionsOf(id as string);
+      permissions.forget(stores);
+      void clearWebData(stores);
     }
     return removed;
   });
@@ -541,22 +541,26 @@ function serve(
   });
   ipcMain.handle(channel.webClearData, (event) => {
     if (!fromInterface(event)) return undefined;
-    const stores = machines.list().map((each) => webSessionOf(each.id));
+    const stores = machines.list().flatMap((each) => webSessionsOf(each.id));
     permissions.forget(stores);
     return clearWebData(stores);
   });
-  ipcMain.handle(channel.webPreview, (event, machine: unknown, agent: unknown) => {
+  ipcMain.handle(channel.webPreview, (event, machine: unknown, agent: unknown, apart: unknown) => {
     if (!fromInterface(event) || typeof agent !== 'string') return null;
-    return machine !== 'this' && isListed(machine) ? previews.open(machine, agent) : null;
+    return machine !== 'this' && isListed(machine) ? previews.open(machine, agent, apart === true) : null;
   });
   ipcMain.handle(channel.webCookieSources, (event) => (fromInterface(event) ? cookieSources() : []));
   ipcMain.handle(channel.webCookieSites, (event, source: unknown) =>
     fromInterface(event) ? cookieSites(source) : { failed: 'cookies_source_missing' },
   );
-  ipcMain.handle(channel.webImportCookies, (event, source: unknown, sites: unknown, machine: unknown) => {
-    if (!fromInterface(event)) return { failed: 'cookies_source_missing' };
-    return isListed(machine) ? importCookies(source, sites, webSessionOf(machine)) : { failed: 'machine_not_found' };
-  });
+  ipcMain.handle(
+    channel.webImportCookies,
+    (event, source: unknown, sites: unknown, machine: unknown, agent: unknown) => {
+      if (!fromInterface(event)) return { failed: 'cookies_source_missing' };
+      if (!isListed(machine)) return { failed: 'machine_not_found' };
+      return importCookies(source, sites, webSession(machine, typeof agent === 'string' ? agent : null));
+    },
+  );
   ipcMain.handle(channel.webAnswerAsk, (event, id: unknown, allow: unknown) =>
     fromInterface(event) ? permissions.answer(id, allow) : true,
   );

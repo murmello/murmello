@@ -4,7 +4,7 @@ import { placeBeside, placeBy, showAsPopover } from '../lib/place.ts';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
 import { useStore } from '../model/store.ts';
-import { openImportCookies } from '../model/ui.ts';
+import { type CookiesInto, openImportCookies } from '../model/ui.ts';
 import { setWeb, type WebSettings, webSettings } from '../model/web-settings.ts';
 import { useAskTwice } from './ask-twice.ts';
 import { menuKeys, menuRows } from './menu-keys.ts';
@@ -22,14 +22,12 @@ export interface WebTool {
 }
 
 export function WebMenu({
-  machine,
-  machineName,
+  into,
   page,
   address,
   tools,
 }: {
-  machine: string;
-  machineName: string;
+  into: CookiesInto;
   page: () => number | null;
   address: string;
   tools: WebTool[];
@@ -197,8 +195,8 @@ export function WebMenu({
             {row(
               'download',
               'Import cookies…',
-              `From a browser on this Mac, for the Web tabs of ${machineName}`,
-              act(() => openImportCookies(machine)),
+              `From a browser on this Mac, for the Web tabs of ${into.name}`,
+              act(() => openImportCookies(into)),
             )}
             {web
               ? row(

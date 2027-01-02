@@ -1116,7 +1116,7 @@ export function createEngineSource(): Source {
     partition: async (agent) => {
       const machine = machineOfAgent(agent);
       if (machine === 'this') return 'persist:agent-web';
-      const partition = await shell()?.web.preview(machine, agent);
+      const partition = await shell()?.web.preview(machine, agent, records.get(agent)?.sandbox === true);
       if (!partition) throw new Error('That machine is gone.');
       return partition;
     },

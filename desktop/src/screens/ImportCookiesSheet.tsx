@@ -4,8 +4,7 @@ import { Button, cx, Icon, IconButton } from '../kit.tsx';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
 import { useStore } from '../model/store.ts';
-import { closeSheet, ui } from '../model/ui.ts';
-import { useWorld } from '../world.tsx';
+import { type CookiesInto, closeSheet, ui } from '../model/ui.ts';
 import { Sheet } from './Sheet.tsx';
 
 const failures: Record<string, string> = {
@@ -29,8 +28,13 @@ function settled<T>(asked: Promise<T>): Promise<T> {
   ]);
 }
 
-function ImportCookies({ machine }: { machine: string }) {
-  const where = useWorld((world) => world.machines.find((each) => each.id === machine)?.name ?? 'that computer');
+function ImportCookies({ into }: { into: CookiesInto }) {
+  const where = into.name;
+  const shared = into.agent
+    ? `Only ${where} gets these cookies, until you quit Murmello.`
+    : into.machine === 'this'
+      ? `Every agent on ${where} shares these cookies.`
+      : `Every agent on ${where} that isn’t sandboxed shares these cookies.`;
   const web = shell()?.web;
   const [sources, setSources] = useState<CookieSource[] | null>(null);
   const [from, setFrom] = useState<CookieSource | null>(null);
@@ -87,7 +91,7 @@ function ImportCookies({ machine }: { machine: string }) {
     if (!web || !from || !chosen.size || bringing) return;
     setBringing(true);
     setProblem(null);
-    web.importCookies(from.id, [...chosen], machine).then(
+    web.importCookies(from.id, [...chosen], into.machine, into.agent).then(
       (brought) => {
         setBringing(false);
         if ('failed' in brought) {
@@ -184,10 +188,10 @@ function ImportCookies({ machine }: { machine: string }) {
           {from
             ? keyed.has(from.browser)
               ? `macOS asks once to let Murmello use ${from.browser}’s key for its cookies.`
-              : `Every agent on ${where} shares these cookies. Other computers don’t get them.`
+              : shared
             : sources?.some((each) => each.blocked)
               ? 'Allow opens Full Disk Access: turn Murmello on there, then quit and open it again.'
-              : `Every agent on ${where} shares these cookies. Other computers don’t get them.`}
+              : shared}
         </small>
         {from ? (
           <>
@@ -213,10 +217,10 @@ function ImportCookies({ machine }: { machine: string }) {
 }
 
 export function ImportCookiesSheet() {
-  const machine = useStore(ui, (state) => (state.sheet?.kind === 'import-cookies' ? state.sheet.machine : null));
+  const into = useStore(ui, (state) => (state.sheet?.kind === 'import-cookies' ? state.sheet.into : null));
   return (
-    <Sheet open={machine !== null} label="Import cookies" className="cookies">
-      {machine !== null ? <ImportCookies machine={machine} /> : null}
+    <Sheet open={into !== null} label="Import cookies" className="cookies">
+      {into !== null ? <ImportCookies into={into} /> : null}
     </Sheet>
   );
 }

@@ -12,6 +12,7 @@ export interface Reached {
 }
 
 interface Space {
+  partition: string;
   session: Session;
   server: Server;
   sockets: Set<Socket>;
@@ -21,7 +22,8 @@ interface Space {
   timer?: NodeJS.Timeout;
 }
 
-const PREFIX = 'persist:agent-web-';
+const SHARED = 'persist:agent-web-';
+const ALONE = 'agent-web-';
 const ANSWERS_WITHIN = 15_000;
 const ATTACHES_WITHIN = 10_000;
 const SOCKS = 5;
@@ -40,8 +42,20 @@ class Denied extends Error {
   }
 }
 
-export const partitionOf = (machine: string) => `${PREFIX}${machine}`;
-export const isFarPartition = (partition: string) => partition.startsWith(PREFIX);
+const alone = new Map<string, Set<string>>();
+
+function partitionOf(machine: string, agent: string | null): string {
+  if (!agent) return `${SHARED}${machine}`;
+  const partition = `${ALONE}${machine}~${agent}`;
+  alone.set(machine, (alone.get(machine) ?? new Set()).add(partition));
+  return partition;
+}
+
+export const farSession = (machine: string, agent: string | null): Session =>
+  session.fromPartition(partitionOf(machine, agent));
+export const farSessions = (machine: string): Session[] =>
+  [partitionOf(machine, null), ...(alone.get(machine) ?? [])].map((each) => session.fromPartition(each));
+export const isFarPartition = (partition: string) => partition.startsWith(SHARED) || partition.startsWith(ALONE);
 
 const isHere = (host: string) =>
   host === 'localhost' ||
@@ -144,43 +158,44 @@ export class Previews {
 
   constructor(private readonly reach: (machine: string) => Reached | null) {}
 
-  async open(machine: string, agent: string): Promise<string> {
-    const space = this.spaces.get(machine) ?? (await this.started(machine));
+  async open(machine: string, agent: string, apart: boolean): Promise<string> {
+    const partition = partitionOf(machine, apart ? agent : null);
+    const space = this.spaces.get(partition) ?? (await this.started(machine, partition));
     space.agents.delete(agent);
     space.agents.add(agent);
     space.asked = Date.now();
-    this.sweepLater(machine, space);
-    return partitionOf(machine);
+    this.sweepLater(space);
+    return partition;
   }
 
   isOpen(partition: string): boolean {
-    return this.spaces.has(partition.slice(PREFIX.length));
+    return this.spaces.has(partition);
   }
 
   attach(page: WebContents): void {
-    for (const [machine, space] of this.spaces) {
+    for (const space of this.spaces.values()) {
       if (page.session !== space.session) continue;
       space.pages.add(page);
       page.once('destroyed', () => {
         space.pages.delete(page);
-        this.sweepLater(machine, space);
+        this.sweepLater(space);
       });
     }
   }
 
   close(): void {
-    for (const [machine, space] of this.spaces) this.end(machine, space);
+    for (const space of this.spaces.values()) this.end(space);
   }
 
-  private started(machine: string): Promise<Space> {
-    const now = this.starting.get(machine);
+  private started(machine: string, partition: string): Promise<Space> {
+    const now = this.starting.get(partition);
     if (now) return now;
-    const made = this.start(machine).finally(() => this.starting.delete(machine));
-    this.starting.set(machine, made);
+    const made = this.start(machine, partition).finally(() => this.starting.delete(partition));
+    this.starting.set(partition, made);
     return made;
   }
 
-  private async start(machine: string): Promise<Space> {
+  private async start(machine: string, partition: string): Promise<Space> {
     const sockets = new Set<Socket>();
     const agents = new Set<string>();
     const server = createServer((socket) => {
@@ -193,28 +208,36 @@ export class Previews {
     await once(server, 'listening');
     const address = server.address();
     if (!address || typeof address !== 'object') throw new Error('no port to listen on');
-    const own = session.fromPartition(partitionOf(machine));
+    const own = session.fromPartition(partition);
     await own.setProxy({
       mode: 'fixed_servers',
       proxyRules: `socks5://127.0.0.1:${address.port}`,
       proxyBypassRules: '<-loopback>',
     });
-    const space: Space = { session: own, server, sockets, agents, pages: new Set(), asked: Date.now() };
-    this.spaces.set(machine, space);
+    const space: Space = {
+      partition,
+      session: own,
+      server,
+      sockets,
+      agents,
+      pages: new Set(),
+      asked: Date.now(),
+    };
+    this.spaces.set(partition, space);
     return space;
   }
 
-  private sweepLater(machine: string, space: Space): void {
+  private sweepLater(space: Space): void {
     clearTimeout(space.timer);
     if (space.pages.size) return;
     const left = space.asked + ATTACHES_WITHIN - Date.now();
-    if (left <= 0) this.end(machine, space);
-    else space.timer = setTimeout(() => this.sweepLater(machine, space), left);
+    if (left <= 0) this.end(space);
+    else space.timer = setTimeout(() => this.sweepLater(space), left);
   }
 
-  private end(machine: string, space: Space): void {
+  private end(space: Space): void {
     clearTimeout(space.timer);
-    if (this.spaces.get(machine) === space) this.spaces.delete(machine);
+    if (this.spaces.get(space.partition) === space) this.spaces.delete(space.partition);
     space.server.close();
     for (const socket of space.sockets) socket.destroy();
   }

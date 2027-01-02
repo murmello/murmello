@@ -1,11 +1,13 @@
 import { type Session, session, type WebContents, webContents } from 'electron';
-import { isFarPartition, type Previews, partitionOf } from './previews.ts';
+import { farSession, farSessions, isFarPartition, type Previews } from './previews.ts';
 import type { WebPermissions } from './web-permissions.ts';
 
 const WEB_PARTITION = 'persist:agent-web';
 
-export const webSessionOf = (machine: string): Session =>
-  session.fromPartition(machine === 'this' ? WEB_PARTITION : partitionOf(machine));
+export const webSession = (machine: string, agent: string | null): Session =>
+  machine === 'this' ? session.fromPartition(WEB_PARTITION) : farSession(machine, agent);
+export const webSessionsOf = (machine: string): Session[] =>
+  machine === 'this' ? [session.fromPartition(WEB_PARTITION)] : farSessions(machine);
 
 const TALLEST = 16_000;
 

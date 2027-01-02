@@ -198,10 +198,10 @@ export interface ShellBridge {
     ): Promise<ArrayBuffer | null>;
     saveScreenshot(page: number): Promise<Outcome<string>>;
     clearData(): Promise<void>;
-    preview(machine: string, agent: string): Promise<string | null>;
+    preview(machine: string, agent: string, apart: boolean): Promise<string | null>;
     cookieSources(): Promise<CookieSource[]>;
     cookieSites(source: string): Promise<Outcome<CookieSite[]>>;
-    importCookies(source: string, sites: string[], machine: string): Promise<Outcome<number>>;
+    importCookies(source: string, sites: string[], machine: string, agent: string | null): Promise<Outcome<number>>;
     onAsks(listener: (asked: { page: number; asks: PageAsk[] }) => void): () => void;
     answerAsk(id: number, allow: boolean): Promise<boolean>;
     openFullDiskAccess(): void;
