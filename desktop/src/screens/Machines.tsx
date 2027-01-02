@@ -7,7 +7,7 @@ import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
 import { webPage } from '../lib/web.ts';
 import { agentKinds } from '../model/agent-kinds.ts';
-import { nowWords, programOf, repositoriesWords } from '../model/fleet.ts';
+import { awayWords, nowWords, programOf, repositoriesWords } from '../model/fleet.ts';
 import { useKept } from '../model/kept.ts';
 import { createStore, useStore } from '../model/store.ts';
 import type { Machine } from '../model/types.ts';
@@ -15,7 +15,7 @@ import { go, openAddMachine, openNewAgent, openPairPhone, ui } from '../model/ui
 import { errorWords } from '../model/words.ts';
 import { useWorld } from '../world.tsx';
 import { Ask } from './Ask.tsx';
-import { AsleepNote } from './Asleep.tsx';
+import { AsleepNote, retry } from './Asleep.tsx';
 
 export const stateWords: Record<Machine['state'], string> = {
   ready: 'Connected',
@@ -209,9 +209,6 @@ const placeWords = (machine: Machine) =>
       ? `Connected through ${location.host}`
       : `Over SSH, as ${machine.host}`;
 
-const retry = (machine: Machine) =>
-  machine.kind === 'cloud' ? webPage()?.machines.retry(machine.id) : void shell()?.machines.retry(machine.id);
-
 function removeMachine(machine: Machine): void {
   if (machine.kind !== 'cloud') return void asked(shell()?.machines.remove(machine.id));
   webPage()
@@ -329,12 +326,14 @@ function MachineCard({ machine }: { machine: Machine }) {
           agents.map((agent) => (
             <li key={agent.id}>
               <button type="button" className="who two" onClick={() => go({ screen: 'agent', agent: agent.id })}>
-                <AgentMark status={agent.status} agent={agent.id} why={agent.failure} />
+                <AgentMark status={agent.status} agent={agent.id} why={agent.failure} asleep={!ready} />
                 <span className="grow">
                   <b>{agent.name}</b>
                   <small>{`${programOf(agent, kinds)} · ${repositoriesWords(agent)}`}</small>
                 </span>
-                <small className="now">{nowWords(agent, shownStatus(agent.status, unseen.includes(agent.id)))}</small>
+                <small className="now">
+                  {awayWords(machine) ?? nowWords(agent, shownStatus(agent.status, unseen.includes(agent.id)))}
+                </small>
               </button>
             </li>
           ))

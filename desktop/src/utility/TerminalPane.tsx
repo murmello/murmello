@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
+import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, cx, Empty, IconButton } from '../kit.tsx';
 import { keyOf } from '../lib/keys.ts';
 import { usesCommandKey } from '../lib/shell.ts';
@@ -8,7 +8,7 @@ import { keepShell, terminalAsked } from '../model/terminal-panes.ts';
 import { terminalSettings, xtermOptions } from '../model/terminal-settings.ts';
 import type { Agent, TerminalInfo, Workspace } from '../model/types.ts';
 import { addToDraft, closeTab, type TabId } from '../model/ui.ts';
-import { useSource } from '../world.tsx';
+import { useReached, useSource } from '../world.tsx';
 import { useTerminalFiles } from './terminal-files.ts';
 
 export interface Live {
@@ -17,6 +17,7 @@ export interface Live {
   write(data: string | Uint8Array): void;
   paste(text: string): void;
   size(): { cols: number; rows: number };
+  take(typing: boolean): void;
   onData(listener: (text: string) => void): () => void;
   onResize(listener: (cols: number, rows: number) => void): () => void;
   reset(): void;
@@ -87,6 +88,7 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
     cursorStyle: 'block',
     cursorInactiveStyle: 'outline',
     allowProposedApi: true,
+    disableStdin: true,
     theme: look(),
     vtExtensions: { kittyKeyboard: true },
     ...xtermOptions(terminalSettings.get()),
@@ -145,6 +147,9 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
     write: (data) => terminal.write(data),
     paste: (text) => terminal.paste(text),
     size: () => ({ cols: terminal.cols, rows: terminal.rows }),
+    take: (typing) => {
+      terminal.options.disableStdin = !typing;
+    },
     onData: (listener) => {
       const heard = terminal.onData((text) => listener(newLineAsked && text === ENTER ? LINE_FEED : text));
       return () => heard.dispose();
@@ -166,60 +171,127 @@ export async function start(host: HTMLElement, written: string): Promise<Live> {
 
 const RETRY_FIRST = 400;
 const RETRY_LONGEST = 3000;
-const QUIET_TRIES = 3;
 const MOST_TRIES = 40;
+const JUST_TYPED = 5000;
+const ESCAPE = '\u001b';
+const DOUBT = 'What you typed last may not have arrived, and isn’t sent again.';
+
+export interface Closed {
+  why: string;
+  lost: boolean;
+  doubt: boolean;
+}
 
 export function useReopening(
+  live: RefObject<Live | null>,
+  reached: boolean,
   setOpening: Dispatch<SetStateAction<number>>,
-  setEnded: Dispatch<SetStateAction<string | null>>,
+  setEnded: Dispatch<SetStateAction<Closed | null>>,
 ) {
   const tries = useRef(0);
   const timer = useRef(0);
+  const up = useRef(false);
+  const lost = useRef(false);
+  const doubt = useRef(false);
+  const there = useRef(reached);
+  const [takes, setTakes] = useState(false);
+  const take = useCallback(() => {
+    const now = up.current && there.current;
+    live.current?.take(now);
+    setTakes(now);
+  }, [live]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const opened = useCallback(() => {
-    tries.current = 0;
-    setEnded(null);
-  }, [setEnded]);
-  const closed = useCallback(
-    (why: string, lost: boolean) => {
-      window.clearTimeout(timer.current);
-      if (!lost || tries.current >= MOST_TRIES) {
-        setEnded(why);
-        return;
-      }
-      if (tries.current >= QUIET_TRIES) setEnded(why);
-      const wait = Math.min(RETRY_LONGEST, RETRY_FIRST * 2 ** tries.current);
-      tries.current += 1;
-      timer.current = window.setTimeout(() => setOpening((count) => count + 1), wait);
-    },
-    [setOpening, setEnded],
-  );
   const openAgain = useCallback(() => {
     window.clearTimeout(timer.current);
     tries.current = 0;
     setOpening((count) => count + 1);
   }, [setOpening]);
-  return { opened, closed, openAgain };
+  const opened = useCallback(() => {
+    up.current = true;
+    lost.current = false;
+    doubt.current = false;
+    take();
+    setEnded(null);
+  }, [take, setEnded]);
+  const heard = useCallback(() => {
+    tries.current = 0;
+  }, []);
+  const closed = useCallback(
+    (why: string, wasLost: boolean, unsure: boolean) => {
+      window.clearTimeout(timer.current);
+      up.current = false;
+      take();
+      lost.current = wasLost;
+      doubt.current ||= wasLost && unsure;
+      const again = wasLost && tries.current < MOST_TRIES;
+      setEnded({ why: again ? 'The connection was lost. Connecting again…' : why, lost: again, doubt: doubt.current });
+      if (!again || !there.current) return;
+      const wait = Math.min(RETRY_LONGEST, RETRY_FIRST * 2 ** tries.current);
+      tries.current += 1;
+      timer.current = window.setTimeout(() => setOpening((count) => count + 1), wait);
+    },
+    [take, setOpening, setEnded],
+  );
+  useEffect(() => {
+    there.current = reached;
+    take();
+    if (!reached) window.clearTimeout(timer.current);
+    else if (lost.current) openAgain();
+  }, [take, reached, openAgain]);
+  return { takes, opened, heard, closed, openAgain };
+}
+
+export function ClosedNote({
+  ended,
+  reached,
+  openAgain,
+}: {
+  ended: Closed | null;
+  reached: boolean;
+  openAgain: () => void;
+}) {
+  if (!ended || (!reached && !ended.doubt)) return null;
+  return (
+    <div className="tnote" role="status">
+      <p>
+        {reached ? ended.why : null} {ended.doubt ? DOUBT : null}
+      </p>
+      {ended.lost || !reached ? null : (
+        <Button kind="sec" small onClick={openAgain}>
+          Open again
+        </Button>
+      )}
+    </div>
+  );
 }
 
 export function tie(
   live: Live,
   link: TerminalLink,
-  heard: { opened: () => void; closed: (why: string, lost: boolean) => void },
+  told: { opened: () => void; heard: () => void; closed: (why: string, lost: boolean, unsure: boolean) => void },
   again = false,
 ): () => void {
   let first = true;
+  let typedAt = 0;
+  let heardAt = 0;
   const stops = [
+    link.onOpen(told.opened),
     link.onOutput((bytes) => {
+      heardAt = Date.now();
       if (first) {
         first = false;
         if (again) live.reset();
-        heard.opened();
+        told.heard();
       }
       live.write(bytes);
     }),
-    link.onClose(heard.closed),
-    live.onData((text) => link.send(text)),
+    link.onClose((why, lost) =>
+      told.closed(why, lost, typedAt > 0 && (typedAt > heardAt || Date.now() - typedAt < JUST_TYPED)),
+    ),
+    live.onData((text) => {
+      if (!text.startsWith(ESCAPE)) typedAt = Date.now();
+      link.send(text);
+    }),
     live.onResize((cols, rows) => link.resize(cols, rows)),
   ];
   return () => {
@@ -234,9 +306,10 @@ function Screen({ agent, terminal, showing }: { agent: Agent; terminal: Terminal
   const live = useRef<Live | null>(null);
   const untie = useRef<(() => void) | null>(null);
   const [failed, setFailed] = useState(false);
-  const [ended, setEnded] = useState<string | null>(null);
+  const [ended, setEnded] = useState<Closed | null>(null);
   const [opening, setOpening] = useState(0);
-  const reopening = useReopening(setOpening, setEnded);
+  const reached = useReached(agent.machine);
+  const reopening = useReopening(live, reached, setOpening, setEnded);
   const written = useRef('');
   const { over, takes } = useTerminalFiles(agent, live);
   const tied = useRef(0);
@@ -301,14 +374,7 @@ function Screen({ agent, terminal, showing }: { agent: Agent; terminal: Terminal
   ) : (
     <>
       <div className={cx('thost', over && 'over')} ref={host} {...takes} />
-      {ended !== null && (
-        <div className="tnote" role="status">
-          <p>{ended}</p>
-          <Button kind="sec" small onClick={reopening.openAgain}>
-            Open again
-          </Button>
-        </div>
-      )}
+      <ClosedNote ended={ended} reached={reached} openAgain={reopening.openAgain} />
     </>
   );
 }

@@ -21,3 +21,6 @@ export function agentIn(world: World, id: string | undefined): Agent | undefined
 export function useWorld<S>(pick: (world: World) => S): S {
   return useStore(useSource().world, pick);
 }
+
+export const useReached = (machine: string): boolean =>
+  useWorld((world) => (world.machines.find((each) => each.id === machine)?.state ?? 'ready') === 'ready');

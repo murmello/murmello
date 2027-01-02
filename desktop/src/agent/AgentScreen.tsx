@@ -20,7 +20,7 @@ import {
   UTILITY,
   ui,
 } from '../model/ui.ts';
-import { AsleepBanner, Away, useAway } from '../screens/Asleep.tsx';
+import { Away, AwayBanner, useAway } from '../screens/Asleep.tsx';
 import { askToDeleteEnded, startAgain } from '../screens/Ending.tsx';
 import { UtilityIsland } from '../utility/UtilityIsland.tsx';
 import { PaneAgent, PanelPin, PanelRoom } from '../window/PanelButton.tsx';
@@ -213,7 +213,7 @@ function AgentPane({
             {together ? <IconButton icon="x" label="Close this pane" onClick={() => closePane(id)} /> : null}
             <PanelRoom />
           </header>
-          <AsleepBanner machine={agent.machine} />
+          <AwayBanner machine={agent.machine} />
           <FolderNoticeBanner agent={agent} />
           <SessionRequests agent={agent} />
           {agent.status === 'failed' ? (

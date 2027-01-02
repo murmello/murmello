@@ -1,15 +1,20 @@
 import { cx, Icon, shownStatus } from '../kit.tsx';
 import { agentKinds } from '../model/agent-kinds.ts';
-import { nowWords, programOf } from '../model/fleet.ts';
+import { awayWords, nowWords, programOf } from '../model/fleet.ts';
+import { lostSessions } from '../model/lost-sessions.ts';
 import { useStore } from '../model/store.ts';
 import type { Agent } from '../model/types.ts';
 import { showTab, ui } from '../model/ui.ts';
+import { useWorld } from '../world.tsx';
 import { StackedOn } from './StackedOn.tsx';
 
 export function SessionFacts({ agent }: { agent: Agent }) {
   const kinds = useStore(agentKinds, (state) => state);
   const unseen = useStore(ui, (state) => state.unseen.includes(agent.id));
   const shown = shownStatus(agent.status, unseen);
+  const lost = useStore(lostSessions, (agents) => agents.includes(agent.id));
+  const unreached = useWorld((world) => awayWords(world.machines.find((each) => each.id === agent.machine)));
+  const away = unreached ?? (lost ? 'Connecting again' : null);
   const asks = Boolean(agent.waitingEgress?.length || agent.waitingSandbox);
   return (
     <div className="session-facts">
@@ -33,7 +38,11 @@ export function SessionFacts({ agent }: { agent: Agent }) {
           Sandboxed
         </button>
       ) : null}
-      {shown === 'failed' ? null : <small className={`is-${shown}`}>{nowWords(agent, shown)}</small>}
+      {away ? (
+        <small>{away}</small>
+      ) : shown === 'failed' ? null : (
+        <small className={`is-${shown}`}>{nowWords(agent, shown)}</small>
+      )}
     </div>
   );
 }

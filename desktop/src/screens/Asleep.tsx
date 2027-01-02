@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { placeOfAgent } from '../engine/client.ts';
 import { Button, Icon } from '../kit.tsx';
+import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
 import { webPage } from '../lib/web.ts';
 import { runnerWords } from '../model/runners.ts';
@@ -34,17 +35,31 @@ export function AsleepNote({ machine }: { machine: Machine }) {
   );
 }
 
-export function AsleepBanner({ machine: id }: { machine: string }) {
+export const retry = (machine: Machine) =>
+  machine.kind === 'cloud' ? webPage()?.machines.retry(machine.id) : void shell()?.machines.retry(machine.id);
+
+export function AwayBanner({ machine: id }: { machine: string }) {
   const machine = useWorld((world) => world.machines.find((each) => each.id === id));
-  if (machine?.state !== 'asleep') return null;
+  if (!machine || machine.state === 'ready') return null;
+  const asleep = machine.state === 'asleep';
   return (
     <div className="banner" role="status">
-      <Icon name="pause" />
+      <Icon name={asleep ? 'pause' : 'machines'} />
       <div className="grow">
-        <span>{`${machine.name} is asleep.`}</span>
-        <small>{machine.problem ?? 'This is how it was. Wake it to go on.'}</small>
+        <span>{asleep ? `${machine.name} is asleep.` : `${machine.name} can’t be reached.`}</span>
+        <small>
+          {asleep
+            ? (machine.problem ?? 'This is how it was. Wake it to go on.')
+            : `${machine.problem ?? 'Connecting again…'} This is how it was. Typing is off until it is back.`}
+        </small>
       </div>
-      <Wake machine={machine} />
+      {asleep ? (
+        <Wake machine={machine} />
+      ) : machine.kind === 'this' ? null : (
+        <Button kind="sec" small onClick={() => retry(machine)}>
+          Try again
+        </Button>
+      )}
     </div>
   );
 }

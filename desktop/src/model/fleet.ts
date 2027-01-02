@@ -54,6 +54,9 @@ export function unsentWords(why: string): string {
   return 'It may be in its terminal already. Look there before you send it again.';
 }
 
+export const awayWords = (machine: Machine | undefined): string | null =>
+  !machine || machine.state === 'ready' ? null : machine.state === 'asleep' ? 'Asleep' : 'Not reached';
+
 export function nowWords(agent: Agent, shown: ShownStatus): string {
   if (shown === 'needs-you') {
     const [first = '', ...more] = waitsOf(agent);

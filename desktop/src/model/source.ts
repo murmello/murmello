@@ -26,6 +26,7 @@ import type { BrowserSource, Port } from './web.ts';
 export interface TerminalLink {
   send(text: string): void;
   resize(cols: number, rows: number): void;
+  onOpen(listener: () => void): () => void;
   onOutput(listener: (bytes: Uint8Array) => void): () => void;
   onClose(listener: (why: string, lost: boolean) => void): () => void;
   close(): void;

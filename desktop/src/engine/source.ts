@@ -47,6 +47,7 @@ import {
   homeMachine,
   machineOfAgent,
   machinesNow,
+  machineUrl,
   onMachines,
   placeAgent,
   socket,
@@ -531,7 +532,7 @@ export function createEngineSource(): Source {
       if (view.url && held?.url !== view.url) followEvents(view.id, view.url);
       if (!view.url && held) {
         unfollow(view.id);
-        forget(view.id);
+        if (view.kind === 'cloud') forget(view.id);
         showAgents();
       }
     }
@@ -617,6 +618,7 @@ export function createEngineSource(): Source {
       .map((agent) => agent.id);
     const wanted = [...new Set([...shown, ...waiting])]
       .filter((id) => records.has(id) && string(records.get(id), 'state') !== 'ended' && !inTerminal(id))
+      .filter((id) => machineUrl(machineOfAgent(id)))
       .slice(0, OPEN_AT_MOST);
     for (const id of wanted) conversationFor(id);
     for (const [id, held] of open) {
@@ -1036,6 +1038,7 @@ export function createEngineSource(): Source {
   const CONNECTION_LOST = new Set([1001, 1006, ENGINE_RESTARTING]);
 
   function connectTerminal(agent: string, terminal: string, size: { cols: number; rows: number }): TerminalLink {
+    const opens = new Set<() => void>();
     const outputs = new Set<(bytes: Uint8Array) => void>();
     const closes = new Set<(why: string, lost: boolean) => void>();
     const query = new URLSearchParams({ cols: String(size.cols), rows: String(size.rows) });
@@ -1069,6 +1072,7 @@ export function createEngineSource(): Source {
         );
       link.onopen = () => {
         opened.set(agent, new Set([...(opened.get(agent) ?? []), terminal]));
+        for (const listener of [...opens]) listener();
       };
     }
     return {
@@ -1077,6 +1081,10 @@ export function createEngineSource(): Source {
       },
       resize: (cols, rows) => {
         if (link?.readyState === WebSocket.OPEN) link.send(JSON.stringify({ type: 'resize', cols, rows }));
+      },
+      onOpen: (listener) => {
+        opens.add(listener);
+        return () => opens.delete(listener);
       },
       onOutput: (listener) => {
         outputs.add(listener);

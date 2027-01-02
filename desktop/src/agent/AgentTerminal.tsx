@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, cx, Empty } from '../kit.tsx';
+import { cx, Empty } from '../kit.tsx';
 import { AGENT_TERMINAL } from '../model/agent-terminal.ts';
+import { noteLost } from '../model/lost-sessions.ts';
 import type { TerminalLink } from '../model/source.ts';
 import { useStore } from '../model/store.ts';
 import type { Agent } from '../model/types.ts';
 import { setDraft, ui } from '../model/ui.ts';
-import { type Live, start, tie, useReopening } from '../utility/TerminalPane.tsx';
+import { type Closed, ClosedNote, type Live, start, tie, useReopening } from '../utility/TerminalPane.tsx';
 import { useTerminalFiles } from '../utility/terminal-files.ts';
-import { useSource } from '../world.tsx';
+import { useReached, useSource } from '../world.tsx';
 import { IssueDrop } from './IssueDrop.tsx';
 
 export function AgentTerminal({
@@ -23,10 +24,13 @@ export function AgentTerminal({
   const host = useRef<HTMLDivElement>(null);
   const live = useRef<Live | null>(null);
   const [failed, setFailed] = useState(false);
-  const [ended, setEnded] = useState<string | null>(null);
+  const [ended, setEnded] = useState<Closed | null>(null);
   const [opening, setOpening] = useState(0);
-  const reopening = useReopening(setOpening, setEnded);
+  const reached = useReached(agent.machine);
+  const reopening = useReopening(live, reached, setOpening, setEnded);
   const tied = useRef(0);
+  const lost = !beside && ended?.lost === true;
+  useEffect(() => (lost ? noteLost(agent.id) : undefined), [lost, agent.id]);
   const linked = useRef<TerminalLink | null>(null);
   const claim = useRef(() => {});
   const { over, takes } = useTerminalFiles(agent, live);
@@ -73,12 +77,12 @@ export function AgentTerminal({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: typed once the terminal is open, and again for each new draft
   useEffect(() => {
-    if (beside || !draft || !linked.current) return;
+    if (beside || !draft || !reopening.takes || !linked.current) return;
     if (draft.includes('\n')) live.current?.paste(draft);
     else linked.current.send(draft);
     setDraft(agent.id, '');
     live.current?.focus();
-  }, [draft, opening]);
+  }, [draft, reopening.takes]);
 
   useEffect(
     () => () => {
@@ -105,14 +109,7 @@ export function AgentTerminal({
     >
       <div className={cx('thost', over && 'over')} ref={host} {...takes} />
       {beside ? null : <IssueDrop agent={agent} />}
-      {ended !== null && (
-        <div className="tnote" role="status">
-          <p>{ended}</p>
-          <Button kind="sec" small onClick={reopening.openAgain}>
-            Open again
-          </Button>
-        </div>
-      )}
+      <ClosedNote ended={ended} reached={reached} openAgain={reopening.openAgain} />
     </div>
   );
 }

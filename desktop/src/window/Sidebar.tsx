@@ -48,7 +48,7 @@ import {
 } from '../model/ui.ts';
 import { agentMenu, archivedMenu } from '../screens/Ending.tsx';
 import { Starter } from '../screens/Starter.tsx';
-import { useSource, useWorld } from '../world.tsx';
+import { useReached, useSource, useWorld } from '../world.tsx';
 import { AppMark } from './AppMark.tsx';
 import { Logo } from './Logo.tsx';
 
@@ -214,6 +214,7 @@ function AgentRow({ agent, by, twin }: { agent: Agent; by: GroupBy; twin: boolea
   const machine = useWorld((world) =>
     world.machines.length > 1 ? world.machines.find((each) => each.id === agent.machine)?.name : undefined,
   );
+  const reached = useReached(agent.machine);
   const repository = repositoriesWords(agent);
   const where = machine && by !== 'machine' ? machine : repository;
   const about = [programOf(agent, kinds), where, ...(twin && agent.worktree && agent.branch ? [agent.branch] : [])];
@@ -224,7 +225,7 @@ function AgentRow({ agent, by, twin }: { agent: Agent; by: GroupBy; twin: boolea
       className="two"
       menu={(event) => agentMenu(event, agent)}
     >
-      <AgentMark status={agent.status} agent={agent.id} why={agent.failure} />
+      <AgentMark status={agent.status} agent={agent.id} why={agent.failure} asleep={!reached} />
       <span>
         <b>{agent.name}</b>
         <small>{about.join(' · ')}</small>
