@@ -38,23 +38,16 @@ const themes: { id: Appearance; name: string }[] = [
   { id: 'dark', name: 'Dark' },
 ];
 
-const tabs = [
-  'account',
-  'general',
-  'agents',
-  'connections',
-  'issues',
-  'worktrees',
-  'terminal',
-  'hooks',
-  'shortcuts',
-  'experimental',
+const groups = [
+  { name: 'App', tabs: ['account', 'general', 'terminal', 'shortcuts', 'experimental'] },
+  { name: 'Agents', tabs: ['agents', 'worktrees', 'hooks'] },
+  { name: 'Services', tabs: ['connections', 'issues'] },
 ] as const;
-type Tab = (typeof tabs)[number];
+type Tab = (typeof groups)[number]['tabs'][number];
 const TAB_NAMES: Record<Tab, string> = {
   account: 'Account',
   general: 'General',
-  agents: 'Agents',
+  agents: 'Coding agents',
   connections: 'Connections',
   issues: 'Issues',
   worktrees: 'Worktrees',
@@ -411,6 +404,35 @@ export function showSettings(tab: Tab): void {
   openSettings();
 }
 
+function SettingsList({ tab }: { tab: Tab }) {
+  return (
+    <div className="settings-tabs" role="tablist" aria-label="Settings">
+      {groups.map((group) => {
+        const shown = group.tabs.filter(offered);
+        return shown.length ? (
+          <div className="settings-group" role="presentation" key={group.name}>
+            <h6 role="presentation">{group.name}</h6>
+            {shown.map((each) => (
+              <button
+                type="button"
+                role="tab"
+                id={`settings-${each}`}
+                aria-selected={tab === each}
+                aria-controls="settings-page"
+                className={cx('row', tab === each && 'on')}
+                key={each}
+                onClick={() => settingsTab.set(each)}
+              >
+                <span>{TAB_NAMES[each]}</span>
+              </button>
+            ))}
+          </div>
+        ) : null;
+      })}
+    </div>
+  );
+}
+
 export function Settings() {
   const Account = webPage()?.Account;
   const tab = useStore(settingsTab, (state) => state);
@@ -419,35 +441,22 @@ export function Settings() {
       <section className="isle machines settings" aria-label="Settings">
         <header className="ih under-corner">
           <h2>Settings</h2>
-          <div className="seg settings-tabs" role="tablist" aria-label="Settings">
-            {tabs.filter(offered).map((each) => (
-              <button
-                type="button"
-                role="tab"
-                id={`settings-${each}`}
-                aria-selected={tab === each}
-                aria-controls="settings-page"
-                className={cx(tab === each && 'on')}
-                key={each}
-                onClick={() => settingsTab.set(each)}
-              >
-                {TAB_NAMES[each]}
-              </button>
-            ))}
-          </div>
         </header>
-        <div className="cbody">
-          <div id="settings-page" role="tabpanel" aria-labelledby={`settings-${tab}`}>
-            {tab === 'account' && Account ? <Account /> : null}
-            {tab === 'general' ? <General /> : null}
-            {tab === 'agents' ? <AgentKinds /> : null}
-            {tab === 'connections' ? <ConnectionsSettings /> : null}
-            {tab === 'issues' ? <IssueActions /> : null}
-            {tab === 'worktrees' ? <Worktrees /> : null}
-            {tab === 'terminal' ? <Terminal /> : null}
-            {tab === 'hooks' ? <Hooks /> : null}
-            {tab === 'shortcuts' ? <Shortcuts /> : null}
-            {tab === 'experimental' ? <ComputerSettings /> : null}
+        <div className="settings-in">
+          <SettingsList tab={tab} />
+          <div className="cbody">
+            <div id="settings-page" role="tabpanel" aria-labelledby={`settings-${tab}`}>
+              {tab === 'account' && Account ? <Account /> : null}
+              {tab === 'general' ? <General /> : null}
+              {tab === 'agents' ? <AgentKinds /> : null}
+              {tab === 'connections' ? <ConnectionsSettings /> : null}
+              {tab === 'issues' ? <IssueActions /> : null}
+              {tab === 'worktrees' ? <Worktrees /> : null}
+              {tab === 'terminal' ? <Terminal /> : null}
+              {tab === 'hooks' ? <Hooks /> : null}
+              {tab === 'shortcuts' ? <Shortcuts /> : null}
+              {tab === 'experimental' ? <ComputerSettings /> : null}
+            </div>
           </div>
         </div>
       </section>

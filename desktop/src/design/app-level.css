@@ -4,8 +4,57 @@
   margin: 0 auto;
   padding: 10px 16px 24px;
 }
+.settings {
+  container: settings / inline-size;
+}
+.settings-in {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
 .settings-tabs {
-  margin-left: 8px;
+  flex: none;
+  width: 188px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 8px;
+  border-right: var(--hair) solid var(--line);
+}
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.isle .settings-group > h6 {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 11.5px;
+}
+@container settings (max-width: 720px) {
+  .settings-in {
+    flex-direction: column;
+  }
+  .settings-tabs {
+    width: auto;
+    flex-direction: row;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 6px;
+    border-right: 0;
+    border-bottom: var(--hair) solid var(--line);
+  }
+  .settings-group {
+    display: contents;
+  }
+  .isle .settings-group > h6 {
+    display: none;
+  }
+  .settings-tabs > .settings-group > .row {
+    width: auto;
+  }
 }
 .settings .said {
   display: flex;
