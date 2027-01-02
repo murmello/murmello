@@ -18,6 +18,9 @@
 .i-inbox {
   --g: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4.5' width='18' height='15' rx='4.5'/><rect x='8' y='12.75' width='8' height='2.75' rx='1.375' fill='black' stroke='none'/></svg>");
 }
+.i-team {
+  --g: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='6' y='4' width='6.5' height='6.5' rx='2.75'/><path d='M3 19.5v-1.25a4 4 0 0 1 4-4h4.5a4 4 0 0 1 4 4v1.25'/><path d='M16 4.4a3.25 3.25 0 0 1 0 5.7M18.25 14.5a4 4 0 0 1 2.75 3.75v1.25'/></svg>");
+}
 .i-agents {
   --g: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='4' width='16' height='16' rx='4.5'/><rect x='8.75' y='10.5' width='2.25' height='4' rx='1.125' fill='black' stroke='none'/><rect x='13' y='10.5' width='2.25' height='4' rx='1.125' fill='black' stroke='none'/></svg>");
 }

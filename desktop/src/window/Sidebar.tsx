@@ -13,6 +13,7 @@ import { openContextMenu } from '../lib/ContextMenu.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
 import { placeBy, showAsPopover } from '../lib/place.ts';
 import { useNow } from '../lib/time.ts';
+import { webPage } from '../lib/web.ts';
 import { agentKinds } from '../model/agent-kinds.ts';
 import { removalWords } from '../model/archived.ts';
 import {
@@ -372,6 +373,11 @@ export function Sidebar() {
                 <em>{reached < machines.length ? `${reached} of ${machines.length}` : machines.length}</em>
               ) : null}
             </Row>
+            {webPage()?.Team ? (
+              <Row to={{ screen: 'team' }} icon="team">
+                <span>Team</span>
+              </Row>
+            ) : null}
           </div>
           <div className="nav-list">
             <AgentList agents={agents} />

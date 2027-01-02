@@ -11,7 +11,7 @@ import { installSwipe } from './lib/swipe.ts';
 import { applyTheme } from './lib/theme.ts';
 import { Toasts } from './lib/toast.tsx';
 import { installTooltips } from './lib/tooltip.ts';
-import { offersTab } from './lib/web.ts';
+import { offersTab, webPage } from './lib/web.ts';
 import { offersComputer } from './model/computer-access.ts';
 import { openShell } from './model/run-in-shell.ts';
 import type { Source } from './model/source.ts';
@@ -260,6 +260,11 @@ function useWindow(source: Source): void {
   }, [source]);
 }
 
+function TeamScreen() {
+  const Team = webPage()?.Team;
+  return Team ? <Team /> : <Home />;
+}
+
 function Screen({ route }: { route: Route }) {
   switch (route.screen) {
     case 'home':
@@ -270,6 +275,8 @@ function Screen({ route }: { route: Route }) {
       return <NeedsYou />;
     case 'machines':
       return <Machines />;
+    case 'team':
+      return <TeamScreen />;
     case 'settings':
       return <Settings />;
     case 'profiles':

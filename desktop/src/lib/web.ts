@@ -12,6 +12,7 @@ export interface WebPage {
   };
   AddMachine: ComponentType<{ done: () => void }>;
   Account: ComponentType;
+  Team?: ComponentType;
   runners?: Runners;
   share?: (agent: Agent) => void;
 }

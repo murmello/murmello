@@ -9,6 +9,7 @@ export type Route =
   | { screen: 'agent'; agent: string }
   | { screen: 'needs-you' }
   | { screen: 'machines' }
+  | { screen: 'team' }
   | { screen: 'settings' }
   | { screen: 'profiles' };
 

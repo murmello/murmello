@@ -2,6 +2,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 
 import { AgentMark, cx, Icon, statusWords } from '../kit.tsx';
 import { shortcut } from '../lib/keys.ts';
 import { ranked } from '../lib/rank.ts';
+import { webPage } from '../lib/web.ts';
 import { useStore } from '../model/store.ts';
 import type { World } from '../model/types.ts';
 import {
@@ -88,6 +89,7 @@ export function everything(world: World, view: UI): Found[] {
     place('go:needs-you', 'Needs you', 'inbox', () => go({ screen: 'needs-you' })),
     place('go:profiles', 'Agent profiles', 'profiles', () => go({ screen: 'profiles' })),
     place('go:machines', 'Machines', 'machines', () => go({ screen: 'machines' })),
+    ...(webPage()?.Team ? [place('go:team', 'Team', 'team', () => go({ screen: 'team' }))] : []),
     ...(world.ended.length ? [place('go:archived', 'Archived agents', 'archive', showArchived)] : []),
     command('do:new-agent', 'New agent', 'new', shortcut('N'), () => openNewAgent()),
     command('do:add-machine', 'Add a machine', 'machines', null, openAddMachine),
