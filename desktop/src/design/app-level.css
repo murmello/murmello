@@ -338,10 +338,6 @@
   gap: 6px;
 }
 
-.profile .kv dd {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .profile .kv dd.mono {
   font-family: var(--mono);
   font-size: 11.5px;
