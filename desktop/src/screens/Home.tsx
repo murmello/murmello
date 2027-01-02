@@ -25,9 +25,28 @@ function EngineProblem() {
 export function Home() {
   const menu = useStore(startMenu, (state) => state);
   const running = useWorld((world) => world.agents.length > 0);
+  const reachable = useWorld((world) => world.machines.some((machine) => !machine.guest));
   const starter = (
     <div className="menu starter-card">{menu ? <AgentStarter id="start-home" /> : <Starter id="start-home" />}</div>
   );
+  if (!running && !reachable) {
+    return (
+      <div className="isles">
+        <section className="isle grow" aria-label="Add your first machine">
+          <div className="first">
+            <header>
+              <h1>Add your first machine</h1>
+              <p>
+                Agents run on computers of yours: this one, a server or a VM. Add one, and you can start agents on it
+                and steer them from here.
+              </p>
+            </header>
+            <MachineTiles />
+          </div>
+        </section>
+      </div>
+    );
+  }
   if (!running) {
     return (
       <div className="isles">
