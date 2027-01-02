@@ -7,6 +7,7 @@ import type {
   Agent,
   Answer,
   ChangesShown,
+  EgressAnswer,
   FileMatch,
   FoundFolder,
   GitWorktree,
@@ -48,6 +49,7 @@ export interface Source {
   openWorkspaceAgent(command: string[]): Promise<void>;
   send(agent: string, text: string): void;
   answer(agent: string, ask: string, answer: Answer): void;
+  answerEgress(agent: string, id: string, answer: EgressAnswer): void;
   choose(agent: string, ask: string, option: string): void;
   stop(agent: string): void;
   setAgent(

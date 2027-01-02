@@ -103,6 +103,39 @@ export const agentNotice = named(
   'What the engine noticed about an agent’s folder.',
 );
 
+const secretName = z.string().regex(/^[a-z0-9-]{1,40}$/);
+
+export const egressPolicy = named(
+  z
+    .object({
+      allow: z
+        .array(z.string())
+        .optional()
+        .describe(
+          'The domains it reaches without asking: `example.com` for that one alone, `*.example.com` for those under it, `*` for any. Each on ports 80 and 443, or on the one it names: `example.com:8443`',
+        ),
+      secrets: z
+        .array(secretName)
+        .optional()
+        .describe('The secrets used for it, by name (`listSecrets`), at most one for the same variables'),
+    })
+    .strict(),
+  'EgressPolicy',
+  'What an agent may reach, and the secrets the engine puts on its requests.',
+);
+
+export const egressQuestion = named(
+  z.object({
+    id: z.string().describe('What `answerEgressQuestion` names'),
+    host: z.string().describe('The domain or address it asks for'),
+    port: z.number().int(),
+    since: z.string(),
+  }),
+  'EgressQuestion',
+  'A domain an agent asked for that it isn’t allowed. What asked waits until the person answers, for an hour at most.',
+);
+export type EgressQuestion = z.infer<typeof egressQuestion>;
+
 export const agentRecord = named(
   z.object({
     id: agentId,
@@ -150,6 +183,10 @@ export const agentRecord = named(
     waitingTerminals: z
       .array(z.object({ session: z.string().regex(terminalNamePattern), since: z.string() }))
       .describe("Its terminals whose program says it can't go on without the person, each by its name and since when"),
+    waitingEgress: z
+      .array(egressQuestion)
+      .optional()
+      .describe('The domains it waits to be let reach; absent when none. Only an agent whose way out the engine holds'),
     notices: z.array(agentNotice),
     sandbox: z
       .boolean()

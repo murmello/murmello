@@ -220,10 +220,20 @@ export function createEngineSource(): Source {
       session: string(each, 'session') ?? 'shell',
       since: ms(string(each, 'since')),
     }));
+    const waitingEgress = objects(record, 'waitingEgress').map((each) => ({
+      id: string(each, 'id') ?? '',
+      host: string(each, 'host') ?? '',
+      port: number(each, 'port') ?? 443,
+      since: ms(string(each, 'since')),
+    }));
     const inApp = object(record, 'computer');
     const doing = computerNow(string(inApp, 'state'));
     const status: AgentStatus =
-      state === 'waiting-user' || waitingTerminals.length || held?.openApproval || doing === 'asking'
+      state === 'waiting-user' ||
+      waitingTerminals.length ||
+      waitingEgress.length ||
+      held?.openApproval ||
+      doing === 'asking'
         ? 'needs-you'
         : state === 'running' || state === 'starting' || held?.working
           ? 'working'
@@ -249,6 +259,7 @@ export function createEngineSource(): Source {
       branch,
       base: bases.get(id) ?? workspace?.base ?? '',
       waitingTerminals,
+      waitingEgress,
       worktree: !!worktree,
       runtime: runtimeType,
       model: (held?.models.find((each) => each.id === held.model)?.name ?? held?.model) || '',
@@ -1064,6 +1075,9 @@ export function createEngineSource(): Source {
     branches: (folder) => shell()?.folders.branches(folder) ?? Promise.resolve({ current: null, branches: [] }),
     profiles: profileSource(),
     computer: computerSource(),
+    answerEgress(agent, id, answer) {
+      act(() => call('POST', agentPath(agent, '/egress/answer'), { id, answer }));
+    },
     async openWorkspaceAgent(command) {
       const said = await call('POST', '/v1/workspace-agent', { command }, 'this');
       const agent = object(said, 'agent');

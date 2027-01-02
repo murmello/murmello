@@ -6,6 +6,9 @@ import type {
   conversationEvent,
   conversationEvents,
   createAgentRequest,
+  egressAnswers,
+  egressPolicy,
+  egressState,
   engineDescription,
   engineEvent,
   folderList,
@@ -19,6 +22,8 @@ import type {
   remoteLevels,
   restartAnswer,
   runtime,
+  secretInput,
+  secretList,
   sendMessageRequest,
   terminalCommands,
   terminalOutput,
@@ -35,6 +40,11 @@ export type Caller = z.infer<typeof caller>;
 export type Runtime = z.infer<typeof runtime>;
 export type FolderList = z.infer<typeof folderList>;
 export type InboxItem = z.infer<typeof inbox>['items'][number];
+export type Egress = z.infer<typeof egressState>;
+export type EgressPolicy = z.input<typeof egressPolicy>;
+export type EgressAnswer = (typeof egressAnswers)[number];
+export type Secret = z.infer<typeof secretList>['secrets'][number];
+export type SecretInput = z.input<typeof secretInput>;
 export type Terminal = z.infer<typeof terminalRecord>;
 export type TerminalOutput = z.infer<typeof terminalOutput>;
 export type TerminalCommands = z.infer<typeof terminalCommands>;

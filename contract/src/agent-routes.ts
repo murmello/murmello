@@ -8,6 +8,8 @@ import {
   agentStates,
   agentWorktree,
   branchName,
+  egressPolicy,
+  egressQuestion,
   ownProfile,
   profileId,
   programStatus,
@@ -32,7 +34,7 @@ const named = <T extends z.ZodType>(schema: T, id: string, description: string):
   agentRouteSchemas.add(schema, { id, description });
   return schema;
 };
-for (const schema of [agentRecord, agentWorktree, agentActivity, agentNotice])
+for (const schema of [agentRecord, agentWorktree, agentActivity, agentNotice, egressPolicy, egressQuestion])
   reuse(agentRouteSchemas, agentSchemas, schema);
 for (const schema of [approval, approvalOption, conversationEvent])
   reuse(agentRouteSchemas, conversationSchemas, schema);
@@ -126,6 +128,11 @@ export const createAgentRequest = named(
         .strict()
         .optional()
         .describe('Its first model and effort'),
+      egress: egressPolicy
+        .optional()
+        .describe(
+          'What it may reach: given one, its traffic goes through the engine. Absent, the engine doesn’t hold it',
+        ),
       sandbox: z
         .boolean()
         .optional()
@@ -232,7 +239,7 @@ export const inbox = named(
         what: z
           .string()
           .describe(
-            "`approval`, `question` or `terminal`. More kinds may follow: an app shows one it doesn't know as an agent that needs the person",
+            "`approval`, `question`, `terminal` or `egress`. More kinds may follow: an app shows one it doesn't know as an agent that needs the person",
           ),
         since: z.string().describe('Since when it has waited'),
         approval: approval
@@ -245,6 +252,7 @@ export const inbox = named(
           })
           .optional()
           .describe("With `terminal`: the terminal whose program says it can't go on without the person"),
+        egress: egressQuestion.optional().describe('With `egress`: the domain the agent asks for'),
       }),
     ),
   }),

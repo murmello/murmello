@@ -481,46 +481,11 @@ function Decided({ glyph, children }: { glyph: string; children: ReactNode }) {
   );
 }
 
-export function Answers({
-  agent,
-  question,
-  small,
-}: {
-  agent: string;
-  question: Question;
-  small?: boolean | undefined;
-}) {
-  const source = useSource();
+export type AnswerOption = { key: string; words: string; about?: string; give: () => void };
+
+export function AnswerList({ options, small }: { options: AnswerOption[]; small?: boolean | undefined }) {
   const [picked, setPicked] = useState(0);
   const list = useRef<HTMLDivElement>(null);
-  const answer = (given: Answer) => () => source.answer(agent, question.id, given);
-  const options: { key: string; words: string; about?: string; give: () => void }[] =
-    question.kind === 'choice'
-      ? question.options.map((option) => ({
-          key: option,
-          words: option,
-          give: () => source.choose(agent, question.id, option),
-        }))
-      : [
-          {
-            key: 'once',
-            words: 'Allow once',
-            about: 'It runs this time, and asks again the next.',
-            give: answer('once'),
-          },
-          {
-            key: 'always',
-            words: question.always,
-            about: 'It runs now, and from now on without asking.',
-            give: answer('always'),
-          },
-          {
-            key: 'deny',
-            words: 'Deny',
-            about: 'It doesn’t run. Tell it what to do instead, if you like.',
-            give: answer('deny'),
-          },
-        ];
   const give = () => options[picked]?.give();
   const keys = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
@@ -567,6 +532,47 @@ export function Answers({
       </div>
     </div>
   );
+}
+
+export function Answers({
+  agent,
+  question,
+  small,
+}: {
+  agent: string;
+  question: Question;
+  small?: boolean | undefined;
+}) {
+  const source = useSource();
+  const answer = (given: Answer) => () => source.answer(agent, question.id, given);
+  const options: AnswerOption[] =
+    question.kind === 'choice'
+      ? question.options.map((option) => ({
+          key: option,
+          words: option,
+          give: () => source.choose(agent, question.id, option),
+        }))
+      : [
+          {
+            key: 'once',
+            words: 'Allow once',
+            about: 'It runs this time, and asks again the next.',
+            give: answer('once'),
+          },
+          {
+            key: 'always',
+            words: question.always,
+            about: 'It runs now, and from now on without asking.',
+            give: answer('always'),
+          },
+          {
+            key: 'deny',
+            words: 'Deny',
+            about: 'It doesn’t run. Tell it what to do instead, if you like.',
+            give: answer('deny'),
+          },
+        ];
+  return <AnswerList options={options} small={small} />;
 }
 
 function Asked({ entry, agent, small }: { entry: Question; agent: string; small?: boolean | undefined }) {

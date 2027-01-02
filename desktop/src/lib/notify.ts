@@ -6,6 +6,7 @@ export type Happened = {
   agent?: { id: string; name: string };
   what?: string;
   reason?: string | null;
+  egress?: { host: string };
 };
 
 const FRESH_MS = 60_000;
@@ -14,6 +15,7 @@ function words(event: Happened): string | null {
   if (event.type === 'agent.waiting') {
     if (event.what === 'question') return 'It has a question for you.';
     if (event.what === 'terminal') return 'A shell waits for your input.';
+    if (event.egress) return `It wants to reach ${event.egress.host}.`;
     return 'It wants your OK to go on.';
   }
   if (event.type === 'agent.turn.ended') return event.reason ? `Its turn failed: ${event.reason}` : 'Its turn failed.';
@@ -29,7 +31,7 @@ function seen(agent: string): boolean {
 export function notifyHappened(event: Happened): void {
   const agent = event.agent;
   const body = words(event);
-  if (!agent || !body || seen(agent.id)) return;
+  if (!agent || !body || (!event.egress && seen(agent.id))) return;
   const at = Date.parse(event.at ?? '');
   if (!Number.isNaN(at) && Date.now() - at > FRESH_MS) return;
   if (typeof Notification === 'undefined') return;
@@ -37,7 +39,7 @@ export function notifyHappened(event: Happened): void {
     const note = new Notification(agent.name, { body, tag: agent.id });
     note.onclick = () => {
       window.focus();
-      go({ screen: 'agent', agent: agent.id });
+      go(event.egress ? { screen: 'needs-you' } : { screen: 'agent', agent: agent.id });
     };
   };
   if (Notification.permission === 'granted') say();

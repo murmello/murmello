@@ -3,6 +3,9 @@ import { type EngineEvents, type EventHandlers, type EventOptions, followEvents 
 import type {
   Agent,
   ConversationPage,
+  Egress,
+  EgressAnswer,
+  EgressPolicy,
   EngineDescription,
   FolderList,
   ForkedAgent,
@@ -14,6 +17,8 @@ import type {
   RemoteLevel,
   Restart,
   Runtime,
+  Secret,
+  SecretInput,
   SentMessage,
   Terminal,
   TerminalCommands,
@@ -232,6 +237,34 @@ export class EngineClient {
 
   async inbox(): Promise<InboxItem[]> {
     return (await this.call<{ items: InboxItem[] }>('GET', '/v1/inbox')).items;
+  }
+
+  egress(agent: string): Promise<Egress> {
+    return this.call('GET', path(agent, '/egress'));
+  }
+
+  setEgress(agent: string, policy: EgressPolicy): Promise<Egress> {
+    return this.call('PUT', path(agent, '/egress'), policy);
+  }
+
+  async leaveEgress(agent: string): Promise<void> {
+    await this.call('DELETE', path(agent, '/egress'));
+  }
+
+  async answerEgress(agent: string, id: string, answer: EgressAnswer): Promise<void> {
+    await this.call('POST', path(agent, '/egress/answer'), { id, answer });
+  }
+
+  async secrets(): Promise<Secret[]> {
+    return (await this.call<{ secrets: Secret[] }>('GET', '/v1/secrets')).secrets;
+  }
+
+  async putSecret(name: string, secret: SecretInput): Promise<void> {
+    await this.call('PUT', `/v1/secrets/${encodeURIComponent(name)}`, secret);
+  }
+
+  async removeSecret(name: string): Promise<void> {
+    await this.call('DELETE', `/v1/secrets/${encodeURIComponent(name)}`);
   }
 
   async terminals(agent: string): Promise<Terminal[]> {

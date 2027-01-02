@@ -14,6 +14,7 @@ export interface Agent {
   branch: string;
   base: string;
   waitingTerminals?: { session: string; since: number | null }[];
+  waitingEgress?: EgressWait[];
   worktree: boolean;
   runtime: string;
   model: string;
@@ -23,6 +24,15 @@ export interface Agent {
   command?: string[];
   computer?: { app: string; state: ComputerNow };
 }
+
+export interface EgressWait {
+  id: string;
+  host: string;
+  port: number;
+  since: number | null;
+}
+
+export type EgressAnswer = 'hour' | 'always' | 'no';
 
 export interface FolderNotice {
   code: string;

@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
 import { AgentTerminal } from '../agent/AgentTerminal.tsx';
-import { Answers, waitingOn, words } from '../agent/Chat.tsx';
+import { AnswerList, Answers, waitingOn, words } from '../agent/Chat.tsx';
 import { Composer } from '../agent/Composer.tsx';
 import { AgentMark, cx, Empty, Icon, IconButton } from '../kit.tsx';
 import { ago, agoWords, useNow } from '../lib/time.ts';
 import { terminalTitle } from '../model/pane-tabs.ts';
 import type { TerminalWait } from '../model/source.ts';
-import type { Agent, Conversation, Question } from '../model/types.ts';
+import type { Agent, Conversation, EgressAnswer, EgressWait, Question } from '../model/types.ts';
 import { go, showTab, terminalTabOf, ui, viewOf } from '../model/ui.ts';
 import { ComputerPane } from '../utility/ComputerPane.tsx';
 import { useSource, useWorld } from '../world.tsx';
 
 type Waiting = { key: string; agent: Agent; at: number } & (
-  | { question: Question; terminal?: undefined; app?: undefined }
-  | { terminal: string; question?: undefined; app?: undefined }
-  | { app: string; question?: undefined; terminal?: undefined }
+  | { question: Question; terminal?: undefined; app?: undefined; egress?: undefined }
+  | { terminal: string; question?: undefined; app?: undefined; egress?: undefined }
+  | { app: string; question?: undefined; terminal?: undefined; egress?: undefined }
+  | { egress: EgressWait; question?: undefined; terminal?: undefined; app?: undefined }
 );
 
 export const terminalWords = (session: string) => (session === 'agent' ? 'Its own terminal' : terminalTitle(session));
@@ -153,6 +154,64 @@ function AppRequest({ agent }: { agent: Agent }) {
   );
 }
 
+const domain = (asked: EgressWait) =>
+  asked.port === 443 || asked.port === 80 ? asked.host : `${asked.host}:${asked.port}`;
+
+function EgressRequest({ agent, asked }: { agent: Agent; asked: EgressWait }) {
+  const source = useSource();
+  const now = useNow();
+  const answer = (given: EgressAnswer) => () => source.answerEgress(agent.id, asked.id, given);
+  return (
+    <section className="isle grow" aria-label={`${agent.name} asks to reach ${asked.host}`}>
+      <header className="ih">
+        <AgentMark status={agent.status} agent={agent.id} />
+        <h2>{agent.name}</h2>
+        <span className="rt">{agent.runtime}</span>
+        <span className="grow" />
+        <IconButton icon="arrow" label="Open" onClick={() => go({ screen: 'agent', agent: agent.id })} />
+      </header>
+      <div className="detail">
+        <h1>Wants to reach a new domain</h1>
+        <div className="code">{domain(asked)}</div>
+        <dl className="kv">
+          <dt>Where</dt>
+          <dd>
+            <span className="mono">{agent.folder}</span>
+          </dd>
+          <dt>Asked</dt>
+          <dd>{agoWords(asked.since ?? now, now)}</dd>
+        </dl>
+        <AnswerList
+          options={[
+            {
+              key: 'hour',
+              words: 'Allow for an hour',
+              about: 'It goes on now, and asks again after that.',
+              give: answer('hour'),
+            },
+            {
+              key: 'always',
+              words: 'Always allow for this agent',
+              about: 'It goes on now, and from now on without asking.',
+              give: answer('always'),
+            },
+            {
+              key: 'no',
+              words: 'Don’t allow',
+              about: 'The request fails, and isn’t asked about again for an hour.',
+              give: answer('no'),
+            },
+          ]}
+        />
+        <div className="foot">
+          <Icon name="lock" />
+          <span>The request is held until you answer, for an hour at most.</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function NeedsYou() {
   const now = useNow();
   const agents = useWorld((world) => world.agents);
@@ -175,7 +234,13 @@ export function NeedsYou() {
         agent.computer?.state === 'asking'
           ? [{ key: `${agent.id}:computer`, agent, at: now, app: agent.computer.app }]
           : [];
-      return [...apps, ...asked, ...terminals];
+      const domains: Waiting[] = (agent.waitingEgress ?? []).map((each) => ({
+        key: `${agent.id}:egress:${each.id}`,
+        agent,
+        at: each.since ?? now,
+        egress: each,
+      }));
+      return [...apps, ...asked, ...domains, ...terminals];
     })
     .sort((a, b) => b.at - a.at);
   const chosen = waiting.find((each) => each.key === picked) ?? waiting[0] ?? null;
@@ -207,9 +272,11 @@ export function NeedsYou() {
                   <p>
                     {each.question
                       ? summary(each.question)
-                      : each.terminal !== undefined
-                        ? `${terminalWords(each.terminal)} is waiting for you`
-                        : `Asks to use ${each.app}`}
+                      : each.egress
+                        ? `Wants to reach ${domain(each.egress)}`
+                        : each.terminal !== undefined
+                          ? `${terminalWords(each.terminal)} is waiting for you`
+                          : `Asks to use ${each.app}`}
                   </p>
                   <div className="meta">
                     <Icon name="folder" size="sm" />
@@ -224,6 +291,8 @@ export function NeedsYou() {
       </section>
       {chosen?.question ? (
         <Request waiting={chosen} key={chosen.key} />
+      ) : chosen?.egress ? (
+        <EgressRequest agent={chosen.agent} asked={chosen.egress} key={chosen.key} />
       ) : chosen?.app !== undefined ? (
         <AppRequest agent={chosen.agent} key={chosen.key} />
       ) : chosen?.terminal ? (
