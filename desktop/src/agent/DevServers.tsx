@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Light } from '../kit.tsx';
+import { offersTab } from '../lib/web.ts';
 import { every, opening, shown, words, worth } from '../model/dev-servers.ts';
 import type { Agent } from '../model/types.ts';
 import { showTab } from '../model/ui.ts';
@@ -31,20 +32,31 @@ export function DevServers({ agent }: { agent: Agent }) {
     };
   }, [agent.id, source]);
 
-  return ports.map((port) => (
-    <button
-      type="button"
-      className="chip devport"
-      key={port.port}
-      aria-label={words.help(port)}
-      data-tip={words.help(port)}
-      onClick={() => {
-        if (source.browser) opening.ask(agent.id, port.port);
-        showTab(agent.id, 'web');
-      }}
-    >
-      <Light tone="idle" />
-      <span className="mono">{words.chip(port)}</span>
-    </button>
-  ));
+  return ports.map((port) => {
+    const inside = (
+      <>
+        <Light tone="idle" />
+        <span className="mono">{words.chip(port)}</span>
+      </>
+    );
+    return offersTab('web', agent) ? (
+      <button
+        type="button"
+        className="chip devport"
+        key={port.port}
+        aria-label={words.help(port)}
+        data-tip={words.help(port)}
+        onClick={() => {
+          if (source.browser) opening.ask(agent.id, port.port);
+          showTab(agent.id, 'web');
+        }}
+      >
+        {inside}
+      </button>
+    ) : (
+      <span className="chip" key={port.port} data-tip={words.seen(port)}>
+        {inside}
+      </span>
+    );
+  });
 }

@@ -6,6 +6,7 @@ import { useStore } from '../model/store.ts';
 import type { Agent } from '../model/types.ts';
 import { showTab, ui } from '../model/ui.ts';
 import { useWorld } from '../world.tsx';
+import { DevServers } from './DevServers.tsx';
 import { StackedOn } from './StackedOn.tsx';
 
 export function SessionFacts({ agent }: { agent: Agent }) {
@@ -50,6 +51,7 @@ export function SessionFacts({ agent }: { agent: Agent }) {
           Sandboxed
         </button>
       ) : null}
+      {agent.guest || away ? null : <DevServers agent={agent} />}
       {away ? (
         <small>{away}</small>
       ) : shown === 'failed' ? null : (

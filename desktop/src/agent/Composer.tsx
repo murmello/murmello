@@ -41,7 +41,6 @@ import { openCommand, setDraft, ui } from '../model/ui.ts';
 import { type WebPageOpen, webPages } from '../model/web-pages.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { ContextMeter } from './ContextMeter.tsx';
-import { DevServers } from './DevServers.tsx';
 import { DictateButton, Dictated, useDictation } from './Dictate.tsx';
 import { ElementChip } from './ElementChip.tsx';
 import { ModelMenu } from './ModelMenu.tsx';
@@ -713,7 +712,6 @@ export function Composer({
           <span className="grow" />
           <ContextMeter agent={agent.id} />
           <DictateButton dictation={dictation} />
-          {plain ? null : <DevServers agent={agent} />}
           {toTerminal ? (
             <IconButton icon="terminal" label="Open the conversation in its own terminal" onClick={toTerminal} />
           ) : null}
