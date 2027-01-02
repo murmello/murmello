@@ -10,6 +10,7 @@ import { toast } from '../lib/toast.tsx';
 import {
   CloudProblem,
   codeHost,
+  codeIn,
   hostOf,
   type Joined,
   type Limits,
@@ -146,7 +147,7 @@ function Connect({ here, joined }: { here: string; joined: (now: Tunnel) => void
     setRefused(null);
     try {
       if (lowered) await engine.setRemoteAccess(most);
-      const now = await joinTunnel(code.trim(), name.trim());
+      const now = await joinTunnel(codeIn(code), name.trim());
       const set =
         lowered || most === was
           ? true
@@ -193,7 +194,7 @@ function Connect({ here, joined }: { here: string; joined: (now: Tunnel) => void
             <small>
               {host
                 ? `Connects to ${host}. Only use a code you made yourself or got from your organization.`
-                : 'Add a computer in Murmello on your iPhone or in a browser to make one.'}
+                : 'Add a computer in Murmello on your iPhone or in a browser, and paste the code or the whole command it shows.'}
             </small>
           </div>
         </li>

@@ -36,8 +36,10 @@ export const hostOf = (url: string): string => {
   }
 };
 
+export const codeIn = (pasted: string): string => /mmj1\.[\w-]+/.exec(pasted)?.[0] ?? pasted.trim();
+
 export function codeHost(code: string): string | null {
-  const text = code.trim();
+  const text = codeIn(code);
   if (!text.startsWith(PREFIX)) return null;
   try {
     const said: unknown = JSON.parse(atob(text.slice(PREFIX.length).replace(/-/g, '+').replace(/_/g, '/')));
