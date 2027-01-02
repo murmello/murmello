@@ -1,9 +1,11 @@
 export function splitCommand(typed: string): string[] {
-  return [...typed.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((match) => match[1] ?? match[2] ?? match[3] ?? '');
+  return [...typed.matchAll(/(?:"[^"]*"|'[^']*'|\S)+/g)].map(([word]) =>
+    word.replace(/"([^"]*)"|'([^']*)'/g, (_, double?: string, single?: string) => double ?? single ?? ''),
+  );
 }
 
 export const joinCommand = (command: string[]) =>
-  command.map((word) => (/\s/.test(word) ? `"${word}"` : word)).join(' ');
+  command.map((word) => (/\s|^$/.test(word) ? `"${word}"` : word)).join(' ');
 
 const PLAIN_WORD = /^[\w@%+=:,./-]+$/;
 
