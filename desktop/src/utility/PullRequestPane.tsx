@@ -11,6 +11,7 @@ import { useSource } from '../world.tsx';
 import { useAskTwice } from './ask-twice.ts';
 import { Markdown } from './Markdown.tsx';
 import { Reload } from './Reload.tsx';
+import { RepositoryPicker } from './RepositoryPicker.tsx';
 
 const EVERY = 30_000;
 const SOON = 8_000;
@@ -82,12 +83,21 @@ function underWay(pr: PullRequestInfo, runs: WorkflowRun[] | null): boolean {
   return !runs.length && Date.now() - Date.parse(pr.merged.at) < STARTING;
 }
 
-export function PullRequestPane({ agent, showing }: { agent: Agent; showing: boolean }) {
+export function PullRequestPane({
+  agent,
+  repository,
+  showing,
+}: {
+  agent: Agent;
+  repository: string | undefined;
+  showing: boolean;
+}) {
   const source = useSource();
-  const [read, setRead] = useState<Read>(() => keptReading<Read>(`pull-request\n${agent.id}`) ?? { kind: 'reading' });
+  const keptAs = `pull-request\n${agent.id}${repository ? `\n${repository}` : ''}`;
+  const [read, setRead] = useState<Read>(() => keptReading<Read>(keptAs) ?? { kind: 'reading' });
   useEffect(() => {
-    if (read.kind !== 'reading' && read.kind !== 'failed') keepReading(`pull-request\n${agent.id}`, read);
-  }, [agent.id, read]);
+    if (read.kind !== 'reading' && read.kind !== 'failed') keepReading(keptAs, read);
+  }, [keptAs, read]);
   const [kept, setKept] = useState<{ number: number; branch: string | null; newest: number } | null>(null);
   const branch = useRef<string | null>(null);
   const [stale, setStale] = useState(false);
@@ -192,6 +202,7 @@ export function PullRequestPane({ agent, showing }: { agent: Agent; showing: boo
   return (
     <div className="pane p-pr" role="tabpanel" aria-label="Pull request">
       <div className="tbar">
+        <RepositoryPicker agent={agent} />
         {pr && kind ? (
           <>
             {all.length > 1 ? (

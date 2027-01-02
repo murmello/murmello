@@ -13,6 +13,7 @@ import { go, showTab, ui } from '../model/ui.ts';
 import { landable } from '../model/worktree.ts';
 import { forgetWorktreeSize, measureWorktrees, useWorktreeSizes } from '../model/worktree-sizes.ts';
 import { Sheet } from '../screens/Sheet.tsx';
+import { RepositoryPicker } from '../utility/RepositoryPicker.tsx';
 import { useSource, useWorld } from '../world.tsx';
 import {
   factsOf,
@@ -53,7 +54,9 @@ function AgentGit({ agent }: { agent: Agent }) {
 
   return (
     <>
-      {machine ? (
+      {agent.mounts && workspace?.held?.length ? (
+        <RepositoryPicker agent={agent} every />
+      ) : machine ? (
         <span className="chip tb-project" data-tip={`${agent.folder} on ${machine}`}>
           <Icon name="machines" size="sm" />
           {`${machine} · ${folderName(agent.folder)}`}
@@ -95,7 +98,7 @@ function AgentGit({ agent }: { agent: Agent }) {
             />
           </Counted>
           <CommitButton agent={agent} changed={changed} />
-          <WorktreesMenu agent={agent} />
+          {agent.mounts ? null : <WorktreesMenu agent={agent} />}
           {workspace?.worktree ? <OwnWorktree agent={agent} worktree={workspace.worktree} key={agent.id} /> : null}
           <span className="grow" />
           <Button kind="sec" small icon="pr" onClick={() => askPullRequest(agent.id)}>

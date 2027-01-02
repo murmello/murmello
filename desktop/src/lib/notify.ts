@@ -7,6 +7,7 @@ export type Happened = {
   what?: string;
   reason?: string | null;
   egress?: { host: string };
+  repository?: { asked: string };
 };
 
 const FRESH_MS = 60_000;
@@ -15,6 +16,7 @@ function words(event: Happened): string | null {
   if (event.type === 'agent.waiting') {
     if (event.what === 'question') return 'It has a question for you.';
     if (event.what === 'terminal') return 'A shell waits for your input.';
+    if (event.repository) return `It asks for the repository ${event.repository.asked}.`;
     if (event.egress) return `It wants to reach ${event.egress.host}.`;
     return 'It wants your OK to go on.';
   }
@@ -31,7 +33,7 @@ function seen(agent: string): boolean {
 export function notifyHappened(event: Happened): void {
   const agent = event.agent;
   const body = words(event);
-  if (!agent || !body || (!event.egress && seen(agent.id))) return;
+  if (!agent || !body || (!event.egress && !event.repository && seen(agent.id))) return;
   const at = Date.parse(event.at ?? '');
   if (!Number.isNaN(at) && Date.now() - at > FRESH_MS) return;
   if (typeof Notification === 'undefined') return;
@@ -39,7 +41,7 @@ export function notifyHappened(event: Happened): void {
     const note = new Notification(agent.name, { body, tag: agent.id });
     note.onclick = () => {
       window.focus();
-      go(event.egress ? { screen: 'needs-you' } : { screen: 'agent', agent: agent.id });
+      go(event.egress || event.repository ? { screen: 'needs-you' } : { screen: 'agent', agent: agent.id });
     };
   };
   if (Notification.permission === 'granted') say();

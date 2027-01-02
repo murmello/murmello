@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { AgentTerminal } from '../agent/AgentTerminal.tsx';
 import { AnswerList, Answers, waitingOn, words } from '../agent/Chat.tsx';
 import { Composer } from '../agent/Composer.tsx';
-import { AgentMark, cx, Empty, Icon, IconButton } from '../kit.tsx';
+import { AgentMark, Button, cx, Empty, Icon, IconButton } from '../kit.tsx';
+import { shell } from '../lib/shell.ts';
 import { ago, agoWords, useNow } from '../lib/time.ts';
 import { toast } from '../lib/toast.tsx';
 import { terminalTitle } from '../model/pane-tabs.ts';
+import type { Access, RepositoryAnswer, RepositoryWait } from '../model/repositories.ts';
 import { domainWords, egressAnswers, HELD_WORDS, type RepositoryAsks } from '../model/sandbox.ts';
 import type { TerminalWait } from '../model/source.ts';
 import type { Agent, Conversation, EgressWait, Question } from '../model/types.ts';
@@ -13,6 +15,7 @@ import { go, showTab, terminalTabOf, ui, viewOf } from '../model/ui.ts';
 import { ApproveThere } from '../utility/ApproveThere.tsx';
 import { ComputerPane } from '../utility/ComputerPane.tsx';
 import { RepositoryRequest } from '../utility/RepositoryRequest.tsx';
+import { homely } from '../window/worktrees.tsx';
 import { useSource, useWorld } from '../world.tsx';
 
 type Waiting = { key: string; agent: Agent; at: number } & (
@@ -21,6 +24,7 @@ type Waiting = { key: string; agent: Agent; at: number } & (
   | { kind: 'app'; app: string }
   | { kind: 'egress'; egress: EgressWait }
   | { kind: 'sandbox'; asks: RepositoryAsks }
+  | { kind: 'repository'; repository: RepositoryWait }
 );
 
 export const terminalWords = (session: string) => (session === 'agent' ? 'Its own terminal' : terminalTitle(session));
@@ -244,6 +248,88 @@ function SandboxRequest({ agent, asks }: { agent: Agent; asks: RepositoryAsks })
   );
 }
 
+function MountRequest({ agent, asked }: { agent: Agent; asked: RepositoryWait }) {
+  const source = useSource();
+  const now = useNow();
+  const around = shell();
+  const [folder, setFolder] = useState(asked.folder);
+  const [giving, setGiving] = useState(false);
+  const known = folder ?? asked.origin;
+  const writes = asked.access === 'rw';
+  const answer = (given: RepositoryAnswer) => () => {
+    if (giving) return;
+    setGiving(true);
+    source.repositories.answer(agent.id, asked.id, given).catch((error: unknown) => {
+      setGiving(false);
+      toast(error instanceof Error ? error.message : 'It couldn’t be answered. Try again in a moment.');
+    });
+  };
+  const give = (access: Access) =>
+    answer({ answer: 'yes', access, ...(folder && folder !== asked.folder ? { folder } : {}) });
+  const choose = () =>
+    void around?.chooseFolder(folder ?? agent.folder).then(
+      (found) => found && setFolder(found),
+      () => toast('The folder panel couldn’t be opened.'),
+    );
+  const read = {
+    key: 'ro',
+    words: writes ? 'Only let it read' : 'Let it read',
+    about: 'It gets a copy it can’t change, and goes on without a restart.',
+    give: give('ro'),
+  };
+  const write = {
+    key: 'rw',
+    words: 'Let it change it',
+    about: 'It gets a copy on a branch of its own, and goes on without a restart.',
+    give: give('rw'),
+  };
+  const no = {
+    key: 'no',
+    words: 'Don’t give it',
+    about: 'It goes on without it, and isn’t asked about again for an hour.',
+    give: answer({ answer: 'no' }),
+  };
+  return (
+    <section className="isle grow" aria-label={`${agent.name} asks for the repository ${asked.asked}`}>
+      <header className="ih">
+        <AgentMark status={agent.status} agent={agent.id} />
+        <h2>{agent.name}</h2>
+        <span className="rt">{agent.runtime}</span>
+        <span className="grow" />
+        <IconButton icon="arrow" label="Open" onClick={() => go({ screen: 'agent', agent: agent.id })} />
+      </header>
+      <div className="detail">
+        <h1>{writes ? 'Wants to change another repository' : 'Wants to read another repository'}</h1>
+        <div className="code">{asked.asked}</div>
+        <dl className="kv">
+          <dt>It would get</dt>
+          <dd>
+            <span className="mono">{known ? homely(known) : 'None found by that name here'}</span>
+            {around && agent.machine === 'this' ? (
+              <Button kind="quiet" small onClick={choose}>
+                {known ? 'Choose another' : 'Choose its folder'}
+              </Button>
+            ) : null}
+          </dd>
+          {asked.reason ? (
+            <>
+              <dt>Its reason</dt>
+              <dd>{asked.reason}</dd>
+            </>
+          ) : null}
+          <dt>Asked</dt>
+          <dd>{agoWords(asked.since ?? now, now)}</dd>
+        </dl>
+        <AnswerList options={known ? (writes ? [write, read, no] : [read, write, no]) : [no]} />
+        <div className="foot">
+          <Icon name="lock" />
+          <span>Nothing of it is in the agent’s reach until you answer.</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function WaitingSummary({ waiting }: { waiting: Waiting }) {
   switch (waiting.kind) {
     case 'question':
@@ -252,6 +338,8 @@ function WaitingSummary({ waiting }: { waiting: Waiting }) {
       return `Wants to reach ${domainWords(waiting.egress)}`;
     case 'sandbox':
       return 'Its repository asks for more';
+    case 'repository':
+      return `Asks for the repository ${waiting.repository.asked}`;
     case 'terminal':
       return `${terminalWords(waiting.terminal)} is waiting for you`;
     case 'app':
@@ -268,6 +356,8 @@ function Chosen({ waiting }: { waiting: Waiting }) {
       return <EgressRequest agent={agent} asked={waiting.egress} />;
     case 'sandbox':
       return <SandboxRequest agent={agent} asks={waiting.asks} />;
+    case 'repository':
+      return <MountRequest agent={agent} asked={waiting.repository} />;
     case 'app':
       return <AppRequest agent={agent} />;
     case 'terminal':
@@ -308,7 +398,14 @@ export function NeedsYou() {
       const asks: Waiting[] = agent.waitingSandbox
         ? [{ key: `${agent.id}:sandbox`, agent, at: now, kind: 'sandbox', asks: agent.waitingSandbox }]
         : [];
-      return [...apps, ...asked, ...domains, ...asks, ...terminals];
+      const repositories: Waiting[] = (agent.waitingRepositories ?? []).map((each) => ({
+        key: `${agent.id}:repository:${each.id}`,
+        agent,
+        at: each.since ?? now,
+        kind: 'repository',
+        repository: each,
+      }));
+      return [...apps, ...asked, ...domains, ...repositories, ...asks, ...terminals];
     })
     .sort((a, b) => b.at - a.at);
   const chosen = waiting.find((each) => each.key === picked) ?? waiting[0] ?? null;

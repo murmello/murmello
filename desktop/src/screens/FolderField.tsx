@@ -25,6 +25,7 @@ export function FolderField({
   used,
   choose,
   machine,
+  placeholder = '~',
 }: {
   id: string;
   value: string;
@@ -32,6 +33,7 @@ export function FolderField({
   used: string[];
   choose: boolean;
   machine: string;
+  placeholder?: string;
 }) {
   const source = useSource();
   const around = shell();
@@ -167,7 +169,7 @@ export function FolderField({
           autoCapitalize="off"
           spellCheck={false}
           value={value}
-          placeholder="~"
+          placeholder={placeholder}
           onChange={(event) => {
             onChange(event.target.value);
             setAtEnd(event.target.selectionStart === event.target.value.length);

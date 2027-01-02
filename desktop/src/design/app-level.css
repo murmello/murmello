@@ -448,3 +448,40 @@
 .isles:has(> .ucol) > .talk {
   z-index: 1;
 }
+.several {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -6px 6px;
+  padding: 0 6px 6px;
+  border-bottom: var(--hair) solid var(--line);
+}
+.several ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.several li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding-left: 10px;
+  font-size: 13px;
+}
+.several-add {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.several-add .field {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.several p {
+  margin: 4px 10px 2px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--t3);
+}

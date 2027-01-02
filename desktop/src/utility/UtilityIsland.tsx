@@ -435,7 +435,14 @@ function TabIsland({
   const pane = (each: TabId) => {
     switch (kindOf(each)) {
       case 'changes':
-        return <ChangesPane agent={agent} workspace={workspace} open={view.openFiles} key={each} />;
+        return (
+          <ChangesPane
+            agent={agent}
+            workspace={workspace}
+            open={view.openFiles}
+            key={`${each} ${workspace.at ?? ''}`}
+          />
+        );
       case 'terminal':
         return (
           <TerminalPane
@@ -454,7 +461,14 @@ function TabIsland({
       case 'files':
         return <FilesPane agent={agent} tab={each} key={each} />;
       case 'pr':
-        return <PullRequestPane agent={agent} showing={shown && tab === each} key={each} />;
+        return (
+          <PullRequestPane
+            agent={agent}
+            repository={workspace.at}
+            showing={shown && tab === each}
+            key={`${each} ${workspace.at ?? ''}`}
+          />
+        );
       case 'sandbox':
         return <SandboxPane agent={agent} showing={shown && tab === each} key={each} />;
       case 'issues':

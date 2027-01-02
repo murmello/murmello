@@ -1,4 +1,5 @@
 import type { ComputerNow } from './computer.ts';
+import type { MountedRepository, RepositoryHeld, RepositoryNamed, RepositoryWait } from './repositories.ts';
 import type { RepositoryAsks } from './sandbox.ts';
 
 export type AgentStatus = 'needs-you' | 'working' | 'failed' | 'idle';
@@ -16,6 +17,8 @@ export interface Agent {
   base: string;
   waitingTerminals?: { session: string; since: number | null }[];
   waitingEgress?: EgressWait[];
+  waitingRepositories?: RepositoryWait[];
+  mounts?: MountedRepository[];
   waitingSandbox?: RepositoryAsks;
   worktree: boolean;
   runtime: string;
@@ -354,6 +357,8 @@ export interface Workspace {
   branches: Branch[];
   terminals: TerminalInfo[];
   page: WebPage | null;
+  held?: RepositoryHeld[];
+  at?: string;
   repository?: string | null;
   changesProblem?: string | null;
   unpushed: number;
@@ -396,6 +401,7 @@ export interface NewAgent {
   mode?: string;
   folder: string;
   worktree: WorktreeAsk | false;
+  repositories?: RepositoryNamed[];
   sandbox?: false | 'standard' | 'read-only';
   model?: { model?: string; effort?: string };
   profile?: string;

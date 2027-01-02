@@ -67,11 +67,12 @@ export const sandboxLevels: { id: SandboxLevel; name: string; note: string }[] =
 
 export const isSandboxLevel = (value: string): value is SandboxLevel => sandboxLevels.some(({ id }) => id === value);
 
-export const levelsOffered = (sets: FolderSandbox | null) =>
-  sandboxLevels.filter(({ id }) => id !== 'standard' || sets?.profile !== 'read-only');
+export const levelsOffered = (sets: FolderSandbox | null, needed: boolean) =>
+  sandboxLevels.filter(({ id }) => (id !== 'off' || !needed) && (id !== 'standard' || sets?.profile !== 'read-only'));
 
-export const levelFor = (sets: FolderSandbox | null, chosen: SandboxLevel | null): SandboxLevel => {
-  const level = chosen ?? sets?.profile ?? 'off';
+export const levelFor = (sets: FolderSandbox | null, chosen: SandboxLevel | null, needed: boolean): SandboxLevel => {
+  const said = chosen ?? sets?.profile ?? 'off';
+  const level = said === 'off' && needed ? 'standard' : said;
   return level === 'standard' && sets?.profile === 'read-only' ? 'read-only' : level;
 };
 

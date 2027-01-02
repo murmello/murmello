@@ -10,12 +10,14 @@ import {
 import { RepositoryRequest } from '../utility/RepositoryRequest.tsx';
 
 export function StarterSandbox({
+  needed,
   level,
   sets,
   stands,
   here,
   pick,
 }: {
+  needed: boolean;
   level: SandboxLevel;
   sets: FolderSandbox | null;
   stands: string | null;
@@ -30,7 +32,7 @@ export function StarterSandbox({
         label="Sandbox"
         value={level}
         icon="lock"
-        options={levelsOffered(sets)}
+        options={levelsOffered(sets, needed)}
         onPick={(next) => isSandboxLevel(next) && pick(next)}
       />
       {stands ? (

@@ -9,6 +9,7 @@ import { changesView } from '../model/changes-view.ts';
 import type { AgentFiles } from '../model/files.ts';
 import { listing, preview, searchResult } from '../model/files-model.ts';
 import { WORKSPACE_PROFILE } from '../model/profiles.ts';
+import { type RepositoryHeld, shownOf } from '../model/repositories.ts';
 import type { Confinement, RepositoryAsks } from '../model/sandbox.ts';
 import { noteSent } from '../model/sent.ts';
 import type { BranchOutcome, Source, TerminalLink, TerminalWait, WorktreeOutcome } from '../model/source.ts';
@@ -52,6 +53,7 @@ import {
 import { computerNow, computerSource } from './computer.ts';
 import { type Json, number, object, objects, string, strings } from './json.ts';
 import { profileSource } from './profiles.ts';
+import { heldOf, mountsOf, repositorySource, repositoryWaitsOf } from './repositories.ts';
 import { readConfinement, sandboxSource } from './sandbox.ts';
 
 const PAGE = 200;
@@ -206,6 +208,8 @@ export function createEngineSource(): Source {
   const bases = new Map<string, string>();
   const shownBy = new Map<string, ChangesShown>();
   const opened = new Map<string, Set<string>>();
+  const repositoryAt = new Map<string, { path: string; byHand: boolean }>();
+  const at = (agent: string) => repositoryAt.get(agent)?.path ?? '.';
   const repositoryAsks = new Map<string, RepositoryAsks>();
 
   const says = (error: unknown) =>
@@ -231,12 +235,15 @@ export function createEngineSource(): Source {
     }));
     const asks = state === 'ended' ? undefined : repositoryAsks.get(id);
     const waitingSandbox = asks && !ui.get().setAside.includes(noticeKey(id, asks.mark)) ? asks : null;
+    const waitingRepositories = repositoryWaitsOf(record);
+    const mounts = mountsOf(record);
     const inApp = object(record, 'computer');
     const doing = computerNow(string(inApp, 'state'));
     const status: AgentStatus =
       state === 'waiting-user' ||
       waitingTerminals.length ||
       waitingEgress.length ||
+      waitingRepositories.length ||
       waitingSandbox ||
       held?.openApproval ||
       doing === 'asking'
@@ -261,11 +268,13 @@ export function createEngineSource(): Source {
       ...(state === 'starting' ? { starting: true } : {}),
       ...(status === 'failed' ? { failure: string(record, 'reason') ?? '' } : {}),
       folder: string(record, 'folder') ?? '',
-      place: string(worktree, 'path') ?? string(record, 'folder') ?? '',
+      place: string(object(record, 'workspace'), 'path') ?? string(worktree, 'path') ?? string(record, 'folder') ?? '',
       branch,
       base: bases.get(id) ?? workspace?.base ?? '',
       waitingTerminals,
       waitingEgress,
+      ...(waitingRepositories.length ? { waitingRepositories } : {}),
+      ...(mounts.length ? { mounts } : {}),
       ...(waitingSandbox ? { waitingSandbox } : {}),
       worktree: !!worktree,
       runtime: runtimeType,
@@ -442,6 +451,7 @@ export function createEngineSource(): Source {
       if (id) {
         records.delete(id);
         recordMachine.delete(id);
+        repositoryAt.delete(id);
         repositoryAsks.delete(id);
       }
       showAgents();
@@ -616,12 +626,40 @@ export function createEngineSource(): Source {
       (error: unknown) => ({ code: error instanceof EngineError ? error.code : 'engine_unreachable' }),
     );
 
+  function lookIn(agent: string, path: string, byHand: boolean) {
+    const before = repositoryAt.get(agent)?.path;
+    repositoryAt.set(agent, { path, byHand });
+    if (before === path) return;
+    bases.delete(agent);
+    shownBy.delete(agent);
+    world.set((state) => {
+      const { terminals, held } = state.workspaces[agent] ?? emptyWorkspace();
+      const workspace = { ...emptyWorkspace(), terminals, ...(held ? { held } : {}), at: path };
+      return { ...state, workspaces: { ...state.workspaces, [agent]: workspace } };
+    });
+  }
+
+  async function readHeld(agent: string): Promise<RepositoryHeld[] | null> {
+    if (!object(records.get(agent), 'workspace')) return null;
+    const said = await tried(call('GET', agentPath(agent, '/repositories')));
+    if (!('said' in said)) return world.get().workspaces[agent]?.held ?? null;
+    const held = heldOf(said.said);
+    const was = repositoryAt.get(agent);
+    const byHand = was?.byHand === true && held.some((each) => each.path === was.path);
+    const path = shownOf(held, was?.path, byHand);
+    if (path) lookIn(agent, path, byHand);
+    else repositoryAt.delete(agent);
+    return held;
+  }
+
   async function readOnce(agent: string) {
+    const held = await readHeld(agent);
+    const reads = at(agent);
     lookAtSandbox(agent);
     const base = bases.get(agent);
     const shown = shownBy.get(agent) ?? { kind: 'all' as const };
     const query = new URLSearchParams({
-      repository: '.',
+      repository: at(agent),
       ...(base ? { base } : {}),
       ...(shown.kind === 'turn' ? { turn: 'true' } : {}),
       ...(shown.kind === 'uncommitted' ? { uncommitted: 'true' } : {}),
@@ -632,10 +670,14 @@ export function createEngineSource(): Source {
     });
     const [changes, branches, terminals, worktree] = await Promise.all([
       tried(call('GET', agentPath(agent, `/git/changes?${query}`))),
-      tried(call('GET', agentPath(agent, '/git/branches?repository=.'))),
+      tried(call('GET', agentPath(agent, `/git/branches?${new URLSearchParams({ repository: at(agent) })}`))),
       tried(call('GET', agentPath(agent, '/terminals'))),
       records.get(agent)?.worktree ? tried(call('GET', agentPath(agent, '/worktree'))) : null,
     ]);
+    if (at(agent) !== reads) {
+      readAgain.add(agent);
+      return;
+    }
     const was = world.get().workspaces[agent];
 
     const listed = 'said' in changes ? object(changes.said, 'changes') : undefined;
@@ -706,6 +748,7 @@ export function createEngineSource(): Source {
     const workspace: Workspace = {
       ...(was ?? emptyWorkspace()),
       ...changesRead,
+      ...(held ? { held, at: reads } : {}),
       ...('said' in branches
         ? { branches: branchesOf(object(branches.said, 'branches')) }
         : branches.code === 'not_a_repository'
@@ -914,7 +957,7 @@ export function createEngineSource(): Source {
   const remoteGit = (agent: string, op: 'fetch' | 'pull' | 'push', done: string) =>
     act(async () => {
       try {
-        await call('POST', agentPath(agent, `/git/${op}`), { repository: '.' });
+        await call('POST', agentPath(agent, `/git/${op}`), { repository: at(agent) });
         toast(done);
       } finally {
         await readWorkspace(agent);
@@ -1104,6 +1147,10 @@ export function createEngineSource(): Source {
     branches: (folder) => shell()?.folders.branches(folder) ?? Promise.resolve({ current: null, branches: [] }),
     profiles: profileSource(),
     computer: computerSource(),
+    repositories: repositorySource((agent, path) => {
+      lookIn(agent, path, true);
+      void readWorkspace(agent);
+    }),
     sandbox: sandboxSource(act, noteConfinement, (agent, mark) => {
       setNoticeAside(agent, mark);
       showAgents();
@@ -1135,6 +1182,7 @@ export function createEngineSource(): Source {
           ...(spec.name ? { name: spec.name } : spec.title ? { title: spec.title } : {}),
           ...(spec.mode ? { mode: spec.mode } : {}),
           worktree,
+          ...(spec.repositories ? { repositories: spec.repositories } : {}),
           ...(spec.sandbox === undefined ? {} : { sandbox: spec.sandbox }),
           ...(spec.model && (spec.model.model || spec.model.effort) ? { model: spec.model } : {}),
           ...(spec.profile ? { profile: spec.profile } : {}),
@@ -1224,26 +1272,27 @@ export function createEngineSource(): Source {
       }
     },
     switchBranch: (agent, branch) =>
-      branchGit(agent, 'POST', '/git/switch', { repository: '.', branch: branch.replace(/^origin\//, '') }),
+      branchGit(agent, 'POST', '/git/switch', { repository: at(agent), branch: branch.replace(/^origin\//, '') }),
     createBranch: (agent, name, from) =>
-      branchGit(agent, 'POST', '/git/branches', { repository: '.', name, from: from.replace(/^origin\//, '') }),
+      branchGit(agent, 'POST', '/git/branches', { repository: at(agent), name, from: from.replace(/^origin\//, '') }),
     renameBranch: (agent, branch, name) =>
-      branchGit(agent, 'PATCH', '/git/branches', { repository: '.', branch, name }),
+      branchGit(agent, 'PATCH', '/git/branches', { repository: at(agent), branch, name }),
     deleteBranch: (agent, branch) =>
-      branchGit(agent, 'DELETE', `/git/branches?${new URLSearchParams({ repository: '.', branch })}`),
+      branchGit(agent, 'DELETE', `/git/branches?${new URLSearchParams({ repository: at(agent), branch })}`),
     mergeBranch: (agent, from) =>
-      branchGit(agent, 'POST', '/git/merge', { repository: '.', from: from.replace(/^origin\//, '') }),
+      branchGit(agent, 'POST', '/git/merge', { repository: at(agent), from: from.replace(/^origin\//, '') }),
     rebaseOnto: (agent, onto) =>
-      branchGit(agent, 'POST', '/git/rebase', { repository: '.', onto: onto.replace(/^origin\//, '') }),
-    commit: (agent, message) => git(agent, 'POST', '/git/commit', { repository: '.', message }),
+      branchGit(agent, 'POST', '/git/rebase', { repository: at(agent), onto: onto.replace(/^origin\//, '') }),
+    commit: (agent, message) => git(agent, 'POST', '/git/commit', { repository: at(agent), message }),
     fetchGit: (agent) => remoteGit(agent, 'fetch', 'Fetched'),
     pullGit: (agent) => remoteGit(agent, 'pull', 'Pulled'),
     pushGit: (agent) => remoteGit(agent, 'push', 'Pushed'),
-    worktrees: (agent) => worktreesOf(call('GET', agentPath(agent, '/git/worktrees?repository=.'))),
+    worktrees: (agent) =>
+      worktreesOf(call('GET', agentPath(agent, `/git/worktrees?${new URLSearchParams({ repository: at(agent) })}`))),
     addWorktree: (agent, branch, from) =>
       worktreesOf(
         call('POST', agentPath(agent, '/git/worktrees'), {
-          repository: '.',
+          repository: at(agent),
           branch,
           ...(from ? { from: from.replace(/^origin\//, '') } : {}),
         }),
@@ -1256,12 +1305,12 @@ export function createEngineSource(): Source {
           : uncommitted === 'discard'
             ? { uncommitted: 'discard' }
             : { uncommitted: 'commit', message: uncommitted.commit };
-      const asked = new URLSearchParams({ repository: '.', path, ...how });
+      const asked = new URLSearchParams({ repository: at(agent), path, ...how });
       return worktreesOf(call('DELETE', agentPath(agent, `/git/worktrees?${asked}`)), true);
     },
     worktreeSize: async (agent, path) => {
       try {
-        const asked = new URLSearchParams({ repository: '.', path });
+        const asked = new URLSearchParams({ repository: at(agent), path });
         const said = (await call('GET', agentPath(agent, `/git/worktrees/size?${asked}`))) as Json;
         return number(said, 'bytes') ?? null;
       } catch {
@@ -1270,7 +1319,7 @@ export function createEngineSource(): Source {
     },
     pullRequest: async (agent, which) => {
       try {
-        const asked = new URLSearchParams({ repository: '.', ...(which ? { number: String(which) } : {}) });
+        const asked = new URLSearchParams({ repository: at(agent), ...(which ? { number: String(which) } : {}) });
         return pullRequestShown(await call('GET', agentPath(agent, `/git/pull-request/current?${asked}`)));
       } catch (error) {
         const code = (error as { code?: string }).code;
@@ -1281,7 +1330,7 @@ export function createEngineSource(): Source {
     },
     mergePullRequest: async (agent, which, method) => {
       const said = await call('POST', agentPath(agent, '/git/pull-request/merge'), {
-        repository: '.',
+        repository: at(agent),
         method,
         number: which,
       });
@@ -1290,16 +1339,19 @@ export function createEngineSource(): Source {
     },
     undraftPullRequest: async (agent, which) =>
       pullRequestShown(
-        await call('POST', agentPath(agent, '/git/pull-request/undraft'), { repository: '.', number: which }),
+        await call('POST', agentPath(agent, '/git/pull-request/undraft'), { repository: at(agent), number: which }),
       ),
     pullRequestsReady: async (agent) => {
-      const said = await call('GET', agentPath(agent, '/git/pull-request?repository=.')).catch(() => null);
+      const said = await call(
+        'GET',
+        agentPath(agent, `/git/pull-request?${new URLSearchParams({ repository: at(agent) })}`),
+      ).catch(() => null);
       const state = string(said, 'pullRequests');
       return state === 'ready' || state === 'missing' || state === 'signed-out' ? state : null;
     },
     openPullRequest: async (agent, request) => {
       const said = await call('POST', agentPath(agent, '/git/pull-request'), {
-        repository: '.',
+        repository: at(agent),
         head: request.head.replace(/^origin\//, ''),
         base: request.base.replace(/^origin\//, ''),
         title: request.title,
@@ -1312,7 +1364,11 @@ export function createEngineSource(): Source {
     },
     async discard(agent, path) {
       try {
-        await call('POST', agentPath(agent, '/git/revert'), { repository: '.', file: path, ...comparedWith(agent) });
+        await call('POST', agentPath(agent, '/git/revert'), {
+          repository: at(agent),
+          file: path,
+          ...comparedWith(agent),
+        });
         return true;
       } catch (error) {
         report(error);
@@ -1325,7 +1381,7 @@ export function createEngineSource(): Source {
       const header = world.get().workspaces[agent]?.changes.find((file) => file.path === path)?.hunks?.[hunk]?.header;
       if (header)
         git(agent, 'POST', '/git/revert', {
-          repository: '.',
+          repository: at(agent),
           file: path,
           hunk: { index: hunk, header },
           ...comparedWith(agent),

@@ -2,6 +2,7 @@ import type { Editor } from '../../shell/bridge.ts';
 import type { ComputerSource } from './computer.ts';
 import type { AgentFiles } from './files.ts';
 import type { ProfileSource } from './profiles.ts';
+import type { RepositorySource } from './repositories.ts';
 import type { SandboxSource } from './sandbox.ts';
 import type { Store } from './store.ts';
 import type {
@@ -46,6 +47,7 @@ export interface Source {
   createAgent(spec: NewAgent): Promise<string>;
   profiles: ProfileSource;
   computer: ComputerSource;
+  repositories: RepositorySource;
   sandbox: SandboxSource;
   openWorkspaceAgent(command: string[]): Promise<void>;
   send(agent: string, text: string): void;

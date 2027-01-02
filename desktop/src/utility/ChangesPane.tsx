@@ -22,13 +22,14 @@ import { useStore } from '../model/store.ts';
 import type { Agent, ChangedFile, DiffLine, Workspace } from '../model/types.ts';
 import { openFirstFile, showTab, toggleFile } from '../model/ui.ts';
 import { type Standing, setViewed, standingOf, viewed, viewKey } from '../model/viewed.ts';
-import { useSource } from '../world.tsx';
+import { useSource, useWorld } from '../world.tsx';
 import { useAskTwice } from './ask-twice.ts';
 import { FindBar, marked, useFind } from './ChangesFind.tsx';
 import { ChangesMenu } from './ChangesMenu.tsx';
 import { ComparePicker } from './ComparePicker.tsx';
 import { EditorMenu } from './EditorMenu.tsx';
 import { Reload } from './Reload.tsx';
+import { RepositoryPicker } from './RepositoryPicker.tsx';
 
 const tags: Record<ChangedFile['status'], { word: string; tone: string }> = {
   new: { word: 'New', tone: 'new' },
@@ -171,6 +172,7 @@ function KeptNote({
   on: string | null;
   edit: () => void;
 }) {
+  const at = useRepositoryAt(agent);
   return (
     <div className="note kept" data-comment={comment.id}>
       <p>
@@ -180,12 +182,15 @@ function KeptNote({
       <Tool icon="edit" label="Change this comment" onClick={edit}>
         Edit
       </Tool>
-      <Tool icon="x" label="Remove this comment" onClick={() => removeComment(agent.id, comment.id)}>
+      <Tool icon="x" label="Remove this comment" onClick={() => removeComment(reviewOf(agent, at), comment.id)}>
         Remove
       </Tool>
     </div>
   );
 }
+
+const reviewOf = (agent: Agent, at: string | undefined) => (agent.mounts && at ? `${agent.id}/${at}` : agent.id);
+const useRepositoryAt = (agent: Agent) => useWorld((world) => world.workspaces[agent.id]?.at);
 
 function FileChanges({
   agent,
@@ -222,6 +227,7 @@ function FileChanges({
   show: () => void;
   mark: (text: string, line: number) => ReactNode;
 }) {
+  const at = useRepositoryAt(agent);
   const source = useSource();
   const [discarding, setDiscarding] = useState(false);
   const tag = tags[file.status];
@@ -237,6 +243,7 @@ function FileChanges({
   };
   const discards = useAskTwice(discard);
   const openInFiles = async () => {
+    if (agent.mounts) return revealFile(agent.id, `${at}/${file.path}`);
     const top = (await source.worktrees(agent.id).catch(() => null))?.find((each) => each.here)?.path;
     const place = agent.place.replace(/\/+$/, '');
     const under = top && place.startsWith(`${top}/`) ? `${place.slice(top.length + 1)}/` : '';
@@ -281,7 +288,7 @@ function FileChanges({
           write={write}
           changing={!!kept}
           add={(sendNow) => {
-            keepComment(agent.id, file.path, line, asking.text);
+            keepComment(reviewOf(agent, at), file.path, line, asking.text);
             ask(null);
             if (sendNow) send();
           }}
@@ -446,8 +453,9 @@ function ReviewBar({
   goTo: (comment: LineComment) => void;
   send: () => void;
 }) {
+  const at = useRepositoryAt(agent);
   const [open, setOpen] = useState(false);
-  const drops = useAskTwice(() => clearReview(agent.id));
+  const drops = useAskTwice(() => clearReview(reviewOf(agent, at)));
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -531,7 +539,7 @@ function ReviewBar({
                   small
                   icon="x"
                   label="Remove this comment"
-                  onClick={() => removeComment(agent.id, comment.id)}
+                  onClick={() => removeComment(reviewOf(agent, at), comment.id)}
                 />
               </div>
             ))
@@ -552,8 +560,10 @@ function nothingShown(
   if (workspace.repository === undefined) return { title: 'Reading the changes…', words: '' };
   if (workspace.repository === null)
     return {
-      title: 'Not a git repository',
-      words: `${agent.name}’s folder isn’t in a git repository, so there are no changes to compare. Its files are in Files.`,
+      title: agent.mounts ? 'No repository it may change' : 'Not a git repository',
+      words: agent.mounts
+        ? `${agent.name} only reads the repositories it has.`
+        : `${agent.name}’s folder isn’t in a git repository, so there are no changes to compare. Its files are in Files.`,
       files: true,
     };
   const kind = workspace.shown?.kind ?? 'all';
@@ -571,7 +581,10 @@ function nothingShown(
 
 function useViewed(agent: Agent, workspace: Workspace) {
   const files = workspace.changes;
-  const view = viewKey(workspace.shown, agent.base || workspace.base || '');
+  const view = viewKey(
+    workspace.shown,
+    `${agent.mounts ? `${workspace.at}:` : ''}${agent.base || workspace.base || ''}`,
+  );
   const marks = useStore(viewed, (all) => all[agent.id]?.views[view]);
   const standing = useMemo(() => new Map(files.map((file) => [file.path, standingOf(marks, file)])), [files, marks]);
   const tick = (path: string, on: boolean) => setViewed(agent.id, view, files, path, on);
@@ -579,8 +592,9 @@ function useViewed(agent: Agent, workspace: Workspace) {
 }
 
 function useReview(agent: Agent, files: ChangedFile[]) {
+  const at = useRepositoryAt(agent);
   const source = useSource();
-  const kept = useStore(reviews, (all) => all[agent.id]) ?? none;
+  const kept = useStore(reviews, (all) => all[reviewOf(agent, at)]) ?? none;
   const paths = useMemo(() => files.map((file) => file.path), [files]);
   const comments = useMemo(() => inOrder(kept, paths), [kept, paths]);
   const held = useMemo(() => {
@@ -589,10 +603,11 @@ function useReview(agent: Agent, files: ChangedFile[]) {
     return new Set(drawn.map((each) => each.id));
   }, [files, comments]);
   const send = () => {
-    const all = reviews.get()[agent.id] ?? none;
+    const all = reviews.get()[reviewOf(agent, at)] ?? none;
     if (!all.length) return;
-    source.send(agent.id, reviewMessage(all, paths));
-    clearReview(agent.id);
+    const message = reviewMessage(all, paths);
+    source.send(agent.id, agent.mounts && at ? `In the repository ${at}:\n\n${message}` : message);
+    clearReview(reviewOf(agent, at));
     toast(all.length === 1 ? `Sent to ${agent.name}` : `Sent ${all.length} comments to ${agent.name}`);
   };
   return { comments, held, send };
@@ -714,6 +729,7 @@ export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspac
       }}
     >
       <div className="tbar">
+        <RepositoryPicker agent={agent} />
         <ComparePicker agent={agent} workspace={workspace} />
         {files.length ? (
           <span className="tstat">
