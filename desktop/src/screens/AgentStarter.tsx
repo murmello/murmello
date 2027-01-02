@@ -27,6 +27,7 @@ import { StarterSandbox } from './StarterSandbox.tsx';
 const NO_PROFILES: Profile[] = [];
 const TERMINAL_RUNTIME = 'terminal';
 const TYPED_FOR = 200;
+const HOME = /^~?\/?$/;
 const CLOUD_HOME = /^\/home\/murmello\//;
 
 export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
@@ -85,7 +86,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
       if (current) setRepository(found);
     };
     if (here) source.repository(tidyFolder(folder)).then(answer, () => answer(null));
-    else answer(tidyFolder(folder));
+    else answer(HOME.test(folder.trim()) ? null : tidyFolder(folder));
     return () => {
       current = false;
     };
