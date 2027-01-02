@@ -1196,6 +1196,15 @@ export function createEngineSource(): Source {
         ? (shell()?.folders.thumbnail?.(path) ?? Promise.resolve(null))
         : Promise.resolve(null),
     branches: (folder) => shell()?.folders.branches(folder) ?? Promise.resolve({ current: null, branches: [] }),
+    async programs(names, machine) {
+      try {
+        const asked = new URLSearchParams({ names: names.join(',') });
+        const said = await call('GET', `/v1/programs?${asked}`, undefined, machine);
+        return { missing: strings(said, 'missing'), environment: string(said, 'environment') ?? null };
+      } catch {
+        return null;
+      }
+    },
     profiles: profileSource(),
     computer: computerSource(),
     repositories: repositorySource((agent, path) => {

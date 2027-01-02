@@ -25,6 +25,14 @@ export function commandFor(line: string): string[] {
   return SHELL_READS.test(typed) ? ['sh', '-c', typed] : splitCommand(typed);
 }
 
+const SETS_A_VARIABLE = /^(?:\w+=(?:"[^"]*"|'[^']*'|[^\s"'])*\s+)+/;
+const PROGRAM = /^(?!-)[\w@%+=:.-]+$|^\/[\w@%+=:./-]+$/;
+
+export function programIn(line: string): string | null {
+  const [first = ''] = splitCommand(line.trim().replace(SETS_A_VARIABLE, ''));
+  return PROGRAM.test(first) ? first : null;
+}
+
 export function isShell(command: string[]): boolean {
   const [program = '', flag, line] = command;
   if (!SHELL.test(program)) return false;

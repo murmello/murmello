@@ -41,6 +41,11 @@ export interface TerminalWait {
 export type BranchOutcome = 'done' | 'nothing' | 'refused';
 export type WorktreeOutcome = BranchOutcome | 'conflicts';
 
+export interface ProgramsFound {
+  missing: string[];
+  environment: string | null;
+}
+
 export interface Source {
   world: Store<World>;
   folders(typed: string, machine: string): Promise<{ folders: FoundFolder[]; indexing: boolean }>;
@@ -48,6 +53,7 @@ export interface Source {
   thumbnail?(agent: string, path: string): Promise<string | null>;
   branches(folder: string): Promise<{ current: string | null; branches: string[] }>;
   createAgent(spec: NewAgent): Promise<string>;
+  programs(names: string[], machine: string): Promise<ProgramsFound | null>;
   profiles: ProfileSource;
   computer: ComputerSource;
   repositories: RepositorySource;

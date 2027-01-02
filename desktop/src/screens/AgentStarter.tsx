@@ -229,7 +229,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
         whose={whose}
         pick={setChosen}
       />
-      <StarterList ready={ready} start={start} done={done} />
+      <StarterList machine={machine} ready={ready} start={start} done={done} />
     </div>
   );
 }
