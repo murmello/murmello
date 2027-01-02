@@ -5,10 +5,12 @@ import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
 import { useStore } from '../model/store.ts';
 import { closeSheet, ui } from '../model/ui.ts';
+import { useWorld } from '../world.tsx';
 import { Sheet } from './Sheet.tsx';
 
 const failures: Record<string, string> = {
   cookies_key_refused: 'macOS didn’t share the browser’s key, so its cookies can’t be read.',
+  machine_not_found: 'That computer isn’t in your list any more.',
   cookies_unreadable: 'That browser’s cookies couldn’t be read.',
   cookies_source_missing: 'That browser isn’t on this Mac any more.',
   cookies_blocked: 'macOS keeps that browser’s cookies from Murmello: allow it in Full Disk Access.',
@@ -27,7 +29,8 @@ function settled<T>(asked: Promise<T>): Promise<T> {
   ]);
 }
 
-function ImportCookies() {
+function ImportCookies({ machine }: { machine: string }) {
+  const where = useWorld((world) => world.machines.find((each) => each.id === machine)?.name ?? 'that computer');
   const web = shell()?.web;
   const [sources, setSources] = useState<CookieSource[] | null>(null);
   const [from, setFrom] = useState<CookieSource | null>(null);
@@ -84,14 +87,16 @@ function ImportCookies() {
     if (!web || !from || !chosen.size || bringing) return;
     setBringing(true);
     setProblem(null);
-    web.importCookies(from.id, [...chosen]).then(
+    web.importCookies(from.id, [...chosen], machine).then(
       (brought) => {
         setBringing(false);
         if ('failed' in brought) {
           setProblem(failures[brought.failed] ?? 'The cookies couldn’t be brought over.');
           return;
         }
-        toast(`Brought ${brought.done} ${brought.done === 1 ? 'cookie' : 'cookies'} over from ${nameOf(from)}`);
+        toast(
+          `Brought ${brought.done} ${brought.done === 1 ? 'cookie' : 'cookies'} from ${nameOf(from)} to the Web tabs of ${where}`,
+        );
         closeSheet();
       },
       () => {
@@ -109,8 +114,8 @@ function ImportCookies() {
           <h1>{from ? nameOf(from) : 'Import cookies'}</h1>
           <p>
             {from
-              ? 'The sites you tick open signed in here, as they are there.'
-              : 'Bring the cookies of another browser on this Mac, so its sites open signed in here.'}
+              ? `In the Web tabs of ${where}, the sites you tick open signed in, as they are there.`
+              : `Bring the cookies of another browser on this Mac, so its sites open signed in when you visit them in the Web tabs of ${where}.`}
           </p>
         </div>
       </header>
@@ -179,10 +184,10 @@ function ImportCookies() {
           {from
             ? keyed.has(from.browser)
               ? `macOS asks once to let Murmello use ${from.browser}’s key for its cookies.`
-              : 'Every agent’s Web tab shares these cookies.'
+              : `Every agent on ${where} shares these cookies. Other computers don’t get them.`
             : sources?.some((each) => each.blocked)
               ? 'Allow opens Full Disk Access: turn Murmello on there, then quit and open it again.'
-              : 'Every agent’s Web tab shares these cookies.'}
+              : `Every agent on ${where} shares these cookies. Other computers don’t get them.`}
         </small>
         {from ? (
           <>
@@ -208,10 +213,10 @@ function ImportCookies() {
 }
 
 export function ImportCookiesSheet() {
-  const open = useStore(ui, (state) => state.sheet?.kind === 'import-cookies');
+  const machine = useStore(ui, (state) => (state.sheet?.kind === 'import-cookies' ? state.sheet.machine : null));
   return (
-    <Sheet open={open} label="Import cookies" className="cookies">
-      {open ? <ImportCookies /> : null}
+    <Sheet open={machine !== null} label="Import cookies" className="cookies">
+      {machine !== null ? <ImportCookies machine={machine} /> : null}
     </Sheet>
   );
 }

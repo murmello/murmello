@@ -79,7 +79,7 @@ export const MOST_PANES = 4;
 export type Sheet =
   | { kind: 'add-machine' }
   | { kind: 'pair-phone' }
-  | { kind: 'import-cookies' }
+  | { kind: 'import-cookies'; machine: string }
   | { kind: 'find' }
   | { kind: 'command'; agent: string; view: CommandView };
 
@@ -344,8 +344,8 @@ export const setRenaming = (agent: string | null) =>
 
 export const openAddMachine = () => ui.set((state) => ({ ...state, peek: false, sheet: { kind: 'add-machine' } }));
 export const openPairPhone = () => ui.set((state) => ({ ...state, peek: false, sheet: { kind: 'pair-phone' } }));
-export const openImportCookies = () =>
-  ui.set((state) => ({ ...state, peek: false, sheet: { kind: 'import-cookies' } }));
+export const openImportCookies = (machine: string) =>
+  ui.set((state) => ({ ...state, peek: false, sheet: { kind: 'import-cookies', machine } }));
 
 export const setDraft = (agent: string, text: string) =>
   ui.set((state) => ({ ...state, drafts: { ...state.drafts, [agent]: text } }));

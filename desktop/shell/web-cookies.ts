@@ -275,7 +275,7 @@ function chromiumValue(plain: string, encrypted: string, key: Buffer, hashed: bo
 const sameSites = ['no_restriction', 'lax', 'strict'] as const;
 const fromChromium = (micro: number) => micro / 1_000_000 - 11_644_473_600;
 
-export async function importCookies(id: unknown, chosen: unknown, into: Session[]): Promise<Outcome<number>> {
+export async function importCookies(id: unknown, chosen: unknown, into: Session): Promise<Outcome<number>> {
   const source = found().find((each) => each.id === id);
   if (!source) return { failed: 'cookies_source_missing' };
   if (source.blocked) return { failed: 'cookies_blocked' };
@@ -361,11 +361,11 @@ export async function importCookies(id: unknown, chosen: unknown, into: Session[
   for (const cookie of cookies) {
     if (cookie.expirationDate !== undefined && cookie.expirationDate < now) continue;
     try {
-      await Promise.all(into.map((store) => store.cookies.set(cookie)));
+      await into.cookies.set(cookie);
       brought += 1;
     } catch {}
   }
-  await Promise.all(into.map((store) => store.cookies.flushStore().catch(() => undefined)));
+  await into.cookies.flushStore().catch(() => undefined);
   return { done: brought };
 }
 
@@ -379,15 +379,15 @@ function made(
   sameSite: number,
   expires: number | undefined,
 ): CookiesSetDetails {
-  const site = sameSites[sameSite] ?? 'unspecified';
+  const kept = sameSites[sameSite] ?? 'unspecified';
   return {
     url: `${secure ? 'https' : 'http'}://${hostOf(host)}${where}`,
     name,
     value,
     path: where,
-    secure: secure || site === 'no_restriction',
+    secure,
     httpOnly,
-    sameSite: site,
+    sameSite: kept === 'no_restriction' && !secure ? 'unspecified' : kept,
     ...(host.startsWith('.') ? { domain: host } : {}),
     ...(expires !== undefined ? { expirationDate: expires } : {}),
   };

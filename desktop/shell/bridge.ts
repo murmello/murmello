@@ -19,6 +19,15 @@ export interface WindowState {
 
 export type Outcome<T = null> = { done: T } | { failed: string };
 
+export type PageWant = 'camera' | 'microphone' | 'location' | 'notifications' | 'clipboard';
+
+export interface PageAsk {
+  id: number;
+  origin: string;
+  within: string | null;
+  wants: PageWant[];
+}
+
 export interface CookieSource {
   id: string;
   browser: string;
@@ -192,7 +201,9 @@ export interface ShellBridge {
     preview(machine: string, agent: string): Promise<string | null>;
     cookieSources(): Promise<CookieSource[]>;
     cookieSites(source: string): Promise<Outcome<CookieSite[]>>;
-    importCookies(source: string, sites: string[]): Promise<Outcome<number>>;
+    importCookies(source: string, sites: string[], machine: string): Promise<Outcome<number>>;
+    onAsks(listener: (asked: { page: number; asks: PageAsk[] }) => void): () => void;
+    answerAsk(id: number, allow: boolean): Promise<boolean>;
     openFullDiskAccess(): void;
   };
   widget(page: string): Promise<string | null>;
@@ -220,6 +231,8 @@ export const channel = {
   webCookieSources: 'web:cookie-sources',
   webCookieSites: 'web:cookie-sites',
   webImportCookies: 'web:import-cookies',
+  webAsks: 'web:asks',
+  webAnswerAsk: 'web:answer-ask',
   webFullDiskAccess: 'web:full-disk-access',
   githubState: 'github:state',
   githubConnect: 'github:connect',

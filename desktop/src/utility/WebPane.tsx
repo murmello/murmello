@@ -5,6 +5,8 @@ import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
 import { opening } from '../model/dev-servers.ts';
 import { addElement, pictureName, withPicture } from '../model/elements.ts';
+import { answerAsk, askWords, pageAsks } from '../model/page-asks.ts';
+import { useStore } from '../model/store.ts';
 import type { Agent } from '../model/types.ts';
 import { addToDraft, type TabId, tabsOf, ui, viewOf } from '../model/ui.ts';
 import type { BrowserSource, Port } from '../model/web.ts';
@@ -113,6 +115,9 @@ function LiveWeb({
   const [was] = useState(() => kept.get(key) ?? null);
   const far = browser.elsewhere(agent.id);
   const reached = useReached(agent.machine);
+  const machineName = useWorld(
+    (world) => world.machines.find((each) => each.id === agent.machine)?.name ?? 'this computer',
+  );
   const [ports, setPorts] = useState<Port[]>([]);
   const [listed, setListed] = useState(false);
   const [asleep, setAsleep] = useState(false);
@@ -381,6 +386,8 @@ function LiveWeb({
 
   const suggesting = ports.length > 0 && (focused || !text);
   const pageId = () => view.current?.id() ?? null;
+  const asks = useStore(pageAsks, (all) => all);
+  const ask = opened ? asks[pageId() ?? -1]?.[0] : undefined;
   const outside = () => {
     const url = view.current?.url();
     if (url && /^https?:/i.test(url)) browser.outside(url);
@@ -474,7 +481,7 @@ function LiveWeb({
           disabled={!opened}
           onClick={mentionPage}
         />
-        <WebMenu page={pageId} address={address} tools={tools} />
+        <WebMenu machine={agent.machine} machineName={machineName} page={pageId} address={address} tools={tools} />
       </div>
       {note ? (
         <p className="wnote" role="alert">
@@ -494,6 +501,17 @@ function LiveWeb({
               {each.process ? `${each.port} · ${each.process}` : each.port}
             </button>
           ))}
+        </div>
+      ) : null}
+      {ask ? (
+        <div className="wask" role="alertdialog" aria-label="The page asks for something" key={ask.id}>
+          <p>{askWords(ask, machineName)}</p>
+          <Button kind="sec" small onClick={() => answerAsk(ask, false)}>
+            Don’t allow
+          </Button>
+          <Button kind="sec" small onClick={() => answerAsk(ask, true)}>
+            Allow until you quit
+          </Button>
         </div>
       ) : null}
       <div className="view" hidden={!opened}>

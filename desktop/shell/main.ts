@@ -31,10 +31,11 @@ import { Issues } from './issues.ts';
 import { Machines } from './machines.ts';
 import { installMenu, menuReaches } from './menu.ts';
 import { Pairing } from './pairing.ts';
-import { Previews, partitionOf } from './previews.ts';
+import { Previews } from './previews.ts';
 import { Copies } from './viewer.ts';
-import { capturePage, clearWebData, guardWebviews, pageTitle, webSessions } from './web.ts';
+import { capturePage, clearWebData, guardWebviews, pageTitle, webSessionOf } from './web.ts';
 import { cookieSites, cookieSources, importCookies } from './web-cookies.ts';
+import { WebPermissions } from './web-permissions.ts';
 import { type Place, placeFile, placeOn } from './window-place.ts';
 
 const sources: NodeJS.ProcessEnv = app.isPackaged ? {} : process.env;
@@ -232,7 +233,7 @@ function tell(window: BrowserWindow, command: Command): void {
   else send();
 }
 
-let openPreviews: Previews | null = null;
+let webGuards: { previews: Previews; permissions: WebPermissions } | null = null;
 
 function createWindow(): BrowserWindow {
   const mac = process.platform === 'darwin';
@@ -268,7 +269,7 @@ function createWindow(): BrowserWindow {
       spellcheck: true,
     },
   });
-  if (openPreviews) guardWebviews(window.webContents, openPreviews);
+  if (webGuards) guardWebviews(window.webContents, webGuards.previews, webGuards.permissions);
   window.on('swipe', (_event, direction) => {
     if (direction === 'right' || direction === 'left') tell(window, direction === 'right' ? 'back' : 'forward');
   });
@@ -377,13 +378,14 @@ function serveDictation(): Dictation {
   return dictation;
 }
 
-function serve(machines: Machines, pairing: Pairing, copies: Copies, previews: Previews): void {
-  const others = () =>
-    machines
-      .list()
-      .map((each) => each.id)
-      .filter((id) => id !== 'this');
-  const stores = () => webSessions(others());
+function serve(
+  machines: Machines,
+  pairing: Pairing,
+  copies: Copies,
+  previews: Previews,
+  permissions: WebPermissions,
+): void {
+  const isListed = (id: unknown): id is string => machines.list().some((each) => each.id === id);
   const home = app.getPath('home');
   ipcMain.handle(channel.filesView, async (event, asked: unknown): Promise<Outcome<'viewer' | 'folder'>> => {
     const window = BrowserWindow.fromWebContents(event.sender);
@@ -441,7 +443,11 @@ function serve(machines: Machines, pairing: Pairing, copies: Copies, previews: P
   ipcMain.handle(channel.machinesRemove, (event, id: unknown) => {
     if (!fromInterface(event)) return { failed: 'machine_not_found' };
     const removed = machines.remove(id);
-    if ('done' in removed) void clearWebData([session.fromPartition(partitionOf(id as string))]);
+    if ('done' in removed) {
+      const store = webSessionOf(id as string);
+      permissions.forget([store]);
+      void clearWebData([store]);
+    }
     return removed;
   });
   ipcMain.handle(channel.machinesRetry, (event, id: unknown) => {
@@ -533,17 +539,26 @@ function serve(machines: Machines, pairing: Pairing, copies: Copies, previews: P
     writeFileSync(chosen.filePath, shot);
     return { done: chosen.filePath };
   });
-  ipcMain.handle(channel.webClearData, (event) => (fromInterface(event) ? clearWebData(stores()) : undefined));
+  ipcMain.handle(channel.webClearData, (event) => {
+    if (!fromInterface(event)) return undefined;
+    const stores = machines.list().map((each) => webSessionOf(each.id));
+    permissions.forget(stores);
+    return clearWebData(stores);
+  });
   ipcMain.handle(channel.webPreview, (event, machine: unknown, agent: unknown) => {
     if (!fromInterface(event) || typeof agent !== 'string') return null;
-    return others().some((id) => id === machine) ? previews.open(machine as string, agent) : null;
+    return machine !== 'this' && isListed(machine) ? previews.open(machine, agent) : null;
   });
   ipcMain.handle(channel.webCookieSources, (event) => (fromInterface(event) ? cookieSources() : []));
   ipcMain.handle(channel.webCookieSites, (event, source: unknown) =>
     fromInterface(event) ? cookieSites(source) : { failed: 'cookies_source_missing' },
   );
-  ipcMain.handle(channel.webImportCookies, (event, source: unknown, sites: unknown) =>
-    fromInterface(event) ? importCookies(source, sites, stores()) : { failed: 'cookies_source_missing' },
+  ipcMain.handle(channel.webImportCookies, (event, source: unknown, sites: unknown, machine: unknown) => {
+    if (!fromInterface(event)) return { failed: 'cookies_source_missing' };
+    return isListed(machine) ? importCookies(source, sites, webSessionOf(machine)) : { failed: 'machine_not_found' };
+  });
+  ipcMain.handle(channel.webAnswerAsk, (event, id: unknown, allow: unknown) =>
+    fromInterface(event) ? permissions.answer(id, allow) : true,
   );
   ipcMain.on(channel.webFullDiskAccess, (event) => {
     if (fromInterface(event))
@@ -610,8 +625,15 @@ if (!app.requestSingleInstanceLock()) {
       const token = url ? machines.tokenFor(url) : null;
       return url && token ? { url, token } : null;
     });
-    openPreviews = previews;
-    serve(machines, pairing, copies, previews);
+    const permissions = new WebPermissions(
+      (page, asks) => page.hostWebContents?.send(channel.webAsks, { page: page.id, asks }),
+      async (want) =>
+        process.platform !== 'darwin' || (want !== 'camera' && want !== 'microphone')
+          ? true
+          : systemPreferences.askForMediaAccess(want),
+    );
+    webGuards = { previews, permissions };
+    serve(machines, pairing, copies, previews, permissions);
     serveWidgets();
     const dictation = serveDictation();
     const issues = new Issues(path.join(app.getPath('userData'), 'issues.sealed'));

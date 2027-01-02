@@ -1,10 +1,11 @@
 import { type Session, session, type WebContents, webContents } from 'electron';
 import { isFarPartition, type Previews, partitionOf } from './previews.ts';
+import type { WebPermissions } from './web-permissions.ts';
 
 const WEB_PARTITION = 'persist:agent-web';
 
-export const webSessions = (machines: string[]): Session[] =>
-  [WEB_PARTITION, ...machines.map(partitionOf)].map((partition) => session.fromPartition(partition));
+export const webSessionOf = (machine: string): Session =>
+  session.fromPartition(machine === 'this' ? WEB_PARTITION : partitionOf(machine));
 
 const TALLEST = 16_000;
 
@@ -74,7 +75,7 @@ export async function clearWebData(stores: Session[]): Promise<void> {
 
 const isWeb = (url: string) => /^https?:\/\//i.test(url);
 
-export function guardWebviews(window: WebContents, previews: Previews): void {
+export function guardWebviews(window: WebContents, previews: Previews, permissions: WebPermissions): void {
   window.on('will-attach-webview', (event, preferences, params) => {
     delete preferences.preload;
     preferences.nodeIntegration = false;
@@ -82,9 +83,11 @@ export function guardWebviews(window: WebContents, previews: Previews): void {
     preferences.contextIsolation = true;
     preferences.sandbox = true;
     preferences.webSecurity = true;
+    preferences.disableHtmlFullscreenWindowResize = true;
     const asked = params.partition ?? '';
     if (!isFarPartition(asked)) params.partition = WEB_PARTITION;
-    else if (!previews.isOpen(asked)) event.preventDefault();
+    else if (!previews.isOpen(asked)) return event.preventDefault();
+    permissions.guard(session.fromPartition(params.partition ?? WEB_PARTITION));
     if (!isWeb(params.src ?? '') && params.src !== 'about:blank') event.preventDefault();
   });
   window.on('did-attach-webview', (_event, page) => {

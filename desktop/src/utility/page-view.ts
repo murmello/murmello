@@ -84,6 +84,24 @@ function webview(heard: PageHeard, partition: string): PageView {
     const moved = event as Event & { url: string; isMainFrame: boolean };
     if (moved.isMainFrame) heard.moved(moved.url);
   });
+  let full = false;
+  let leaving: number | undefined;
+  const leaveTogether = () => {
+    window.clearTimeout(leaving);
+    leaving = window.setTimeout(() => {
+      if (full || document.fullscreenElement !== element) return;
+      void document.exitFullscreen().catch(() => undefined);
+      leaveTogether();
+    }, 1500);
+  };
+  element.addEventListener('enter-html-full-screen', () => {
+    full = true;
+  });
+  element.addEventListener('leave-html-full-screen', () => {
+    full = false;
+    leaveTogether();
+  });
+  element.addEventListener('fullscreenchange', leaveTogether);
   element.addEventListener('did-start-loading', () => heard.loading(true));
   element.addEventListener('did-stop-loading', () => heard.loading(false));
   element.addEventListener('did-fail-load', (event) => {

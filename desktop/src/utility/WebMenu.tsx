@@ -21,7 +21,19 @@ export interface WebTool {
   run: () => void;
 }
 
-export function WebMenu({ page, address, tools }: { page: () => number | null; address: string; tools: WebTool[] }) {
+export function WebMenu({
+  machine,
+  machineName,
+  page,
+  address,
+  tools,
+}: {
+  machine: string;
+  machineName: string;
+  page: () => number | null;
+  address: string;
+  tools: WebTool[];
+}) {
   const web = shell()?.web;
   const settings = useStore(webSettings, (all) => all);
   const [open, setOpen] = useState(false);
@@ -182,7 +194,12 @@ export function WebMenu({ page, address, tools }: { page: () => number | null; a
             {address ? row('copy', 'Copy link', null, act(copy)) : null}
             {address && web ? row('camera', 'Save screenshot', 'All of the page', act(save)) : null}
             {address ? <hr /> : null}
-            {row('download', 'Import cookies…', 'From another browser on this Mac', act(openImportCookies))}
+            {row(
+              'download',
+              'Import cookies…',
+              `From a browser on this Mac, for the Web tabs of ${machineName}`,
+              act(() => openImportCookies(machine)),
+            )}
             {web
               ? row(
                   'x',
