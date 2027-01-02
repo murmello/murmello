@@ -51,6 +51,8 @@ export interface UI {
   sidebar: 'open' | 'closed';
   peek: boolean;
   narrow: boolean;
+  phone: boolean;
+  phonePanel: string | null;
   utility: boolean;
   utilityFull: boolean;
   utilityWidth: number;
@@ -122,6 +124,8 @@ export function initialUI(first: Route, saved: Partial<UI> = {}): UI {
     panes: panesKept(saved.panes),
     panels: Object.fromEntries(Object.entries(saved.panels ?? {}).filter(([, shown]) => typeof shown === 'boolean')),
     narrow: false,
+    phone: false,
+    phonePanel: null,
     utility: saved.utility !== false,
     utilityFull: false,
     utilityWidth: Math.min(UTILITY.max, Math.max(UTILITY.min, width)),
@@ -292,6 +296,7 @@ export const go = (route: Route) =>
     route,
     peek: false,
     utilityFull: false,
+    phonePanel: route.screen === 'agent' && state.phonePanel === route.agent ? state.phonePanel : null,
     ...(sameRoute(state.route, route) ? {} : { past: [...state.past, state.route].slice(-TRAIL), ahead: [] }),
   }));
 
@@ -379,6 +384,9 @@ export const setPeek = (peek: boolean) =>
 export const setNarrow = (narrow: boolean) =>
   ui.set((state) => (state.narrow === narrow ? state : { ...state, narrow, peek: false }));
 
+export const setPhone = (phone: boolean) =>
+  ui.set((state) => (state.phone === phone ? state : { ...state, phone, phonePanel: null }));
+
 export const AGENT_DRAG = 'application/x-murmello-agent';
 
 function panesKept(saved: unknown): Panes | null {
@@ -449,16 +457,21 @@ export function closePane(agent: string): void {
   });
 }
 
-export const panelShown = (state: UI, agent: string): boolean => state.panels[agent] ?? state.utility;
+export const panelShown = (state: UI, agent: string): boolean =>
+  state.phone ? state.phonePanel === agent : (state.panels[agent] ?? state.utility);
 
 const showPanel = (agent: string) =>
-  ui.set((state) => (panelShown(state, agent) ? state : { ...state, panels: { ...state.panels, [agent]: true } }));
+  ui.set((state) => {
+    if (panelShown(state, agent)) return state;
+    return state.phone ? { ...state, phonePanel: agent } : { ...state, panels: { ...state.panels, [agent]: true } };
+  });
 
 export function toggleUtility(agent?: string): void {
   ui.set((state) => {
     const whose = agent ?? (state.route.screen === 'agent' ? state.route.agent : null);
     if (!whose) return { ...state, utility: !state.utility, utilityFull: false };
     const shown = !panelShown(state, whose);
+    if (state.phone) return { ...state, phonePanel: shown ? whose : null, utilityFull: false };
     return { ...state, panels: { ...state.panels, [whose]: shown }, utilityFull: false };
   });
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../kit.tsx';
 import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
+import { webPage } from '../lib/web.ts';
 import type { Agent } from '../model/types.ts';
 import { go, setRenaming } from '../model/ui.ts';
 import { askToDelete } from '../screens/Ending.tsx';
@@ -51,6 +52,7 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
     if (what === 'finder') source.showFolder?.(agent.id);
     if (what === 'open') go({ screen: 'agent', agent: agent.id });
     if (what === 'rename') setRenaming(agent.id);
+    if (what === 'share') webPage()?.share?.(agent);
   };
   return (
     <Picker
@@ -60,6 +62,7 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
       onPick={run}
       options={[
         ...(alone ? [] : [{ id: 'open', name: 'Open alone', icon: 'expand' }]),
+        ...(webPage()?.share ? [{ id: 'share', name: 'Share…', note: 'A link to watch it', icon: 'eye' }] : []),
         { id: 'rename', name: 'Rename', icon: 'edit' },
         ...(source.showFolder && agent.machine === 'this'
           ? [{ id: 'finder', name: 'Show its folder in Finder', icon: 'folder' }]

@@ -18,6 +18,7 @@ import {
 } from '../lib/speak.ts';
 import { agoWords } from '../lib/time.ts';
 import { toast } from '../lib/toast.tsx';
+import { webPage } from '../lib/web.ts';
 import { useOffersComputer } from '../model/computer-access.ts';
 import { createStore, useStore } from '../model/store.ts';
 import { FONT, SCROLLBACKS, setTerminal, terminalSettings } from '../model/terminal-settings.ts';
@@ -38,6 +39,7 @@ const themes: { id: Appearance; name: string }[] = [
 ];
 
 const tabs = [
+  'account',
   'general',
   'agents',
   'connections',
@@ -50,6 +52,7 @@ const tabs = [
 ] as const;
 type Tab = (typeof tabs)[number];
 const TAB_NAMES: Record<Tab, string> = {
+  account: 'Account',
   general: 'General',
   agents: 'Agents',
   connections: 'Connections',
@@ -398,6 +401,9 @@ function Shortcuts() {
   );
 }
 
+const SHELL_ONLY: readonly Tab[] = ['connections', 'issues', 'hooks', 'experimental'];
+const offered = (tab: Tab) => (webPage() ? !SHELL_ONLY.includes(tab) : tab !== 'account');
+
 const settingsTab = createStore<Tab>('general');
 
 export function showSettings(tab: Tab): void {
@@ -406,6 +412,7 @@ export function showSettings(tab: Tab): void {
 }
 
 export function Settings() {
+  const Account = webPage()?.Account;
   const tab = useStore(settingsTab, (state) => state);
   return (
     <div className="isles">
@@ -413,7 +420,7 @@ export function Settings() {
         <header className="ih under-corner">
           <h2>Settings</h2>
           <div className="seg settings-tabs" role="tablist" aria-label="Settings">
-            {tabs.map((each) => (
+            {tabs.filter(offered).map((each) => (
               <button
                 type="button"
                 role="tab"
@@ -431,6 +438,7 @@ export function Settings() {
         </header>
         <div className="cbody">
           <div id="settings-page" role="tabpanel" aria-labelledby={`settings-${tab}`}>
+            {tab === 'account' && Account ? <Account /> : null}
             {tab === 'general' ? <General /> : null}
             {tab === 'agents' ? <AgentKinds /> : null}
             {tab === 'connections' ? <ConnectionsSettings /> : null}

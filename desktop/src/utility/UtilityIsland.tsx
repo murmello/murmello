@@ -13,6 +13,7 @@ import { cx, Icon, IconButton, Light, type Tone, useDismiss } from '../kit.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
 import { placeBy, showAsPopover } from '../lib/place.ts';
 import { capture } from '../lib/pointer.ts';
+import { offersTab } from '../lib/web.ts';
 import { useOffersComputer } from '../model/computer-access.ts';
 import { openShell } from '../model/run-in-shell.ts';
 import { useStore } from '../model/store.ts';
@@ -126,7 +127,7 @@ function AddMenu({ agent, open, close }: { agent: Agent; open: TabId[]; close: (
       </span>
     </button>
   );
-  const more = allTabs.filter((kind) => !open.includes(kind) && (kind !== 'computer' || offered));
+  const more = allTabs.filter((kind) => !open.includes(kind) && offersTab(kind) && (kind !== 'computer' || offered));
   const opened = new Set(open.map(kindOf));
   const again = [
     opened.has('terminal')
@@ -170,7 +171,7 @@ export function Launcher({ agent }: { agent: Agent | null }) {
   const [menu, setMenu] = useState(false);
   const corner = useRef<HTMLDivElement>(null);
   useDismiss(corner, menu, () => setMenu(false));
-  const shown = tools.filter(({ kind }) => kind !== 'computer' || offered);
+  const shown = tools.filter(({ kind }) => offersTab(kind) && (kind !== 'computer' || offered));
   return (
     <div className="ustack">
       <section className="isle uisle upper launcher" aria-label="Utility panel">

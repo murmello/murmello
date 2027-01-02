@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useState } from 'react';
 import { Icon } from '../kit.tsx';
 import { shell } from '../lib/shell.ts';
+import { webPage } from '../lib/web.ts';
 import { useStore } from '../model/store.ts';
 import { closeSheet, go, ui } from '../model/ui.ts';
 import { asked } from './Machines.tsx';
@@ -95,9 +96,10 @@ function AddMachineForm() {
 
 export function AddMachineSheet() {
   const open = useStore(ui, (state) => state.sheet?.kind === 'add-machine');
+  const Form = webPage()?.AddMachine;
   return (
     <Sheet open={open} label="Add a machine" className="compose">
-      {open ? <AddMachineForm /> : null}
+      {open ? Form ? <Form done={closeSheet} /> : <AddMachineForm /> : null}
     </Sheet>
   );
 }

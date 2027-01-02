@@ -47,7 +47,7 @@ export const TONES = {
   brightWhite: '--term-bright-white',
 } as const;
 
-function look() {
+export function look() {
   return Object.fromEntries(Object.entries(TONES).map(([name, token]) => [name, colourOf(token)])) as Record<
     keyof typeof TONES,
     string

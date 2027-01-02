@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { homeMachine } from '../engine/client.ts';
 import { Icon, IconButton } from '../kit.tsx';
 import { commandFor } from '../lib/command.ts';
 import { Picker } from '../lib/Picker.tsx';
@@ -26,10 +27,10 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const folders = useStore(ui, (state) => state.folders);
   const machines = useWorld((world) => world.machines);
   const reached = machines.filter((each) => each.state === 'ready');
-  const [machine, setMachine] = useState('this');
+  const [machine, setMachine] = useState(homeMachine);
   const here = machine === 'this';
   const kinds = startable(useStore(agentKinds, (state) => state));
-  const [folder, setFolder] = useState(folders.this?.[0] ?? '~');
+  const [folder, setFolder] = useState(folders[machine]?.[0] ?? '~');
   const [several, setSeveral] = useState<RepositoryNamed[] | null>(null);
   const pickMachine = (next: string) => {
     setSeveral(null);

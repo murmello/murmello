@@ -6,7 +6,7 @@ import type {
   ComputerStep,
   ComputerWatcher,
 } from '../model/computer.ts';
-import { agentPath, call, EngineError, socket } from './client.ts';
+import { agentPath, call, EngineError, type EngineSocket, socket } from './client.ts';
 import { type Json, number, object, objects, string } from './json.ts';
 
 const AGAIN = 1200;
@@ -77,7 +77,7 @@ const stepOf = (said: Json): ComputerStep => ({
 });
 
 function watch(agent: string, watcher: ComputerWatcher): () => void {
-  let open: WebSocket | null = null;
+  let open: EngineSocket | null = null;
   let soon: number | undefined;
   let over = false;
   const connect = () => {
@@ -92,7 +92,7 @@ function watch(agent: string, watcher: ComputerWatcher): () => void {
     link.onmessage = ({ data }) => {
       if (over) return;
       if (typeof data !== 'string') {
-        watcher.picture(data as Blob);
+        watcher.picture(data instanceof Blob ? data : new Blob([data as ArrayBuffer]));
         return;
       }
       const said = JSON.parse(data) as Json;

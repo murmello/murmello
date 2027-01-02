@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { homeMachine } from '../engine/client.ts';
 import { Button, IconButton } from '../kit.tsx';
 import { toast } from '../lib/toast.tsx';
 import {
@@ -18,7 +19,6 @@ import { COMMAND_LENGTH, setWorkspaceCommand, workspaceCommand } from '../model/
 import { useSource } from '../world.tsx';
 
 const NO_PROFILES: Profile[] = [];
-const HERE = 'this';
 
 function Kind({ kind, at, count, fresh }: { kind: AgentKind; at: number; count: number; fresh: boolean }) {
   const named = kindName(kind);
@@ -122,7 +122,8 @@ export function AgentKinds() {
   const source = useSource();
   const kinds = useStore(agentKinds, (state) => state);
   const [fresh, setFresh] = useState<string | null>(null);
-  const listed = useKept<Profile[]>(profilesKept(HERE), () => source.profiles.list(HERE), { lasting: true });
+  const home = homeMachine();
+  const listed = useKept<Profile[]>(profilesKept(home), () => source.profiles.list(home), { lasting: true });
   const profiles = (listed.value ?? NO_PROFILES).filter((each) => !each.workspace);
   return (
     <>

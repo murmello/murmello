@@ -1,0 +1,80 @@
+.side-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgba(16, 18, 22, 0.28);
+}
+@media (max-width: 640px) {
+  :root {
+    --gap: 6px;
+  }
+  .win {
+    padding: max(var(--gap), env(safe-area-inset-top)) var(--gap) max(var(--gap), env(safe-area-inset-bottom));
+  }
+  .topbar,
+  .settings-tabs {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topbar > *,
+  .settings-tabs > * {
+    flex: none;
+  }
+  .topbar > .chip {
+    flex: none;
+    max-width: 46vw;
+  }
+  .settings .list.rows.form li {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .settings .list.rows.form li > .k {
+    flex: 0 0 100%;
+    width: 100%;
+  }
+  .settings .list.rows.form li > .k + * {
+    flex: 1 1 200px;
+  }
+  .settings > .ih {
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding-block: 8px;
+  }
+  .settings-tabs {
+    max-width: 100%;
+  }
+  .isles:has(> .inbox) {
+    flex-direction: column;
+  }
+  .win .stage .inbox {
+    flex: none;
+    width: auto;
+    max-height: 42%;
+  }
+  .isles:has(> .ucol > .ustack):not(.util-closed) > :is(.talk, .resizer) {
+    display: none;
+  }
+  .isles:not(.util-closed) > .ucol,
+  .isles:not(.util-closed) > .ucol > .ustack {
+    width: 100% !important;
+    min-width: 0;
+  }
+  dialog.sheet {
+    max-width: calc(100vw - 16px);
+  }
+  .ib {
+    min-width: 34px;
+    min-height: 34px;
+  }
+  .side .row,
+  .item,
+  .foot .btn {
+    min-height: 40px;
+  }
+  .field input,
+  .composer textarea {
+    font-size: 16px !important;
+  }
+}

@@ -1,4 +1,4 @@
-import { EngineClient, EngineError as Refused } from '@murmello/client';
+import { EngineClient, type EngineOptions, EngineError as Refused } from '@murmello/client';
 import type { MachineView } from '../../shell/bridge.ts';
 import { shell } from '../lib/shell.ts';
 import { errorWords } from '../model/words.ts';
@@ -9,21 +9,38 @@ export class EngineError extends Error {
   }
 }
 
+export type EngineSocket = Pick<
+  WebSocket,
+  'readyState' | 'close' | 'onopen' | 'onmessage' | 'onclose' | 'onerror' | 'binaryType'
+> & { send(data: string | ArrayBuffer | Uint8Array<ArrayBuffer>): void };
+
+export interface Reach {
+  fetch: NonNullable<EngineOptions['fetch']>;
+  WebSocket: (url: string) => EngineSocket;
+}
+
+export interface MachineSource {
+  list(): Promise<MachineView[]>;
+  onChange(listener: (machines: MachineView[]) => void): () => void;
+  reach?(machine: string): Reach | null;
+}
+
 const clients = new Map<string, EngineClient>();
+let source: MachineSource | null = null;
 
 let machines: MachineView[] = [];
 const listeners = new Set<(machines: MachineView[]) => void>();
 const agentMachine = new Map<string, string>();
 
-export async function followMachines(): Promise<MachineView[]> {
-  const shellNow = shell();
-  if (!shellNow) return machines;
+export async function followMachines(from: MachineSource | null = shell()?.machines ?? null): Promise<MachineView[]> {
+  if (!from) return machines;
+  source = from;
   const take = (now: MachineView[]) => {
     machines = now;
     for (const listener of [...listeners]) listener(now);
   };
-  shellNow.machines.onChange(take);
-  take(await shellNow.machines.list());
+  from.onChange(take);
+  take(await from.list());
   return machines;
 }
 
@@ -35,6 +52,8 @@ export function onMachines(listener: (machines: MachineView[]) => void): () => v
 }
 
 export const machinesNow = (): MachineView[] => machines;
+export const homeMachine = (): string =>
+  machines.some((each) => each.id === 'this') ? 'this' : (machines.find((each) => each.url)?.id ?? 'this');
 export const machineUrl = (machine: string): string | null => machines.find((each) => each.id === machine)?.url ?? null;
 export const placeAgent = (agent: string, machine: string) => agentMachine.set(agent, machine);
 export const machineOfAgent = (agent: string): string => agentMachine.get(agent) ?? 'this';
@@ -42,7 +61,7 @@ export const machineOfAgent = (agent: string): string => agentMachine.get(agent)
 function machineFor(path: string, machine?: string): string {
   if (machine) return machine;
   const agent = /^\/v1\/agents\/([^/?]+)/.exec(path)?.[1];
-  return agent ? machineOfAgent(decodeURIComponent(agent)) : 'this';
+  return agent ? machineOfAgent(decodeURIComponent(agent)) : homeMachine();
 }
 
 export function engineOf(machine: string): EngineClient | null {
@@ -50,7 +69,7 @@ export function engineOf(machine: string): EngineClient | null {
   if (!url) return null;
   let client = clients.get(url);
   if (!client) {
-    client = new EngineClient({ url });
+    client = new EngineClient({ url, ...source?.reach?.(machine) });
     clients.set(url, client);
   }
   return client;
@@ -74,9 +93,12 @@ export async function call(
   }
 }
 
-export function socket(path: string, machine?: string): WebSocket | null {
-  const url = machineUrl(machineFor(path, machine));
-  return url ? new WebSocket(`${url.replace(/^http/, 'ws')}${path}`) : null;
+export function socket(path: string, machine?: string): EngineSocket | null {
+  const on = machineFor(path, machine);
+  const url = machineUrl(on);
+  if (!url) return null;
+  const address = `${url.replace(/^http/, 'ws')}${path}`;
+  return source?.reach?.(on)?.WebSocket(address) ?? new WebSocket(address);
 }
 
 export const agentPath = (agent: string, rest = '') => `/v1/agents/${encodeURIComponent(agent)}${rest}`;

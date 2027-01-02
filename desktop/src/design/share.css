@@ -1,0 +1,64 @@
+.shared {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--gap) var(--gap);
+  background: var(--ground);
+}
+.shared-top {
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+}
+.shared-top .logo {
+  width: 17px;
+  height: 15px;
+  flex: none;
+}
+.shared-top h1 {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.shared-top small {
+  color: var(--t3);
+  white-space: nowrap;
+}
+.shared-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.shared-body > .tabs {
+  flex: none;
+  padding: 8px;
+  border-bottom: var(--hair) solid var(--line);
+}
+.shared-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.shared-pane[hidden] {
+  display: none;
+}
+.watched .thost {
+  overflow: auto;
+}
+@media (max-width: 640px) {
+  .shared-until {
+    display: none;
+  }
+}
+.shared-over {
+  flex: none;
+  margin: 0 0 var(--gap);
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--well);
+}

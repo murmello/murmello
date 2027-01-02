@@ -1,4 +1,12 @@
-import { type DragEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  type DragEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { AgentMark, cx, Icon, IconButton, Keys, toneClass } from '../kit.tsx';
 import { openContextMenu } from '../lib/ContextMenu.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
@@ -30,11 +38,13 @@ import { Logo } from './Logo.tsx';
 
 let leaving = 0;
 const peek = {
-  onPointerEnter: () => {
+  onPointerEnter: ({ pointerType }: PointerEvent) => {
+    if (pointerType === 'touch') return;
     window.clearTimeout(leaving);
     setPeek(true);
   },
-  onPointerLeave: () => {
+  onPointerLeave: ({ pointerType }: PointerEvent) => {
+    if (pointerType === 'touch') return;
     window.clearTimeout(leaving);
     leaving = window.setTimeout(() => setPeek(false), 220);
   },

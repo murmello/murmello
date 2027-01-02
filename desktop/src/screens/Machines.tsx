@@ -5,6 +5,7 @@ import { AgentMark, Button, Icon, State, type Tone } from '../kit.tsx';
 import { Picker } from '../lib/Picker.tsx';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
+import { webPage } from '../lib/web.ts';
 import { useKept } from '../model/kept.ts';
 import { createStore, useStore } from '../model/store.ts';
 import type { Machine } from '../model/types.ts';
@@ -192,6 +193,23 @@ export function RemoteAccess({ machine }: { machine: Machine }) {
   );
 }
 
+const placeWords = (machine: Machine) =>
+  machine.kind === 'this'
+    ? 'Where this window runs'
+    : machine.kind === 'cloud'
+      ? `Connected through ${location.host}`
+      : `Over SSH, as ${machine.host}`;
+
+const retry = (machine: Machine) =>
+  machine.kind === 'cloud' ? webPage()?.machines.retry(machine.id) : void shell()?.machines.retry(machine.id);
+
+function removeMachine(machine: Machine): void {
+  if (machine.kind !== 'cloud') return void asked(shell()?.machines.remove(machine.id));
+  webPage()
+    ?.machines.remove(machine.id)
+    .catch(() => toast(`${machine.name} couldn’t be removed.`));
+}
+
 function MachineCard({ machine }: { machine: Machine }) {
   const all = useWorld((world) => world.agents);
   const agents = all.filter((agent) => agent.machine === machine.id);
@@ -199,9 +217,10 @@ function MachineCard({ machine }: { machine: Machine }) {
   const [renaming, setRenaming] = useState(false);
   const [removing, setRemoving] = useState(false);
   const here = machine.kind === 'this';
+  const cloud = machine.kind === 'cloud';
   const pick = (what: string) => {
     if (what === 'rename') setRenaming(true);
-    if (what === 'retry') void shell()?.machines.retry(machine.id);
+    if (what === 'retry') retry(machine);
     if (what === 'key') void copyKey(machine);
     if (what === 'remove') setRemoving(true);
   };
@@ -213,7 +232,7 @@ function MachineCard({ machine }: { machine: Machine }) {
         </span>
         <div className="grow">
           <Name machine={machine} editing={renaming} done={() => setRenaming(false)} />
-          <small className="clip">{here ? 'Where this window runs' : `Over SSH, as ${machine.host}`}</small>
+          <small className="clip">{placeWords(machine)}</small>
         </div>
         <State tone={stateTones[machine.state]}>{stateWords[machine.state]}</State>
         <Picker
@@ -222,17 +241,21 @@ function MachineCard({ machine }: { machine: Machine }) {
           value={null}
           onPick={pick}
           options={[
-            { id: 'rename', name: 'Rename', icon: 'edit' },
+            ...(cloud ? [] : [{ id: 'rename', name: 'Rename', icon: 'edit' }]),
             ...(here
               ? []
               : [
                   { id: 'retry', name: 'Connect again', icon: 'reload' },
-                  {
-                    id: 'key',
-                    name: 'Copy this computer’s key',
-                    note: 'To add to its authorized_keys by hand',
-                    icon: 'copy',
-                  },
+                  ...(cloud
+                    ? []
+                    : [
+                        {
+                          id: 'key',
+                          name: 'Copy this computer’s key',
+                          note: 'To add to its authorized_keys by hand',
+                          icon: 'copy',
+                        },
+                      ]),
                   { id: 'remove', name: 'Remove', note: 'Its agents run on there', icon: 'x' },
                 ]),
           ]}
@@ -244,7 +267,7 @@ function MachineCard({ machine }: { machine: Machine }) {
           <Button kind="quiet" small onClick={() => setRemoving(false)}>
             Keep it
           </Button>
-          <Button kind="sec" small className="danger" onClick={() => void asked(shell()?.machines.remove(machine.id))}>
+          <Button kind="sec" small className="danger" onClick={() => removeMachine(machine)}>
             Remove
           </Button>
         </div>
@@ -264,7 +287,7 @@ function MachineCard({ machine }: { machine: Machine }) {
           ) : null}
           {machine.needs === 'engine' ? <UpdateEngine machine={machine} /> : null}
           {here ? null : (
-            <Button kind="quiet" small onClick={() => void shell()?.machines.retry(machine.id)}>
+            <Button kind="quiet" small onClick={() => retry(machine)}>
               Try again
             </Button>
           )}

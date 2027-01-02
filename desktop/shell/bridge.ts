@@ -102,7 +102,7 @@ export interface EngineReach {
 export interface MachineView {
   id: string;
   name: string;
-  kind: 'this' | 'ssh';
+  kind: 'this' | 'ssh' | 'cloud';
   host: string | null;
   url: string | null;
   state: 'connecting' | 'ready' | 'failed';

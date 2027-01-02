@@ -439,7 +439,7 @@ export interface World {
 export interface Machine {
   id: string;
   name: string;
-  kind: 'this' | 'ssh';
+  kind: 'this' | 'ssh' | 'cloud';
   host: string | null;
   state: 'connecting' | 'ready' | 'failed';
   problem: string | null;

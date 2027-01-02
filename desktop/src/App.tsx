@@ -11,6 +11,7 @@ import { installSwipe } from './lib/swipe.ts';
 import { applyTheme } from './lib/theme.ts';
 import { Toasts } from './lib/toast.tsx';
 import { installTooltips } from './lib/tooltip.ts';
+import { offersTab } from './lib/web.ts';
 import { offersComputer } from './model/computer-access.ts';
 import { openShell } from './model/run-in-shell.ts';
 import type { Source } from './model/source.ts';
@@ -32,6 +33,8 @@ import {
   type Route,
   seeOpen,
   setNarrow,
+  setPeek,
+  setPhone,
   showTab,
   sidebarHidden,
   tabsOf,
@@ -58,6 +61,7 @@ import { TopBar } from './window/TopBar.tsx';
 import { useSource } from './world.tsx';
 
 const NARROW = '(max-width: 1099px)';
+const PHONE = '(max-width: 640px)';
 
 function run(command: Command): void {
   const { sheet } = ui.get();
@@ -138,6 +142,7 @@ function pageKey(key: PageKey, source: Source): boolean {
       showTab(agent, 'changes');
       return true;
     case 'show-web':
+      if (!offersTab('web')) return false;
       showTab(agent, 'web');
       return true;
     case 'show-computer': {
@@ -150,6 +155,7 @@ function pageKey(key: PageKey, source: Source): boolean {
       showTab(agent, 'pr');
       return true;
     case 'show-issues':
+      if (!offersTab('issues')) return false;
       showTab(agent, 'issues');
       return true;
     case 'show-workspace':
@@ -228,11 +234,15 @@ function useWindow(source: Source): void {
       }),
     );
 
-    const narrow = window.matchMedia(NARROW);
-    const narrowed = () => setNarrow(narrow.matches);
-    narrowed();
-    narrow.addEventListener('change', narrowed);
-    stops.push(() => narrow.removeEventListener('change', narrowed));
+    for (const [query, tell] of [
+      [window.matchMedia(NARROW), setNarrow],
+      [window.matchMedia(PHONE), setPhone],
+    ] as const) {
+      const changed = () => tell(query.matches);
+      changed();
+      query.addEventListener('change', changed);
+      stops.push(() => query.removeEventListener('change', changed));
+    }
 
     if (around) {
       root.classList.add('in-shell');
@@ -275,11 +285,13 @@ export function App() {
   useKeptPages();
   const hidden = useStore(ui, sidebarHidden);
   const peek = useStore(ui, (state) => state.peek);
+  const phone = useStore(ui, (state) => state.phone);
   const route = useStore(ui, (state) => state.route);
   return (
     <div className={cx('win', hidden && 'side-closed', hidden && peek && 'side-peek')}>
       <Corner />
       <Sidebar />
+      {phone && peek ? <div className="side-shade" aria-hidden="true" onPointerDown={() => setPeek(false)} /> : null}
       <main className="stage">
         <TopBar />
         <Screen route={route} />

@@ -18,9 +18,7 @@ import type {
   Agent,
   AgentStatus,
   Branch,
-  ChangedFile,
   ChangesShown,
-  DiffLine,
   EndedAgent,
   GitWorktree,
   PullRequestBrief,
@@ -37,6 +35,7 @@ import type {
 import { agentsShown, noteFinished, noticeKey, rememberFolder, setNoticeAside, ui } from '../model/ui.ts';
 import type { BrowserSource } from '../model/web.ts';
 import { errorWords } from '../model/words.ts';
+import { changesOf } from './changes.ts';
 import { conversationOf } from './chat.ts';
 import {
   agentPath,
@@ -44,6 +43,7 @@ import {
   EngineError,
   engineOf,
   engineOfAgent,
+  homeMachine,
   machineOfAgent,
   machinesNow,
   onMachines,
@@ -80,39 +80,6 @@ const ms = (iso: string | undefined): number | null => {
 const shellNumber = (name: string) => (name === 'shell' ? 1 : Number(name.slice(6)) || 1);
 const shellName = (number: number) => (number === 1 ? 'shell' : `shell-${number}`);
 const shellTitle = (name: string) => (name === 'shell' ? 'Shell' : `Shell ${shellNumber(name)}`);
-
-function changesOf(changes: Json | undefined): ChangedFile[] {
-  return objects(changes, 'files').map((file) => {
-    const lines: DiffLine[] = [];
-    const hunks: { header: string; at: number }[] = [];
-    for (const hunk of objects(file, 'hunks')) {
-      hunks.push({ header: string(hunk, 'header') ?? '', at: lines.length });
-      let old = number(hunk, 'oldStart') ?? 0;
-      let now = number(hunk, 'newStart') ?? 0;
-      for (const line of objects(hunk, 'lines')) {
-        const text = string(line, 'text') ?? '';
-        const kind = string(line, 'kind');
-        if (kind === 'added') lines.push({ kind: 'plus', n: now++, text });
-        else if (kind === 'removed') lines.push({ kind: 'minus', n: old++, text });
-        else {
-          lines.push({ kind: 'same', n: now, text });
-          old++;
-          now++;
-        }
-      }
-    }
-    const status = string(file, 'status');
-    return {
-      path: string(file, 'path') ?? '',
-      status: status === 'added' ? 'new' : status === 'deleted' ? 'deleted' : 'edited',
-      added: number(file, 'additions') ?? 0,
-      removed: number(file, 'deletions') ?? 0,
-      lines,
-      ...(hunks.length ? { hunks } : {}),
-      ...(file.cut === true ? { cut: true } : {}),
-    };
-  });
-}
 
 function branchesOf(listed: Json | undefined): Branch[] {
   const current = string(listed, 'current');
@@ -336,7 +303,7 @@ export function createEngineSource(): Source {
       (record) =>
         onWorkspace(record) &&
         string(record, 'state') !== 'ended' &&
-        recordMachine.get(string(record, 'id') ?? '') === 'this',
+        recordMachine.get(string(record, 'id') ?? '') === homeMachine(),
     );
     const all = sorted.filter((record) => !onWorkspace(record));
     const ended = all.filter((record) => string(record, 'state') === 'ended');
@@ -365,7 +332,7 @@ export function createEngineSource(): Source {
       watching = window.setTimeout(readRuntimes, 2000);
   }
   async function readRuntimes() {
-    const runtimes = runtimesOf(await call('GET', '/v1/runtimes', undefined, 'this').catch(() => null));
+    const runtimes = runtimesOf(await call('GET', '/v1/runtimes', undefined, homeMachine()).catch(() => null));
     if (!runtimes.length) return;
     world.set((state) => ({ ...state, runtimes }));
     watchRuntimes(runtimes);
@@ -387,7 +354,7 @@ export function createEngineSource(): Source {
       const days = number(engine, 'endedKeptDays');
       if (days) keptDays.set(machine, days);
       else keptDays.delete(machine);
-      if (machine === 'this') {
+      if (machine === homeMachine()) {
         const listed = runtimesOf(runtimes);
         world.set((state) => ({
           ...state,
@@ -406,7 +373,7 @@ export function createEngineSource(): Source {
       showAgents();
       for (const agent of shownAgents()) if (!world.get().workspaces[agent]) void readWorkspace(agent);
     } catch (error) {
-      if (machine === 'this')
+      if (machine === homeMachine())
         world.set((state) => ({ ...state, engine: { reached: false, problem: says(error), version: null } }));
     }
   }
@@ -498,6 +465,7 @@ export function createEngineSource(): Source {
     }));
   }
 
+  let home = homeMachine();
   function machinesChanged(views: MachineView[]) {
     for (const view of views) {
       const held = links.get(view.id);
@@ -514,7 +482,10 @@ export function createEngineSource(): Source {
         forget(machine);
         showAgents();
       }
-    const here = views.find((view) => view.id === 'this');
+    const before = home;
+    home = homeMachine();
+    if (home !== before && links.has(home)) void readAll(home);
+    const here = views.find((view) => view.id === home);
     world.set((state) => ({
       ...state,
       engine: { ...state.engine, reached: !!here?.url, problem: here?.problem ?? null },
@@ -1156,10 +1127,10 @@ export function createEngineSource(): Source {
       showAgents();
     }),
     async openWorkspaceAgent(command) {
-      const said = await call('POST', '/v1/workspace-agent', { command }, 'this');
+      const said = await call('POST', '/v1/workspace-agent', { command }, homeMachine());
       const agent = object(said, 'agent');
       if (!agent || !string(agent, 'id')) throw new EngineError('invalid_request');
-      keep(agent, 'this');
+      keep(agent, homeMachine());
       showAgents();
     },
     async createAgent(spec) {
@@ -1172,7 +1143,7 @@ export function createEngineSource(): Source {
               finish: spec.worktree.finish,
               ...(spec.worktree.method ? { method: spec.worktree.method } : {}),
             };
-      const machine = spec.machine ?? 'this';
+      const machine = spec.machine ?? homeMachine();
       const made = await call(
         'POST',
         '/v1/agents',
@@ -1214,11 +1185,11 @@ export function createEngineSource(): Source {
       noteSent(agent);
     },
     async setRuntimeUpdate(runtime, auto) {
-      await call('PUT', `/v1/runtimes/${encodeURIComponent(runtime)}/update`, { auto }, 'this');
+      await call('PUT', `/v1/runtimes/${encodeURIComponent(runtime)}/update`, { auto }, homeMachine());
       await readRuntimes();
     },
     async checkRuntimeUpdate(runtime) {
-      await call('POST', `/v1/runtimes/${encodeURIComponent(runtime)}/update`, undefined, 'this');
+      await call('POST', `/v1/runtimes/${encodeURIComponent(runtime)}/update`, undefined, homeMachine());
       await readRuntimes();
     },
     answer(agent, ask, answer) {

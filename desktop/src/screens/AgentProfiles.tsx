@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useCallback, useId, useState } from 'react';
 import { SigningIn, useSignIn } from '../agent/ProfileSignIn.tsx';
+import { homeMachine } from '../engine/client.ts';
 import { Button, Empty, Icon, State, type Tone } from '../kit.tsx';
 import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
@@ -350,8 +351,8 @@ function Profiles({ machine, making, close }: { machine: string; making: boolean
 
 export function AgentProfiles() {
   const reached = useWorld((world) => world.machines).filter((each) => each.state === 'ready');
-  const [picked, setPicked] = useState('this');
-  const machine = reached.some((each) => each.id === picked) ? picked : 'this';
+  const [picked, setPicked] = useState(homeMachine);
+  const machine = reached.some((each) => each.id === picked) ? picked : homeMachine();
   const [making, setMaking] = useState(false);
   return (
     <div className="isles">
