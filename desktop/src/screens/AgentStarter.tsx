@@ -100,11 +100,15 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
     );
   }, [machine, profiles]);
   const [sets, setSets] = useState<FolderSandbox | null>(null);
+  const [setsRead, setSetsRead] = useState<{ of: string; whole: boolean } | null>(null);
+  const asked = `${machine}:${folder}`;
   const [chosen, setChosen] = useState<SandboxLevel | null>(null);
   useEffect(() => {
     let current = true;
     const answer = (found: FolderSandbox | null) => {
-      if (current) setSets(found);
+      if (!current) return;
+      setSets(found);
+      setSetsRead({ of: `${machine}:${folder}`, whole: found !== null });
     };
     const look = () => source.sandbox.folder(tidyFolder(folder) || '~/', machine).then(answer, () => answer(null));
     const wait = window.setTimeout(look, TYPED_FOR);
@@ -117,13 +121,15 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const { limits, whose, known } = useLimits(machine);
   const least = leastOf(limits);
   const usual = startedWith(machine, sets);
+  const remembered = usual !== null && (usual !== 'off' || setsRead?.whole === true);
   const level = levelFor(sets, chosen ?? usual, several !== null, least);
   const stands = level === 'off' ? null : (unavailable.value ?? sets?.problem ?? null);
   const broken = level === 'off' && sets?.file ? sets.problem : null;
   const [starting, setStarting] = useState(false);
 
   const apart = started.apart && repository !== null;
-  const ready = Boolean(folder.trim()) && known && !starting && !stands && several?.length !== 0;
+  const ready =
+    Boolean(folder.trim()) && known && setsRead?.of === asked && !starting && !stands && several?.length !== 0;
 
   const start = (line: string) => {
     if (!ready) return;
@@ -139,7 +145,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
         worktree:
           apart && !several ? { base: 'current', branch: '', finish: started.finish, method: started.method } : false,
         command: commandFor(line),
-        ...(chosen || usual || several || least !== 'off' ? { sandbox: level === 'off' ? false : level } : {}),
+        ...(chosen || remembered || several || least !== 'off' ? { sandbox: level === 'off' ? false : level } : {}),
       })
       .then(
         (agent) => {
