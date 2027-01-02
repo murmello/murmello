@@ -41,10 +41,12 @@ a command of yours.
   committed. An agent can also be linked to another, to read its changes and nothing else of it.
 - **Several repositories.** An agent in a sandbox can work in several at once, each to change or only to read, and ask you
   for another while it works. A list of them can be kept as a set.
-- **An agent that leads others.** You can let a sandboxed agent see, start and message others. It can't answer or approve
-  anything, and you can stop all it started. Off until you turn it on for that agent.
+- **An agent that leads others.** You can let a sandboxed agent see, start and message others. It can't answer or
+  approve anything, and you can stop all it started. Off until you turn it on for that agent, and not yet tried with a
+  real coding agent leading.
 - **Its work beside it.** Next to an agent are its changes, with their diffs, commits and pushes, its terminals, its
-  files, a web view of what it builds, its pull request and the issues of your tracker.
+  files, a web view of what it builds, its pull request and the issues of your tracker. The web view also opens what an
+  agent serves on a machine reached over SSH, so far tried with a Linux one.
 - **A Workspace agent.** A side chat that sees the agents on this computer and can direct them.
 - **Your own sign-in.** Agents run signed in as you are on the machine they work on. A profile keeps settings and a
   sign-in of its own, so work and personal accounts stay apart.
@@ -56,7 +58,8 @@ a command of yours.
   server, so scripts and other agents can run a fleet. It comes with the engine.
 
 The engine can also confine an agent to its folder and hold its network traffic to the domains you allow. _New agent_
-offers it, and a repository can set it for itself in `.murmello/sandbox.toml`. The app then shows what confines the agent
+offers it, and a repository can set it for itself in `.murmello/sandbox.toml`. Where a machine has limits, _New agent_
+says what they are and whose before you start. The app then shows what confines the agent
 in its _Sandbox_ tab, and asks you there and in _Needs you_ when it wants to reach a new domain or its repository asks for
 more. The [engine's README](https://github.com/murmello/murmello-engine#sandboxed-agents) describes the sandbox.
 
@@ -67,9 +70,14 @@ open on it: under _Settings_, _This computer_, you paste a join code, name the c
 other devices may do. What passes between them is encrypted, and the server can't read it. The page also shows the
 limits that an organization set for the computer.
 
-The same interface then runs in a browser. There you also share an agent, by a link to watch or with a team, and set up
-environments to start machines from. This app has no screen for those, and doesn't list the machines of your cloud
-account: it reaches other machines over SSH.
+The same interface then runs in a browser. There you also:
+
+- share an agent, by a link to watch or with a team, and let teammates start their own from it;
+- let an agent lead others on more of your machines;
+- set up environments to start machines from.
+
+This app has no screen for those, and doesn't list the machines of your cloud account: it reaches other machines over
+SSH. The browser, in turn, lists the servers an agent runs but can't open their pages yet.
 
 Under _Settings_, _General_, a computer that joined can send its server a daily count of how many agents worked and how
 many were sandboxed. It is off until you turn it on.
