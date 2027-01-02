@@ -38,10 +38,16 @@ export function waitsOf(agent: Agent): string[] {
     ...(agent.waitingRepositories ?? []).map((each) => `Asks for the repository ${each.asked}`),
     ...(agent.waitingSandbox ? ['Its repository asks for more'] : []),
     ...(agent.waitingTerminals ?? []).map(({ session }) =>
-      session === 'agent' ? 'Waits for your answer' : 'A program in its shell waits for you',
+      session === 'agent' ? (agent.heldTask?.asks ?? 'Waits for your answer') : 'A program in its shell waits for you',
     ),
   ];
   return waits.length || agent.status !== 'needs-you' ? waits : ['Waits for your answer'];
+}
+
+export function unsentWords(why: string): string {
+  if (why === 'ended') return 'Its program ended before it could take it.';
+  if (why === 'declined') return 'You answered no, so it went back to its list of sessions.';
+  return 'It may be in its terminal already. Look there before you send it again.';
 }
 
 export function nowWords(agent: Agent, shown: ShownStatus): string {
@@ -49,6 +55,7 @@ export function nowWords(agent: Agent, shown: ShownStatus): string {
     const [first = '', ...more] = waitsOf(agent);
     return more.length ? `${first}, and ${more.length} more` : first;
   }
+  if (agent.heldTask) return agent.heldTask.unsent ? 'Your task wasn’t sent' : 'Starting';
   if (shown === 'failed') return agent.failure || 'Its turn failed';
   if (shown === 'working') return agent.starting ? 'Starting' : agent.doing || statusWords.working;
   return statusWords[shown];

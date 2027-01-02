@@ -2,6 +2,7 @@ import { agentRouteSchemas, agentRoutes } from './agent-routes.ts';
 import { ceilingRoutes } from './ceiling-routes.ts';
 import { cloudRoutes } from './cloud-routes.ts';
 import { computerRoutes } from './computer-routes.ts';
+import { countRoutes } from './count-routes.ts';
 import { egressRoutes } from './egress-routes.ts';
 import { engineRoutes } from './engine-routes.ts';
 import { linkRoutes } from './link-routes.ts';
@@ -18,6 +19,7 @@ export * from './cloud-routes.ts';
 export * from './command.ts';
 export * from './computer-routes.ts';
 export * from './conversation.ts';
+export * from './count-routes.ts';
 export * from './egress-routes.ts';
 export * from './engine-routes.ts';
 export * from './link-routes.ts';
@@ -42,6 +44,7 @@ export const routes = [
   ...linkRoutes,
   ...ceilingRoutes,
   ...cloudRoutes,
+  ...countRoutes,
 ];
 
 export const routeSchemas = agentRouteSchemas;

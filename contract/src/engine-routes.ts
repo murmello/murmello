@@ -31,6 +31,11 @@ export const caller = named(
       .describe(
         'The account of whoever calls through the tunnel, as a key the person’s root trusts signed it, never as the relay says; null when nothing signed says so, and for every caller that didn’t come through it',
       ),
+    home: z
+      .boolean()
+      .describe(
+        'Whether this computer is the caller’s own: it then sees what was started here. false through the tunnel for a computer of an organization or of someone else, and for one whose join token named no person, which joins again to learn it',
+      ),
   }),
   'Caller',
   'Who is calling, and what it may do.',

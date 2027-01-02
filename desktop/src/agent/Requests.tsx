@@ -1,6 +1,8 @@
 import { Button, Icon } from '../kit.tsx';
+import { toast } from '../lib/toast.tsx';
+import { unsentWords } from '../model/fleet.ts';
 import { domainWords, egressAnswers, HELD_WORDS } from '../model/sandbox.ts';
-import type { Agent, EgressWait } from '../model/types.ts';
+import type { Agent, EgressWait, HeldTask } from '../model/types.ts';
 import { go, showTab } from '../model/ui.ts';
 import { useSource } from '../world.tsx';
 
@@ -32,13 +34,56 @@ export function DomainRequest({ agent, asked }: { agent: Agent; asked: EgressWai
   );
 }
 
+export function HeldTaskBanner({ task, starting = false }: { task: HeldTask; starting?: boolean }) {
+  const first = task.text.trim().split('\n')[0] ?? '';
+  return (
+    <section className="banner warn asks" aria-label={task.unsent ? 'Its task wasn’t sent' : 'Its task waits'}>
+      <Icon name="terminal" />
+      <div className="grow">
+        <span>
+          {task.unsent ? (
+            'Your task wasn’t sent'
+          ) : task.asks ? (
+            <>It asks first: {task.asks}</>
+          ) : starting ? (
+            'It is still starting'
+          ) : (
+            'It asks you something first'
+          )}
+        </span>
+        <small>
+          {task.unsent
+            ? unsentWords(task.unsent)
+            : starting
+              ? 'Your task is sent by itself once it is ready.'
+              : 'Answer in its terminal. Your task is sent by itself after that.'}
+        </small>
+        <small className="held-task">{first}</small>
+        {task.unsent ? (
+          <div className="asks-answers">
+            <Button
+              kind="sec"
+              small
+              onClick={() => void navigator.clipboard.writeText(task.text).then(() => toast('Task copied.'))}
+            >
+              Copy the task
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 export function SessionRequests({ agent }: { agent: Agent }) {
   const waiting = agent.waitingEgress ?? [];
   const repositories = agent.waitingRepositories ?? [];
   const asks = agent.waitingSandbox;
-  if (!waiting.length && !repositories.length && !asks) return null;
+  const task = agent.heldTask;
+  if (!waiting.length && !repositories.length && !asks && !task) return null;
   return (
     <div className="session-asks">
+      {task ? <HeldTaskBanner task={task} starting={!task.asks && agent.status !== 'needs-you'} /> : null}
       {waiting.map((asked) => (
         <DomainRequest agent={agent} asked={asked} key={asked.id} />
       ))}

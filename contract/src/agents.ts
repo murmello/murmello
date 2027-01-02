@@ -216,6 +216,30 @@ export const machineId = z
   .regex(/^m_[a-z2-7]{32}$/)
   .describe('A machine, as its workspace names it');
 
+export const unsentReasons = ['ended', 'declined', 'not-shown', 'interrupted'] as const;
+export const heldMessage = named(
+  z.object({
+    id: z.string(),
+    text: z.string(),
+    since: z.string().describe('When the engine took it'),
+    asks: z
+      .string()
+      .optional()
+      .describe(
+        'What its program asks, in its own words; absent when only its terminal says it (the agent is `waiting-user`), or when it is still starting',
+      ),
+    sending: z.literal(true).optional().describe('The question is over, and it is being typed in'),
+    unsent: z
+      .enum(unsentReasons)
+      .optional()
+      .describe(
+        'It was not sent and will not be, and why. `ended`: the program ended first, as it does when told no. `declined`: the person turned the question down, and the program went to its list of sessions. `not-shown`: the program did not take it in, or read no key for two minutes; its text may be there unsent. `interrupted`: the engine stopped while typing it, so look before sending it again',
+      ),
+  }),
+  'HeldMessage',
+  'A message a terminal agent’s program could not take yet, because it asks the person something first or is still starting.',
+);
+
 export const agentRecord = named(
   z.object({
     id: agentId,
@@ -291,6 +315,11 @@ export const agentRecord = named(
       .array(repositoryQuestion)
       .optional()
       .describe('The repositories it asks for; absent when none. Only an agent with a `workspace`'),
+    heldMessage: heldMessage
+      .optional()
+      .describe(
+        'The message that waits for its program’s question to be answered, or was not sent after all (`unsent`); that stays until another message goes in. Only a terminal agent',
+      ),
     notices: z.array(agentNotice),
     sandbox: z
       .boolean()

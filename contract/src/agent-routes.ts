@@ -383,7 +383,7 @@ export const messageWhen = z
 export const delivery = z
   .enum(['turn', 'handed', 'held', 'duplicate'])
   .describe(
-    '`turn`: the agent was idle, and a turn started for it. `handed`: given to the running turn; if the turn ends without reading it, it waits as `held` does. `held`: it waits in the conversation (`state.held`) until no turn runs and nothing waits on the person, then goes as a turn; Stop drops it, said in a notice. `duplicate`: a message with that id was taken already, and nothing happened',
+    '`turn`: the agent was idle, and a turn started for it. `handed`: given to the running turn; if the turn ends without reading it, it waits as `held` does. `held`: it waits in the conversation (`state.held`) until no turn runs and nothing waits on the person, then goes as a turn; Stop drops it, said in a notice; for a terminal agent, in its `heldMessage`. `duplicate`: a message with that id was taken already, and nothing happened',
   );
 export const sendMessageRequest = named(
   z
@@ -503,7 +503,7 @@ export const typeInTerminalRequest = named(
         .boolean()
         .optional()
         .describe(
-          'For the first words to a program that has only just started: waits for it to read the keyboard, then up to six seconds for it to say it is idle or done, then types. One that doesn’t read the keyboard within 18 seconds is refused as `terminal_unavailable`, with nothing typed. A program that doesn’t report its status itself gets Return only once its terminal shows the text; where it doesn’t, that is refused as `terminal_waiting`',
+          'For the first words to a program that has only just started: waits for it to read the keyboard, then up to six seconds for it to say it is idle or done, then types. One that doesn’t read the keyboard within 18 seconds is refused as `terminal_unavailable`, with nothing typed. With `submit`, to a terminal agent’s own program that is slower still or asks the person something first, it is held as `sendMessage` holds it. A program that doesn’t report its status itself gets Return only once its terminal shows the text; where it doesn’t, that is refused as `terminal_waiting`',
         ),
     })
     .strict(),
@@ -1430,7 +1430,7 @@ export const agentRoutes: readonly Route[] = [
     group: live,
     summary: 'Sends an agent a message without a connection; it is never refused for a turn running',
     description:
-      'The message goes in now when the agent is idle (a turn starts, waking the agent), is handed to the running turn, or waits until the conversation is idle (`delivery`). A message that waits is kept by the conversation, across restarts, so whoever sent it needn’t stay. Needs `send`, and from another computer `start` too for an agent never started, since the message brings it up (refused `forbidden` without it). To a terminal agent the text is typed into its program and Return pressed, as `typeInTerminal` does: `turn` when its program wasn’t working, `handed` when it was, and nothing is held. With `when: idle` the engine waits a few seconds for its program to say it is ready, then types, as `whenReady` does.',
+      'The message goes in now when the agent is idle (a turn starts, waking the agent), is handed to the running turn, or waits until the conversation is idle (`delivery`). A message that waits is kept by the conversation, across restarts, so whoever sent it needn’t stay. Needs `send`, and from another computer `start` too for an agent never started, since the message brings it up (refused `forbidden` without it). To a terminal agent the text is typed into its program and Return pressed, as `typeInTerminal` does: `turn` when its program wasn’t working, `handed` when it was. With `when: idle` the engine waits a few seconds for its program to say it is ready, then types, as `whenReady` does; while the program asks the person something first, such as whether to trust the folder, or doesn’t read the keyboard after 18 seconds, nothing is typed and the message is `held` in the agent’s `heldMessage`, sent by itself once the question is answered or the program reads. One is held at a time: another is refused `terminal_waiting`.',
     params: agentPath,
     body: sendMessageRequest,
     answers: { 202: messageSent },
@@ -1526,7 +1526,7 @@ export const agentRoutes: readonly Route[] = [
       'For what is sent to a terminal agent from somewhere other than its screen: another screen of an app, another machine, a phone. Typing over the terminal’s own connection (`openTerminal`) is unchanged. Needs `terminal`, as opening it does. A terminal that isn’t open is not opened.',
     params: terminalPath,
     body: typeInTerminalRequest,
-    answers: { 204: null },
+    answers: { 202: messageSent, 204: null },
     refusals: [
       agentNotFound,
       terminalNotFound,

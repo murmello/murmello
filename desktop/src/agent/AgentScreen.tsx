@@ -30,7 +30,7 @@ import { AgentName } from './AgentName.tsx';
 import { AgentTerminal } from './AgentTerminal.tsx';
 import { Chat } from './Chat.tsx';
 import { FolderNoticeBanner } from './FolderNotice.tsx';
-import { SessionRequests } from './Requests.tsx';
+import { HeldTaskBanner, SessionRequests } from './Requests.tsx';
 import { SessionFacts } from './SessionFacts.tsx';
 
 const empty: Conversation = { entries: [], working: null };
@@ -90,6 +90,11 @@ function EndedScreen({ id }: { id: string }) {
             {starting ? 'Starting' : 'Start again'}
           </Button>
         </header>
+        {ended.heldTask ? (
+          <div className="session-asks">
+            <HeldTaskBanner task={ended.heldTask} />
+          </div>
+        ) : null}
         {program ? (
           <Empty icon="terminal" title="Its program ended">
             Start it again to run <span className="mono">{commandShown(program)}</span> in its folder.

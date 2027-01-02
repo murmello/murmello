@@ -24,6 +24,7 @@ export interface Agent {
   waitingRepositories?: RepositoryWait[];
   mounts?: MountedRepository[];
   waitingSandbox?: RepositoryAsks;
+  heldTask?: HeldTask;
   worktree: boolean;
   stackedOn?: string;
   reads?: string[];
@@ -36,6 +37,12 @@ export interface Agent {
   profile?: string;
   command?: string[];
   computer?: { app: string; state: ComputerNow };
+}
+
+export interface HeldTask {
+  text: string;
+  asks: string | null;
+  unsent: string | null;
 }
 
 export interface EgressWait {
@@ -429,6 +436,7 @@ export interface EndedAgent {
   holds: 'changes' | 'commits' | null;
   removedAt: number | null;
   command?: string[];
+  heldTask?: HeldTask;
 }
 
 export interface World {

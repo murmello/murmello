@@ -21,6 +21,7 @@ import type {
   ChangesShown,
   EndedAgent,
   GitWorktree,
+  HeldTask,
   PullRequestBrief,
   PullRequestInfo,
   PullRequestShown,
@@ -207,6 +208,7 @@ export function createEngineSource(): Source {
     const waitingSandbox = asks && !ui.get().setAside.includes(noticeKey(id, asks.mark)) ? asks : null;
     const waitingRepositories = repositoryWaitsOf(record);
     const mounts = mountsOf(record);
+    const heldTask = heldTaskOf(record);
     const inApp = object(record, 'computer');
     const inAppNow = computerNow(string(inApp, 'state'));
     const status: AgentStatus =
@@ -255,6 +257,7 @@ export function createEngineSource(): Source {
       ...(waitingRepositories.length ? { waitingRepositories } : {}),
       ...(mounts.length ? { mounts } : {}),
       ...(waitingSandbox ? { waitingSandbox } : {}),
+      ...(heldTask ? { heldTask } : {}),
       worktree: !!worktree,
       ...(stackedOn ? { stackedOn } : {}),
       ...(reads.length ? { reads } : {}),
@@ -274,7 +277,18 @@ export function createEngineSource(): Source {
     };
   }
 
+  function heldTaskOf(record: Json): HeldTask | undefined {
+    const held = object(record, 'heldMessage');
+    if (!held || held.sending === true) return undefined;
+    return {
+      text: string(held, 'text') ?? '',
+      asks: string(held, 'asks') ?? null,
+      unsent: string(held, 'unsent') ?? null,
+    };
+  }
+
   function endedOf(record: Json): EndedAgent {
+    const heldTask = heldTaskOf(record);
     const id = string(record, 'id') ?? '';
     const endedAt = ms(string(record, 'endedAt')) ?? ms(string(record, 'updatedAt'));
     const unlanded = string(record, 'unlanded');
@@ -293,6 +307,7 @@ export function createEngineSource(): Source {
       holds,
       removedAt: holds || !days || endedAt === null ? null : endedAt + days * DAY,
       ...(command.length ? { command } : {}),
+      ...(heldTask?.unsent ? { heldTask } : {}),
     };
   }
 
@@ -421,8 +436,11 @@ export function createEngineSource(): Source {
       const record = object(event, 'agent');
       const id = string(record, 'id');
       if (!record || !id) return;
-      const was = string(records.get(id), 'state');
+      const before = records.get(id);
+      const was = string(before, 'state');
       keep(record, machine);
+      if (before && heldTaskOf(record)?.unsent === 'ended' && !heldTaskOf(before)?.unsent)
+        toast(`${string(record, 'name') ?? id} ended, so your task wasn’t sent. It’s kept in Archived.`, 8000);
       const now = string(record, 'state');
       if (was !== now) lookAtSandbox(id);
       if (now === 'ended') toRestart.delete(id);
