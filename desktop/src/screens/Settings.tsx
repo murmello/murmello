@@ -32,6 +32,7 @@ import { EnvironmentsSettings } from './Environments.tsx';
 import { Hooks } from './SettingsAccess.tsx';
 import { AgentKinds } from './SettingsAgents.tsx';
 import { ComputerSettings } from './SettingsComputer.tsx';
+import { DailyCount } from './SettingsCounts.tsx';
 import { IssueActions } from './SettingsIssues.tsx';
 
 const themes: { id: Appearance; name: string }[] = [
@@ -214,6 +215,7 @@ function General() {
           }
         />
       </li>
+      <DailyCount />
       <li>
         <span className="k">Build</span>
         <span className="grow clip quiet">

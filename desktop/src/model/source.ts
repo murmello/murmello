@@ -1,5 +1,6 @@
 import type { Editor } from '../../shell/bridge.ts';
 import type { ComputerSource } from './computer.ts';
+import type { CountsSource } from './counts.ts';
 import type { AgentFiles } from './files.ts';
 import type { LeadSource } from './leads.ts';
 import type { ProfileSource } from './profiles.ts';
@@ -51,6 +52,7 @@ export interface Source {
   repositories: RepositorySource;
   sandbox: SandboxSource;
   leads: LeadSource;
+  counts: CountsSource;
   openWorkspaceAgent(command: string[]): Promise<void>;
   send(agent: string, text: string): void;
   answer(agent: string, ask: string, answer: Answer): void;

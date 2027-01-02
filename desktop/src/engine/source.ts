@@ -51,6 +51,7 @@ import {
   socket,
 } from './client.ts';
 import { computerNow, computerSource } from './computer.ts';
+import { countsSource } from './counts.ts';
 import { type Json, number, object, objects, string, strings } from './json.ts';
 import { leadSource, leadsOf, startedByOf } from './leads.ts';
 import { profileSource } from './profiles.ts';
@@ -1145,6 +1146,7 @@ export function createEngineSource(): Source {
       lookIn(agent, path, true);
       void readWorkspace(agent);
     }),
+    counts: countsSource,
     sandbox: sandboxSource(act, noteConfinement, (agent, mark) => {
       setNoticeAside(agent, mark);
       showAgents();
