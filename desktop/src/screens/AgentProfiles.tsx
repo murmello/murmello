@@ -350,7 +350,7 @@ function Profiles({ machine, making, close }: { machine: string; making: boolean
 }
 
 export function AgentProfiles() {
-  const reached = useWorld((world) => world.machines).filter((each) => each.state === 'ready');
+  const reached = useWorld((world) => world.machines).filter((each) => each.state === 'ready' && !each.guest);
   const [picked, setPicked] = useState(homeMachine);
   const machine = reached.some((each) => each.id === picked) ? picked : homeMachine();
   const [making, setMaking] = useState(false);

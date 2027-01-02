@@ -9,14 +9,14 @@ const LARGEST = 14;
 const SMALLEST = 5;
 const AGAIN = 1500;
 
-interface Screen {
+export interface Screen {
   write(data: Uint8Array): void;
   size(cols: number, rows: number): void;
   reset(): void;
   dispose(): void;
 }
 
-async function draw(host: HTMLElement): Promise<Screen> {
+export async function drawScreen(host: HTMLElement): Promise<Screen> {
   const [{ Terminal }, { Unicode11Addon }] = await Promise.all([
     import('@xterm/xterm'),
     import('@xterm/addon-unicode11'),
@@ -119,7 +119,7 @@ export function WatchedTerminal({ agent, name, over }: { agent: string; name: st
         soon = window.setTimeout(open, AGAIN);
       };
     };
-    draw(place).then(
+    drawScreen(place).then(
       (made) => {
         if (over) return made.dispose();
         screen = made;

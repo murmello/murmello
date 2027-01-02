@@ -370,7 +370,7 @@ function MachineCard({ machine }: { machine: Machine }) {
 }
 
 export function Machines() {
-  const machines = useWorld((world) => world.machines);
+  const machines = useWorld((world) => world.machines).filter((each) => !each.guest);
   const asking = useStore(signingIn, (state) => state);
   const signing = machines.find((machine) => machine.id === asking && machine.kind === 'ssh');
   return (

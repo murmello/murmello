@@ -23,11 +23,40 @@ const TABS = [
 
 const until = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+export function Watched({ agent, name, over }: { agent: string; name: string; over: boolean }) {
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('terminal');
+  return (
+    <section className="isle grow shared-body">
+      <div className="tabs" role="tablist" aria-label="What to watch">
+        {TABS.map((each) => (
+          <button
+            type="button"
+            role="tab"
+            className={cx('tab', tab === each.id && 'on')}
+            aria-selected={tab === each.id}
+            key={each.id}
+            onClick={() => setTab(each.id)}
+          >
+            {each.name}
+          </button>
+        ))}
+      </div>
+      <div className="shared-pane" hidden={tab !== 'terminal'}>
+        <WatchedTerminal agent={agent} name={name} over={over} />
+      </div>
+      {tab === 'changes' ? (
+        <div className="shared-pane uisle">
+          <WatchedChanges agent={agent} />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 export function SharedSession({ machine, agent, expires }: { machine: string; agent: string; expires: number }) {
   const reached = useSyncExternalStore(onMachines, () => machinesNow().find((each) => each.id === machine));
   const online = reached?.state === 'ready';
   const [record, setRecord] = useState<{ name: string; state: string } | null>(null);
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('terminal');
   useEffect(() => {
     if (!online) return;
     let over = false;
@@ -71,30 +100,7 @@ export function SharedSession({ machine, agent, expires }: { machine: string; ag
           {reached.problem ?? 'This link no longer opens the session.'}
         </p>
       ) : null}
-      <section className="isle grow shared-body">
-        <div className="tabs" role="tablist" aria-label="What to watch">
-          {TABS.map((each) => (
-            <button
-              type="button"
-              role="tab"
-              className={cx('tab', tab === each.id && 'on')}
-              aria-selected={tab === each.id}
-              key={each.id}
-              onClick={() => setTab(each.id)}
-            >
-              {each.name}
-            </button>
-          ))}
-        </div>
-        <div className="shared-pane" hidden={tab !== 'terminal'}>
-          <WatchedTerminal agent={agent} name={name} over={reached?.state === 'failed'} />
-        </div>
-        {tab === 'changes' ? (
-          <div className="shared-pane uisle">
-            <WatchedChanges agent={agent} />
-          </div>
-        ) : null}
-      </section>
+      <Watched agent={agent} name={name} over={reached?.state === 'failed'} />
     </main>
   );
 }

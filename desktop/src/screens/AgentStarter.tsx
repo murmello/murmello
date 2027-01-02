@@ -23,7 +23,7 @@ const TYPED_FOR = 200;
 export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const source = useSource();
   const folders = useStore(ui, (state) => state.folders);
-  const machines = useWorld((world) => world.machines);
+  const machines = useWorld((world) => world.machines).filter((each) => !each.guest);
   const reached = machines.filter((each) => each.state === 'ready');
   const [machine, setMachine] = useState(() => startOn.get() ?? homeMachine());
   const here = machine === 'this';

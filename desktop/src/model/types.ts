@@ -457,4 +457,5 @@ export interface Machine {
   needs: 'password' | 'key' | 'engine' | null;
   missing: string[];
   version: string | null;
+  guest: boolean;
 }

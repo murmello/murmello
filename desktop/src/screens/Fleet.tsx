@@ -35,7 +35,7 @@ function MachineTile({ machine }: { machine: Machine }) {
 }
 
 export function MachineTiles() {
-  const machines = useWorld((world) => world.machines);
+  const machines = useWorld((world) => world.machines).filter((each) => !each.guest);
   return (
     <div className="fleet-machines" role="group" aria-label="Machines">
       {machines.map((machine) => (

@@ -344,7 +344,7 @@ function AgentList({ agents }: { agents: Agent[] }) {
 
 export function Sidebar() {
   const agents = useWorld((world) => world.agents);
-  const machines = useWorld((world) => world.machines);
+  const machines = useWorld((world) => world.machines).filter((each) => !each.guest);
   const needing = agents.reduce((count, agent) => count + waitsOf(agent).length, 0);
   const reached = machines.filter((machine) => machine.state === 'ready').length;
 

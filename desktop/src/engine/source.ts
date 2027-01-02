@@ -357,10 +357,11 @@ export function createEngineSource(): Source {
   }
 
   async function readAll(machine: string) {
+    const guest = machinesNow().some((view) => view.id === machine && view.guest);
     try {
       const [engine, runtimes, agents] = await Promise.all([
         call('GET', '/v1/engine', undefined, machine),
-        call('GET', '/v1/runtimes', undefined, machine),
+        guest ? null : call('GET', '/v1/runtimes', undefined, machine),
         call('GET', '/v1/agents', undefined, machine),
       ]);
       forget(machine);
@@ -467,7 +468,9 @@ export function createEngineSource(): Source {
     held.events.close();
   }
 
-  function showMachines(views: MachineView[] = machinesNow()) {
+  const followed = () => machinesNow().filter((view) => view.guest !== 'view');
+
+  function showMachines(views: MachineView[] = followed()) {
     world.set((state) => ({
       ...state,
       machines: views.map((view) => ({
@@ -480,6 +483,7 @@ export function createEngineSource(): Source {
         needs: view.needs ?? null,
         missing: view.missing,
         version: view.url ? (versions.get(view.id) ?? null) : null,
+        guest: view.guest !== undefined,
       })),
     }));
   }
@@ -511,8 +515,8 @@ export function createEngineSource(): Source {
     }));
     showMachines(views);
   }
-  onMachines(machinesChanged);
-  machinesChanged(machinesNow());
+  onMachines(() => machinesChanged(followed()));
+  machinesChanged(followed());
 
   function shownAgents(): string[] {
     return agentsShown(ui.get());

@@ -12,6 +12,7 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
   const source = useSource();
   const keptDays = useWorld((world) => world.engine.keptDays);
   const inGit = useWorld((world) => !!agent.mounts || world.workspaces[agent.id]?.repository !== null);
+  const guest = useWorld((world) => world.machines.some((each) => each.id === agent.machine && each.guest));
   const [ending, setEnding] = useState<'asking' | 'ending' | null>(null);
   const end = () => {
     setEnding('ending');
@@ -26,6 +27,7 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
       },
     );
   };
+  if (guest) return <span className="chip">Shared with you</span>;
   if (ending) {
     return (
       <span className="row-gap" role="group" aria-label={`Archive ${agent.name}`}>
@@ -67,7 +69,16 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
         ...(inGit
           ? [{ id: 'branch', name: 'Branch new agent', note: 'Starts from its work as it is now', icon: 'branch' }]
           : []),
-        ...(webPage()?.share ? [{ id: 'share', name: 'Share…', note: 'A link to watch it', icon: 'eye' }] : []),
+        ...(webPage()?.share
+          ? [
+              {
+                id: 'share',
+                name: 'Share…',
+                note: webPage()?.Team ? 'With your team, or by a link' : 'A link to watch it',
+                icon: 'eye',
+              },
+            ]
+          : []),
         { id: 'rename', name: 'Rename', icon: 'edit' },
         ...(source.showFolder && agent.machine === 'this'
           ? [{ id: 'finder', name: 'Show its folder in Finder', icon: 'folder' }]

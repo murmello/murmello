@@ -53,7 +53,9 @@ export function onMachines(listener: (machines: MachineView[]) => void): () => v
 
 export const machinesNow = (): MachineView[] => machines;
 export const homeMachine = (): string =>
-  machines.some((each) => each.id === 'this') ? 'this' : (machines.find((each) => each.url)?.id ?? 'this');
+  machines.some((each) => each.id === 'this')
+    ? 'this'
+    : (machines.find((each) => each.url && !each.guest)?.id ?? 'this');
 export const machineUrl = (machine: string): string | null => machines.find((each) => each.id === machine)?.url ?? null;
 export const placeAgent = (agent: string, machine: string) => agentMachine.set(agent, machine);
 export const placeOfAgent = (agent: string): string | null => agentMachine.get(agent) ?? null;

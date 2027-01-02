@@ -109,6 +109,7 @@ export interface MachineView {
   problem: string | null;
   needs: 'password' | 'key' | 'engine' | null;
   missing: string[];
+  guest?: 'view' | 'control';
 }
 
 export interface PairingView {
