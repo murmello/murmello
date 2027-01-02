@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { type RepositoryNamed, type RepositorySet, repositoryName } from './repositories.ts';
 import { createStore } from './store.ts';
 
 export interface RunnerView {
@@ -93,8 +94,87 @@ export const blankEnvironment = (longestHours: number | null): EnvironmentDefini
   hours: longestHours,
 });
 
-export const repositoryNameOf = (origin: string): string =>
-  (origin.replace(/\/+$/, '').split('/').at(-1) ?? '').replace(/\.git$/, '').replace(/[^A-Za-z0-9._-]/g, '-');
+export const MOST_REPOSITORIES = 20;
+
+const nameOf = (origin: string): string =>
+  repositoryName(origin)
+    .replace(/[^A-Za-z0-9._-]/g, '-')
+    .replace(/^[.-]+/, '')
+    .slice(0, 90) || 'repository';
+
+export function cloneAddress(said: string): string | null {
+  const text = said.trim();
+  const scp = /^(?:[\w-]+@)?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+):(?!\/\/|\d+\/)\/?(.+)$/.exec(text);
+  const ssh = /^ssh:\/\/(?:[^@/]+@)?([^:/]+)(?::\d+)?\/(.+)$/.exec(text);
+  const [, host, path] = scp ?? ssh ?? [];
+  const whole = host
+    ? `https://${host}/${path}`
+    : /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+\/./.test(text)
+      ? `https://${text}`
+      : text;
+  if (!/^https?:\/\/[^\s@?#]+$/.test(whole) || !URL.canParse(whole)) return null;
+  const { hostname, protocol, pathname } = new URL(whole);
+  const local = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.localhost');
+  if (protocol !== 'https:' && !local) return null;
+  return pathname.split('/').filter(Boolean).length ? whole.replace(/\/+$/, '') : null;
+}
+
+const same = (one: string, other: string): boolean => {
+  const key = (origin: string) =>
+    origin
+      .replace(/\/+$/, '')
+      .replace(/\.git$/, '')
+      .toLowerCase();
+  return key(one) === key(other);
+};
+
+export function withRepositories(
+  now: EnvironmentRepository[],
+  more: { origin: string; access: EnvironmentRepository['access'] }[],
+): { repositories: EnvironmentRepository[]; over: number } {
+  const repositories = [...now];
+  let over = 0;
+  for (const { origin, access } of more) {
+    const at = repositories.findIndex((one) => same(one.origin, origin));
+    const there = repositories[at];
+    if (there) repositories[at] = { ...there, access };
+    else if (repositories.length >= MOST_REPOSITORIES) over += 1;
+    else {
+      const taken = new Set(repositories.map((one) => one.name.toLowerCase()));
+      const plain = nameOf(origin);
+      let name = plain;
+      for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${plain}-${n}`;
+      repositories.push({ name, origin, branch: null, access });
+    }
+  }
+  return { repositories, over };
+}
+
+export function fromSet(given: RepositoryNamed[]): {
+  found: { origin: string; access: EnvironmentRepository['access'] }[];
+  without: string[];
+} {
+  const found = [];
+  const without = [];
+  for (const { origin, folder, access } of given) {
+    const address = origin ? cloneAddress(origin) : null;
+    if (address) found.push({ origin: address, access });
+    else without.push(repositoryName(origin ?? folder ?? ''));
+  }
+  return { found, without };
+}
+
+export interface FoundSet extends RepositorySet {
+  machine: string;
+}
+
+export function distinctSets(found: FoundSet[]): FoundSet[] {
+  const seen = new Set<string>();
+  return found.filter(({ name, shared, machine, repositories }) => {
+    const key = JSON.stringify([name, shared || machine, shared ? repositories : null]);
+    return !seen.has(key) && seen.add(key);
+  });
+}
 
 export async function readRunner(runners: Runners, runner: string): Promise<RunnerWorld> {
   const read = (path: string) => runners.ask(runner, 'GET', path);

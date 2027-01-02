@@ -117,7 +117,8 @@
   .environments .list.rows.form li.env-tall {
     flex-direction: column;
   }
-  .environments li.env-tall > :is(.env-stack, .env-repositories) {
+  .environments .list.rows.form li.env-tall > :is(.env-stack, .env-repositories) {
+    flex: none;
     width: 100%;
   }
 }

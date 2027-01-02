@@ -3,23 +3,32 @@ import { Button, cx, Icon, IconButton, State, type Tone } from '../kit.tsx';
 import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
+import { accessWords, repositoryName } from '../model/repositories.ts';
 import {
   blankEnvironment,
+  cloneAddress,
+  distinctSets,
   type EnvironmentDefinition,
   type EnvironmentImage,
   type EnvironmentView,
+  type FoundSet,
+  fromSet,
   type HostedMachine,
   type HostedMachineState,
+  MOST_REPOSITORIES,
   type RunnerAbout,
   type Runners,
   type RunnerView,
   type RunnerWorld,
   readRunner,
-  repositoryNameOf,
   runnersStore,
   runnerWords,
+  withRepositories,
 } from '../model/runners.ts';
 import { useStore } from '../model/store.ts';
+import { ui } from '../model/ui.ts';
+import { useSource, useWorld } from '../world.tsx';
+import { tidyFolder } from './FolderField.tsx';
 
 const SURE = 4000;
 const QUICK = 2000;
@@ -133,6 +142,43 @@ function ImageFields({ image, change }: { image: EnvironmentImage; change: (imag
   );
 }
 
+const MOST_FOLDERS = 20;
+
+function useSets(): FoundSet[] {
+  const source = useSource();
+  const folders = useStore(ui, (state) => state.folders);
+  const places = useWorld(({ machines, agents }) =>
+    machines
+      .filter((each) => each.state === 'ready' && !each.guest)
+      .flatMap(({ id }) => {
+        const worked = agents.flatMap((each) => (each.machine === id ? [tidyFolder(each.folder)] : []));
+        const known = new Set(['~/', ...(folders[id] ?? []).map(tidyFolder), ...worked]);
+        return [...known].slice(0, MOST_FOLDERS).map((folder) => `${id}\n${folder}`);
+      })
+      .sort()
+      .join('\0'),
+  );
+  const [sets, setSets] = useState<FoundSet[]>([]);
+  useEffect(() => {
+    let over = false;
+    const looks = places
+      .split('\0')
+      .filter(Boolean)
+      .map((place) => {
+        const [machine = '', folder = ''] = place.split('\n');
+        return source.repositories.sets(folder, machine).then(
+          (found) => found.sets.map((set) => ({ ...set, machine })),
+          () => [],
+        );
+      });
+    void Promise.all(looks).then((found) => !over && setSets(distinctSets(found.flat())));
+    return () => {
+      over = true;
+    };
+  }, [source, places]);
+  return sets;
+}
+
 function Repositories({
   definition,
   set,
@@ -140,12 +186,43 @@ function Repositories({
   definition: EnvironmentDefinition;
   set: (patch: Partial<EnvironmentDefinition>) => void;
 }) {
-  const [origin, setOrigin] = useState('');
+  const [typed, setTyped] = useState('');
+  const [tried, setTried] = useState(false);
+  const sets = useSets();
+  const machines = useWorld((world) => world.machines);
   const { repositories } = definition;
-  const name = repositoryNameOf(origin);
+  const given = typed.split(/[\s,]+/).filter(Boolean);
+  const good = given.flatMap((each) => cloneAddress(each) ?? []);
+  const bad = given.filter((each) => !cloneAddress(each));
+  const put = (more: Parameters<typeof withRepositories>[1], without: string[]) => {
+    const next = withRepositories(repositories, more);
+    set({ repositories: next.repositories });
+    const notes = [
+      ...(without.length
+        ? [`${without.join(', ')} ${without.length === 1 ? 'has' : 'have'} no address to copy from, so not added.`]
+        : []),
+      ...(next.over ? [`An environment holds ${MOST_REPOSITORIES} at most: ${next.over} left out.`] : []),
+    ];
+    if (notes.length) toast(notes.join(' '), 6000);
+  };
   const add = () => {
-    set({ repositories: [...repositories, { name, origin: origin.trim(), branch: null, access: 'rw' }] });
-    setOrigin('');
+    setTried(true);
+    if (!good.length) return;
+    put(
+      good.map((origin) => ({ origin, access: 'rw' })),
+      [],
+    );
+    setTyped(bad.join('\n'));
+  };
+  const use = (at: string) => {
+    const set = sets[Number(at)];
+    if (!set) return;
+    const { found, without } = fromSet(set.repositories);
+    put(found, without);
+  };
+  const whose = ({ shared, machine }: FoundSet) => {
+    const named = machines.length > 1 ? machines.find((each) => each.id === machine)?.name : undefined;
+    return shared ? 'The team’s' : named ? `Yours, on ${named}` : 'Yours';
   };
   const change = (at: number, patch: object) =>
     set({ repositories: repositories.map((one, index) => (index === at ? { ...one, ...patch } : one)) });
@@ -168,8 +245,8 @@ function Repositories({
             label={`What agents may do in ${one.name}`}
             value={one.access}
             options={[
-              { id: 'rw', name: 'Change' },
-              { id: 'ro', name: 'Only read' },
+              { id: 'rw', name: accessWords.rw },
+              { id: 'ro', name: accessWords.ro },
             ]}
             onPick={(access) => change(at, { access })}
           />
@@ -182,28 +259,58 @@ function Repositories({
         </div>
       ))}
       <form
-        className="env-line"
+        className="env-stack"
         onSubmit={(event) => {
           event.preventDefault();
-          if (name) add();
+          add();
         }}
       >
-        <Field
-          label="Repository to add"
-          mono
+        <textarea
+          className="ia-prompt mono"
+          rows={Math.min(8, Math.max(1, typed.split('\n').length))}
+          spellCheck={false}
+          aria-label="Repositories to add, one to a line"
           placeholder="https://github.com/team/repository"
-          value={origin}
-          onChange={setOrigin}
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.target.value);
+            setTried(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            add();
+          }}
         />
-        <Button
-          kind="sec"
-          small
-          icon="plus"
-          disabled={!/^https?:\/\/.+\/.+/.test(origin.trim()) || repositories.some((one) => one.name === name)}
-          onClick={add}
-        >
-          Add
-        </Button>
+        <div className="env-line">
+          <small className={cx('grow', tried && bad.length > 0 && 'bad')}>
+            {tried && bad.length
+              ? `Not an address: ${bad.join(', ')}`
+              : sets.length
+                ? 'Paste several at once, one to a line, or add a set you keep.'
+                : 'Paste several at once, one to a line.'}
+          </small>
+          {sets.length ? (
+            <Picker
+              label="Add a set"
+              look="tool"
+              icon="list"
+              says="Add a set"
+              value={null}
+              options={sets.map((set, at) => ({
+                id: String(at),
+                name: set.name,
+                note: `${whose(set)} · ${set.repositories
+                  .map((each) => repositoryName(each.origin ?? each.folder ?? ''))
+                  .join(', ')}`,
+              }))}
+              onPick={use}
+            />
+          ) : null}
+          <Button kind="sec" small icon="plus" disabled={!given.length} onClick={add}>
+            {good.length > 1 ? `Add ${good.length}` : 'Add'}
+          </Button>
+        </div>
       </form>
     </div>
   );
