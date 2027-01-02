@@ -7,6 +7,7 @@ import './design/kit.css';
 import './design/app.css';
 import './design/app-level.css';
 import './design/computer.css';
+import './design/sandbox.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';

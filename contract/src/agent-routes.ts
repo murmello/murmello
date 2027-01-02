@@ -14,6 +14,7 @@ import {
   profileId,
   programStatus,
   runtimeType,
+  sandboxAsks,
   terminalNamePattern,
   terminalRuntime,
   worktreeFinishes,
@@ -34,7 +35,15 @@ const named = <T extends z.ZodType>(schema: T, id: string, description: string):
   agentRouteSchemas.add(schema, { id, description });
   return schema;
 };
-for (const schema of [agentRecord, agentWorktree, agentActivity, agentNotice, egressPolicy, egressQuestion])
+for (const schema of [
+  agentRecord,
+  agentWorktree,
+  agentActivity,
+  agentNotice,
+  egressPolicy,
+  egressQuestion,
+  sandboxAsks,
+])
   reuse(agentRouteSchemas, agentSchemas, schema);
 for (const schema of [approval, approvalOption, conversationEvent])
   reuse(agentRouteSchemas, conversationSchemas, schema);
@@ -137,7 +146,7 @@ export const createAgentRequest = named(
         .boolean()
         .optional()
         .describe(
-          'true: its shell commands run in its coding agent’s own sandbox, with no way out of it (they write only in its folder and reach only the hosts the person’s own settings allow), and neither they nor its file tools reach the engine’s own files. Only with a runtime that lists `sandbox`',
+          'true: its shell commands run in its coding agent’s own sandbox, with no way out of it (they write only in its folder and reach only the hosts the person’s own settings allow), and neither they nor its file tools reach the engine’s own files. With `terminal`, its whole program runs in a sandbox of the engine’s: it writes only in its folder, `/tmp` and a home of its own, sees nothing else of the person’s, and reaches only what `egress` allows. Only with a runtime that lists `sandbox`. Absent: false, or with `terminal`, true where the folder’s `.murmello/sandbox.toml` names a `profile`',
         ),
       command: agentCommand
         .optional()
@@ -155,12 +164,9 @@ export const createAgentRequest = named(
     .refine(
       (request) =>
         request.runtime === terminalRuntime
-          ? request.command !== undefined &&
-            request.mode === undefined &&
-            request.model === undefined &&
-            request.sandbox !== true
+          ? request.command !== undefined && request.mode === undefined && request.model === undefined
           : request.command === undefined,
-      'a command with `terminal`, and only with it; no mode, model or sandbox with it',
+      'a command with `terminal`, and only with it; no mode or model with it',
     ),
   'CreateAgentRequest',
   'A new agent: the coding agent it runs and the folder it works in. A request that breaks a rule its fields state is refused as `invalid_request`.',
@@ -239,7 +245,7 @@ export const inbox = named(
         what: z
           .string()
           .describe(
-            "`approval`, `question`, `terminal` or `egress`. More kinds may follow: an app shows one it doesn't know as an agent that needs the person",
+            "`approval`, `question`, `terminal`, `egress` or `sandbox`. More kinds may follow: an app shows one it doesn't know as an agent that needs the person",
           ),
         since: z.string().describe('Since when it has waited'),
         approval: approval
@@ -253,6 +259,7 @@ export const inbox = named(
           .optional()
           .describe("With `terminal`: the terminal whose program says it can't go on without the person"),
         egress: egressQuestion.optional().describe('With `egress`: the domain the agent asks for'),
+        sandbox: sandboxAsks.optional().describe('With `sandbox`: what the agent’s repository asks for it'),
       }),
     ),
   }),
@@ -1125,7 +1132,11 @@ export const agentRoutes: readonly Route[] = [
       refuse(404, 'profile_not_found', 'No profile has that id'),
       refuse(409, 'runtime_missing', "That coding agent isn't installed on this machine, or no driver drives it"),
       refuse(409, 'runtime_too_old', 'That coding agent is older than the release its driver speaks'),
-      refuse(409, 'sandbox_unavailable', "A sandbox was asked for, and that coding agent's driver has none"),
+      refuse(
+        409,
+        'sandbox_unavailable',
+        "A sandbox was asked for, and that coding agent's driver has none, or this machine makes none (`readSandboxAvailability` says why)",
+      ),
       refuse(409, 'not_a_repository', "A worktree was asked for, and the folder isn't a repository"),
     ],
   }),

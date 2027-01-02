@@ -18,6 +18,7 @@ import {
 } from '../lib/speak.ts';
 import { agoWords } from '../lib/time.ts';
 import { toast } from '../lib/toast.tsx';
+import { useOffersComputer } from '../model/computer-access.ts';
 import { createStore, useStore } from '../model/store.ts';
 import { FONT, SCROLLBACKS, setTerminal, terminalSettings } from '../model/terminal-settings.ts';
 import type { Runtime } from '../model/types.ts';
@@ -39,25 +40,25 @@ const themes: { id: Appearance; name: string }[] = [
 const tabs = [
   'general',
   'agents',
-  'computer',
   'connections',
   'issues',
   'worktrees',
   'terminal',
   'hooks',
   'shortcuts',
+  'experimental',
 ] as const;
 type Tab = (typeof tabs)[number];
 const TAB_NAMES: Record<Tab, string> = {
   general: 'General',
   agents: 'Agents',
-  computer: 'Computer use',
   connections: 'Connections',
   issues: 'Issues',
   worktrees: 'Worktrees',
   terminal: 'Terminal',
   hooks: 'Hooks',
   shortcuts: 'Shortcuts',
+  experimental: 'Experimental',
 };
 
 function Updates({ runtime }: { runtime: Runtime }) {
@@ -356,6 +357,7 @@ function Terminal() {
 }
 
 function Shortcuts() {
+  const { offered } = useOffersComputer(null);
   const command = usesCommandKey();
   const shifted = (key: string) => (command ? `⇧⌘${key}` : `Ctrl Shift ${key}`);
   const keys: [string, string][] = [
@@ -376,7 +378,7 @@ function Shortcuts() {
     ['New shell', shortcut('T')],
     ['Split the shell beside / under', `${shortcut('D')} / ${shifted('D')}`],
     ['Changes / web page', `${shifted('G')} / ${shifted('B')}`],
-    ['Computer use', shifted('U')],
+    ...(offered ? [['Computer use', shifted('U')] as [string, string]] : []),
     ['Workspace agent', shifted('K')],
     ['Search the files', shifted('F')],
     ['Close the tab in front, or the window', shortcut('W')],
@@ -431,13 +433,13 @@ export function Settings() {
           <div id="settings-page" role="tabpanel" aria-labelledby={`settings-${tab}`}>
             {tab === 'general' ? <General /> : null}
             {tab === 'agents' ? <AgentKinds /> : null}
-            {tab === 'computer' ? <ComputerSettings /> : null}
             {tab === 'connections' ? <ConnectionsSettings /> : null}
             {tab === 'issues' ? <IssueActions /> : null}
             {tab === 'worktrees' ? <Worktrees /> : null}
             {tab === 'terminal' ? <Terminal /> : null}
             {tab === 'hooks' ? <Hooks /> : null}
             {tab === 'shortcuts' ? <Shortcuts /> : null}
+            {tab === 'experimental' ? <ComputerSettings /> : null}
           </div>
         </div>
       </section>

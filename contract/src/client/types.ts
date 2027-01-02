@@ -22,6 +22,7 @@ import type {
   remoteLevels,
   restartAnswer,
   runtime,
+  sandboxState,
   secretInput,
   secretList,
   sendMessageRequest,
@@ -43,6 +44,7 @@ export type InboxItem = z.infer<typeof inbox>['items'][number];
 export type Egress = z.infer<typeof egressState>;
 export type EgressPolicy = z.input<typeof egressPolicy>;
 export type EgressAnswer = (typeof egressAnswers)[number];
+export type Sandbox = z.infer<typeof sandboxState>;
 export type Secret = z.infer<typeof secretList>['secrets'][number];
 export type SecretInput = z.input<typeof secretInput>;
 export type Terminal = z.infer<typeof terminalRecord>;

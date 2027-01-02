@@ -4,18 +4,22 @@ import { AnswerList, Answers, waitingOn, words } from '../agent/Chat.tsx';
 import { Composer } from '../agent/Composer.tsx';
 import { AgentMark, cx, Empty, Icon, IconButton } from '../kit.tsx';
 import { ago, agoWords, useNow } from '../lib/time.ts';
+import { toast } from '../lib/toast.tsx';
 import { terminalTitle } from '../model/pane-tabs.ts';
+import { domainWords, egressAnswers, HELD_WORDS, type RepositoryAsks } from '../model/sandbox.ts';
 import type { TerminalWait } from '../model/source.ts';
-import type { Agent, Conversation, EgressAnswer, EgressWait, Question } from '../model/types.ts';
+import type { Agent, Conversation, EgressWait, Question } from '../model/types.ts';
 import { go, showTab, terminalTabOf, ui, viewOf } from '../model/ui.ts';
 import { ComputerPane } from '../utility/ComputerPane.tsx';
+import { RepositoryRequest } from '../utility/RepositoryRequest.tsx';
 import { useSource, useWorld } from '../world.tsx';
 
 type Waiting = { key: string; agent: Agent; at: number } & (
-  | { question: Question; terminal?: undefined; app?: undefined; egress?: undefined }
-  | { terminal: string; question?: undefined; app?: undefined; egress?: undefined }
-  | { app: string; question?: undefined; terminal?: undefined; egress?: undefined }
-  | { egress: EgressWait; question?: undefined; terminal?: undefined; app?: undefined }
+  | { kind: 'question'; question: Question }
+  | { kind: 'terminal'; terminal: string }
+  | { kind: 'app'; app: string }
+  | { kind: 'egress'; egress: EgressWait }
+  | { kind: 'sandbox'; asks: RepositoryAsks }
 );
 
 export const terminalWords = (session: string) => (session === 'agent' ? 'Its own terminal' : terminalTitle(session));
@@ -85,7 +89,7 @@ function TerminalRequest({ agent, session, since }: { agent: Agent; session: str
   );
 }
 
-function Request({ waiting }: { waiting: Waiting & { question: Question } }) {
+function Request({ waiting }: { waiting: Extract<Waiting, { kind: 'question' }> }) {
   const { agent, question } = waiting;
   const now = useNow();
   const conversation = useWorld((world) => world.conversations[agent.id]);
@@ -154,13 +158,9 @@ function AppRequest({ agent }: { agent: Agent }) {
   );
 }
 
-const domain = (asked: EgressWait) =>
-  asked.port === 443 || asked.port === 80 ? asked.host : `${asked.host}:${asked.port}`;
-
 function EgressRequest({ agent, asked }: { agent: Agent; asked: EgressWait }) {
-  const source = useSource();
+  const source = useSource().sandbox;
   const now = useNow();
-  const answer = (given: EgressAnswer) => () => source.answerEgress(agent.id, asked.id, given);
   return (
     <section className="isle grow" aria-label={`${agent.name} asks to reach ${asked.host}`}>
       <header className="ih">
@@ -172,7 +172,7 @@ function EgressRequest({ agent, asked }: { agent: Agent; asked: EgressWait }) {
       </header>
       <div className="detail">
         <h1>Wants to reach a new domain</h1>
-        <div className="code">{domain(asked)}</div>
+        <div className="code">{domainWords(asked)}</div>
         <dl className="kv">
           <dt>Where</dt>
           <dd>
@@ -182,34 +182,90 @@ function EgressRequest({ agent, asked }: { agent: Agent; asked: EgressWait }) {
           <dd>{agoWords(asked.since ?? now, now)}</dd>
         </dl>
         <AnswerList
-          options={[
-            {
-              key: 'hour',
-              words: 'Allow for an hour',
-              about: 'It goes on now, and asks again after that.',
-              give: answer('hour'),
-            },
-            {
-              key: 'always',
-              words: 'Always allow for this agent',
-              about: 'It goes on now, and from now on without asking.',
-              give: answer('always'),
-            },
-            {
-              key: 'no',
-              words: 'Don’t allow',
-              about: 'The request fails, and isn’t asked about again for an hour.',
-              give: answer('no'),
-            },
-          ]}
+          options={egressAnswers.map((each) => ({
+            ...each,
+            give: () => source.answer(agent.id, asked.id, each.key),
+          }))}
         />
         <div className="foot">
           <Icon name="lock" />
-          <span>The request is held until you answer, for an hour at most.</span>
+          <span>{HELD_WORDS}</span>
         </div>
       </div>
     </section>
   );
+}
+
+function SandboxRequest({ agent, asks }: { agent: Agent; asks: RepositoryAsks }) {
+  const source = useSource().sandbox;
+  const approve = () =>
+    void source
+      .approve(agent.id, asks.mark)
+      .catch((error: unknown) =>
+        toast(error instanceof Error ? error.message : 'It couldn’t be approved. Try again in a moment.'),
+      );
+  return (
+    <section className="isle grow" aria-label={`What ${agent.name}’s repository asks for`}>
+      <header className="ih">
+        <AgentMark status={agent.status} agent={agent.id} />
+        <h2>{agent.name}</h2>
+        <span className="rt">{agent.runtime}</span>
+        <span className="grow" />
+        <IconButton icon="arrow" label="Open" onClick={() => go({ screen: 'agent', agent: agent.id })} />
+      </header>
+      <div className="detail">
+        <h1>Its repository asks for more</h1>
+        <RepositoryRequest asks={asks} />
+        <AnswerList
+          options={[
+            {
+              key: 'approve',
+              words: 'Approve',
+              about: 'For every agent in this repository, until the file asks for something else.',
+              give: approve,
+            },
+            {
+              key: 'later',
+              words: 'Not now',
+              about: 'The agent works without it. You can still approve it in its Sandbox tab.',
+              give: () => source.putOff(agent.id, asks.mark),
+            },
+          ]}
+        />
+      </div>
+    </section>
+  );
+}
+
+function WaitingSummary({ waiting }: { waiting: Waiting }) {
+  switch (waiting.kind) {
+    case 'question':
+      return summary(waiting.question);
+    case 'egress':
+      return `Wants to reach ${domainWords(waiting.egress)}`;
+    case 'sandbox':
+      return 'Its repository asks for more';
+    case 'terminal':
+      return `${terminalWords(waiting.terminal)} is waiting for you`;
+    case 'app':
+      return `Asks to use ${waiting.app}`;
+  }
+}
+
+function Chosen({ waiting }: { waiting: Waiting }) {
+  const { agent } = waiting;
+  switch (waiting.kind) {
+    case 'question':
+      return <Request waiting={waiting} />;
+    case 'egress':
+      return <EgressRequest agent={agent} asked={waiting.egress} />;
+    case 'sandbox':
+      return <SandboxRequest agent={agent} asks={waiting.asks} />;
+    case 'app':
+      return <AppRequest agent={agent} />;
+    case 'terminal':
+      return <TerminalRequest agent={agent} session={waiting.terminal} since={waiting.at} />;
+  }
 }
 
 export function NeedsYou() {
@@ -222,25 +278,30 @@ export function NeedsYou() {
     .flatMap((agent) => {
       const question = waitingOn(conversations[agent.id]);
       const asked: Waiting[] = question
-        ? [{ key: `${agent.id}:${question.id}`, agent, at: question.at, question }]
+        ? [{ key: `${agent.id}:${question.id}`, agent, at: question.at, kind: 'question', question }]
         : [];
       const terminals: Waiting[] = (agent.waitingTerminals ?? []).map((each) => ({
         key: `${agent.id}:terminal:${each.session}`,
         agent,
         at: each.since ?? now,
+        kind: 'terminal',
         terminal: each.session,
       }));
       const apps: Waiting[] =
         agent.computer?.state === 'asking'
-          ? [{ key: `${agent.id}:computer`, agent, at: now, app: agent.computer.app }]
+          ? [{ key: `${agent.id}:computer`, agent, at: now, kind: 'app', app: agent.computer.app }]
           : [];
       const domains: Waiting[] = (agent.waitingEgress ?? []).map((each) => ({
         key: `${agent.id}:egress:${each.id}`,
         agent,
         at: each.since ?? now,
+        kind: 'egress',
         egress: each,
       }));
-      return [...apps, ...asked, ...domains, ...terminals];
+      const asks: Waiting[] = agent.waitingSandbox
+        ? [{ key: `${agent.id}:sandbox`, agent, at: now, kind: 'sandbox', asks: agent.waitingSandbox }]
+        : [];
+      return [...apps, ...asked, ...domains, ...asks, ...terminals];
     })
     .sort((a, b) => b.at - a.at);
   const chosen = waiting.find((each) => each.key === picked) ?? waiting[0] ?? null;
@@ -270,13 +331,7 @@ export function NeedsYou() {
                     <small>{ago(each.at, now)}</small>
                   </h3>
                   <p>
-                    {each.question
-                      ? summary(each.question)
-                      : each.egress
-                        ? `Wants to reach ${domain(each.egress)}`
-                        : each.terminal !== undefined
-                          ? `${terminalWords(each.terminal)} is waiting for you`
-                          : `Asks to use ${each.app}`}
+                    <WaitingSummary waiting={each} />
                   </p>
                   <div className="meta">
                     <Icon name="folder" size="sm" />
@@ -289,14 +344,8 @@ export function NeedsYou() {
           {waiting.length ? null : <p className="none">Nothing is waiting for you.</p>}
         </div>
       </section>
-      {chosen?.question ? (
-        <Request waiting={chosen} key={chosen.key} />
-      ) : chosen?.egress ? (
-        <EgressRequest agent={chosen.agent} asked={chosen.egress} key={chosen.key} />
-      ) : chosen?.app !== undefined ? (
-        <AppRequest agent={chosen.agent} key={chosen.key} />
-      ) : chosen?.terminal ? (
-        <TerminalRequest agent={chosen.agent} session={chosen.terminal} since={chosen.at} key={chosen.key} />
+      {chosen ? (
+        <Chosen waiting={chosen} key={chosen.key} />
       ) : (
         <section className="isle grow" aria-label="Nothing to answer">
           <Empty icon="inbox" title="You're all caught up">

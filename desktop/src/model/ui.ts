@@ -12,7 +12,17 @@ export type Route =
   | { screen: 'settings' }
   | { screen: 'profiles' };
 
-export const tabs = ['workspace', 'changes', 'terminal', 'web', 'computer', 'files', 'pr', 'issues'] as const;
+export const tabs = [
+  'workspace',
+  'changes',
+  'terminal',
+  'web',
+  'computer',
+  'files',
+  'pr',
+  'sandbox',
+  'issues',
+] as const;
 export type TabKind = (typeof tabs)[number];
 export type TabId = TabKind | `${TabKind}-${number}`;
 export const kindOf = (tab: TabId): TabKind => tab.replace(/-\d+$/, '') as TabKind;
@@ -212,8 +222,8 @@ export function restoreUI(first: Route): void {
 
 export const viewOf = (state: UI, agent: string): AgentView => state.views[agent] ?? freshView;
 
-export const noticeKey = (agent: string, at: number) => `${agent}@${at}`;
-export const setNoticeAside = (agent: string, at: number) =>
+export const noticeKey = (agent: string, at: number | string) => `${agent}@${at}`;
+export const setNoticeAside = (agent: string, at: number | string) =>
   ui.set((state) => {
     const key = noticeKey(agent, at);
     return state.setAside.includes(key) ? state : { ...state, setAside: [...state.setAside, key].slice(-SET_ASIDE) };

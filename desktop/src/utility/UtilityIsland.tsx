@@ -13,6 +13,7 @@ import { cx, Icon, IconButton, Light, type Tone, useDismiss } from '../kit.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
 import { placeBy, showAsPopover } from '../lib/place.ts';
 import { capture } from '../lib/pointer.ts';
+import { useOffersComputer } from '../model/computer-access.ts';
 import { openShell } from '../model/run-in-shell.ts';
 import { useStore } from '../model/store.ts';
 import { keepShell, keptShells, shellsOf } from '../model/terminal-panes.ts';
@@ -48,6 +49,7 @@ import { FilesPane } from './FilesPane.tsx';
 import { IssuesPane } from './IssuesPane.tsx';
 import { MENU_ROWS, menuKeys } from './menu-keys.ts';
 import { PullRequestPane } from './PullRequestPane.tsx';
+import { SandboxPane } from './SandboxPane.tsx';
 import { TerminalPane } from './TerminalPane.tsx';
 import { WebPane } from './WebPane.tsx';
 import { WorkspacePane } from './WorkspacePane.tsx';
@@ -65,6 +67,7 @@ export const tabLooks: Record<TabKind, TabLook> = {
   computer: { name: 'Computer use', icon: 'cursor', about: 'What the agent does in your Mac’s apps, live' },
   files: { name: 'Files', icon: 'folder', about: "The agent's folder" },
   pr: { name: 'Pull request', icon: 'pr', about: "The branch's checks and reviews, and merging it" },
+  sandbox: { name: 'Sandbox', icon: 'lock', about: 'What the agent may reach, and what it asked for' },
   issues: { name: 'Issues', icon: 'issues', about: 'Your Linear or Jira issues, to give the agent' },
   workspace: { name: 'Workspace agent', icon: 'chat', about: 'A chat with the agent that directs your agents' },
 };
@@ -81,6 +84,9 @@ function light(
   workspace: Workspace,
   shell: string | null,
 ): { tone: Tone; says: string } | null {
+  if (tab === 'sandbox' && agent.waitingEgress?.length)
+    return { tone: 'you', says: `It wants to reach ${agent.waitingEgress[0]?.host}` };
+  if (tab === 'sandbox' && agent.waitingSandbox) return { tone: 'you', says: 'Its repository asks for more' };
   if (tab === 'computer' && agent.computer?.state === 'asking')
     return { tone: 'you', says: `It asks to use ${agent.computer.app}` };
   if (tab === 'computer' && agent.computer?.state === 'working')
@@ -92,6 +98,7 @@ function light(
 
 function AddMenu({ agent, open, close }: { agent: Agent; open: TabId[]; close: () => void }) {
   const source = useSource();
+  const { offered } = useOffersComputer(agent);
   const menu = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = menu.current;
@@ -119,7 +126,7 @@ function AddMenu({ agent, open, close }: { agent: Agent; open: TabId[]; close: (
       </span>
     </button>
   );
-  const more = allTabs.filter((kind) => !open.includes(kind));
+  const more = allTabs.filter((kind) => !open.includes(kind) && (kind !== 'computer' || offered));
   const opened = new Set(open.map(kindOf));
   const again = [
     opened.has('terminal')
@@ -154,13 +161,16 @@ const tools: { kind: TabKind; keys: () => string }[] = [
   { kind: 'computer', keys: () => shiftedShortcut('U') },
   { kind: 'files', keys: () => shiftedShortcut('F') },
   { kind: 'pr', keys: () => shiftedShortcut('P') },
+  { kind: 'sandbox', keys: () => '' },
   { kind: 'issues', keys: () => shiftedShortcut('I') },
 ];
 
 export function Launcher({ agent }: { agent: Agent | null }) {
+  const { offered } = useOffersComputer(agent);
   const [menu, setMenu] = useState(false);
   const corner = useRef<HTMLDivElement>(null);
   useDismiss(corner, menu, () => setMenu(false));
+  const shown = tools.filter(({ kind }) => kind !== 'computer' || offered);
   return (
     <div className="ustack">
       <section className="isle uisle upper launcher" aria-label="Utility panel">
@@ -183,7 +193,7 @@ export function Launcher({ agent }: { agent: Agent | null }) {
         </header>
         <div className="launch">
           <ul aria-label={agent ? 'Open a tool' : 'The tools an agent has'}>
-            {tools.map(({ kind, keys }) => (
+            {shown.map(({ kind, keys }) => (
               <li key={kind}>
                 <button
                   type="button"
@@ -445,6 +455,8 @@ function TabIsland({
         return <FilesPane agent={agent} tab={each} key={each} />;
       case 'pr':
         return <PullRequestPane agent={agent} showing={shown && tab === each} key={each} />;
+      case 'sandbox':
+        return <SandboxPane agent={agent} showing={shown && tab === each} key={each} />;
       case 'issues':
         return <IssuesPane agent={agent} showing={shown && tab === each} key={each} />;
       case 'workspace':
@@ -624,6 +636,10 @@ export function UtilityIsland({ agent }: { agent: Agent }) {
   const shown = useStore(ui, (state) => panelShown(state, agent.id));
   const stack = useRef<HTMLDivElement>(null);
   const { upper, lower } = tabsOf(view);
+  const { offered, known } = useOffersComputer(agent);
+  useEffect(() => {
+    if (known && !offered) closeTab(agent.id, 'computer');
+  }, [agent.id, known, offered]);
   const { drag, ghost, grab, endedDrag } = useTabDrag(agent.id, stack, upper.length);
   const present = workspace?.terminals.map((each) => each.id).join(' ') ?? '';
   useEffect(() => {

@@ -29,6 +29,7 @@ import { AgentName } from './AgentName.tsx';
 import { AgentTerminal } from './AgentTerminal.tsx';
 import { Chat } from './Chat.tsx';
 import { FolderNoticeBanner } from './FolderNotice.tsx';
+import { SessionRequests } from './Requests.tsx';
 
 const empty: Conversation = { entries: [], working: null };
 
@@ -199,6 +200,7 @@ function AgentPane({
             <PanelRoom />
           </header>
           <FolderNoticeBanner agent={agent} />
+          <SessionRequests agent={agent} />
           {agent.status === 'failed' ? (
             <div className="banner warn turn-failed" role="status">
               <div className="grow">

@@ -9,6 +9,7 @@ import { changesView } from '../model/changes-view.ts';
 import type { AgentFiles } from '../model/files.ts';
 import { listing, preview, searchResult } from '../model/files-model.ts';
 import { WORKSPACE_PROFILE } from '../model/profiles.ts';
+import type { Confinement, RepositoryAsks } from '../model/sandbox.ts';
 import { noteSent } from '../model/sent.ts';
 import type { BranchOutcome, Source, TerminalLink, TerminalWait, WorktreeOutcome } from '../model/source.ts';
 import { createStore } from '../model/store.ts';
@@ -32,7 +33,7 @@ import type {
   WorktreeState,
   World,
 } from '../model/types.ts';
-import { agentsShown, noteFinished, rememberFolder, ui } from '../model/ui.ts';
+import { agentsShown, noteFinished, noticeKey, rememberFolder, setNoticeAside, ui } from '../model/ui.ts';
 import type { BrowserSource } from '../model/web.ts';
 import { errorWords } from '../model/words.ts';
 import { conversationOf } from './chat.ts';
@@ -51,6 +52,7 @@ import {
 import { computerNow, computerSource } from './computer.ts';
 import { type Json, number, object, objects, string, strings } from './json.ts';
 import { profileSource } from './profiles.ts';
+import { readConfinement, sandboxSource } from './sandbox.ts';
 
 const PAGE = 200;
 const OPEN_AT_MOST = 8;
@@ -204,6 +206,7 @@ export function createEngineSource(): Source {
   const bases = new Map<string, string>();
   const shownBy = new Map<string, ChangesShown>();
   const opened = new Map<string, Set<string>>();
+  const repositoryAsks = new Map<string, RepositoryAsks>();
 
   const says = (error: unknown) =>
     error instanceof Error ? error.message : 'Something went wrong. Try again in a moment.';
@@ -226,12 +229,15 @@ export function createEngineSource(): Source {
       port: number(each, 'port') ?? 443,
       since: ms(string(each, 'since')),
     }));
+    const asks = state === 'ended' ? undefined : repositoryAsks.get(id);
+    const waitingSandbox = asks && !ui.get().setAside.includes(noticeKey(id, asks.mark)) ? asks : null;
     const inApp = object(record, 'computer');
     const doing = computerNow(string(inApp, 'state'));
     const status: AgentStatus =
       state === 'waiting-user' ||
       waitingTerminals.length ||
       waitingEgress.length ||
+      waitingSandbox ||
       held?.openApproval ||
       doing === 'asking'
         ? 'needs-you'
@@ -260,6 +266,7 @@ export function createEngineSource(): Source {
       base: bases.get(id) ?? workspace?.base ?? '',
       waitingTerminals,
       waitingEgress,
+      ...(waitingSandbox ? { waitingSandbox } : {}),
       worktree: !!worktree,
       runtime: runtimeType,
       model: (held?.models.find((each) => each.id === held.model)?.name ?? held?.model) || '',
@@ -292,6 +299,22 @@ export function createEngineSource(): Source {
       removedAt: holds || !days || endedAt === null ? null : endedAt + days * DAY,
       ...(command.length ? { command } : {}),
     };
+  }
+
+  function noteConfinement(agent: string, { asks }: Confinement) {
+    const now = asks && !asks.approved ? asks : null;
+    if ((repositoryAsks.get(agent)?.mark ?? null) === (now?.mark ?? null)) return;
+    if (now) repositoryAsks.set(agent, now);
+    else repositoryAsks.delete(agent);
+    showAgents();
+  }
+  function lookAtSandbox(agent: string) {
+    const record = records.get(agent);
+    if (record?.sandbox !== true || !strings(record, 'command').length || string(record, 'state') === 'ended') return;
+    void readConfinement(agent).then(
+      (now) => noteConfinement(agent, now),
+      () => {},
+    );
   }
 
   const onWorkspace = (record: Json | undefined) => string(record, 'profile') === WORKSPACE_PROFILE;
@@ -347,7 +370,10 @@ export function createEngineSource(): Source {
         call('GET', '/v1/agents', undefined, machine),
       ]);
       forget(machine);
-      for (const record of objects(agents, 'agents')) keep(record, machine);
+      for (const record of objects(agents, 'agents')) {
+        keep(record, machine);
+        lookAtSandbox(string(record, 'id') ?? '');
+      }
       versions.set(machine, string(engine, 'version') ?? '');
       const days = number(engine, 'endedKeptDays');
       if (days) keptDays.set(machine, days);
@@ -402,6 +428,7 @@ export function createEngineSource(): Source {
       const was = string(records.get(id), 'state');
       keep(record, machine);
       const now = string(record, 'state');
+      if (was !== now) lookAtSandbox(id);
       if ((was === 'running' || was === 'waiting-user') && now === 'idle' && shownAgents().includes(id))
         void readWorkspace(id);
       showAgents();
@@ -415,6 +442,7 @@ export function createEngineSource(): Source {
       if (id) {
         records.delete(id);
         recordMachine.delete(id);
+        repositoryAsks.delete(id);
       }
       showAgents();
     }
@@ -589,6 +617,7 @@ export function createEngineSource(): Source {
     );
 
   async function readOnce(agent: string) {
+    lookAtSandbox(agent);
     const base = bases.get(agent);
     const shown = shownBy.get(agent) ?? { kind: 'all' as const };
     const query = new URLSearchParams({
@@ -1075,9 +1104,10 @@ export function createEngineSource(): Source {
     branches: (folder) => shell()?.folders.branches(folder) ?? Promise.resolve({ current: null, branches: [] }),
     profiles: profileSource(),
     computer: computerSource(),
-    answerEgress(agent, id, answer) {
-      act(() => call('POST', agentPath(agent, '/egress/answer'), { id, answer }));
-    },
+    sandbox: sandboxSource(act, noteConfinement, (agent, mark) => {
+      setNoticeAside(agent, mark);
+      showAgents();
+    }),
     async openWorkspaceAgent(command) {
       const said = await call('POST', '/v1/workspace-agent', { command }, 'this');
       const agent = object(said, 'agent');

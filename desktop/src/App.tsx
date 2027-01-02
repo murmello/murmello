@@ -11,6 +11,7 @@ import { installSwipe } from './lib/swipe.ts';
 import { applyTheme } from './lib/theme.ts';
 import { Toasts } from './lib/toast.tsx';
 import { installTooltips } from './lib/tooltip.ts';
+import { offersComputer } from './model/computer-access.ts';
 import { openShell } from './model/run-in-shell.ts';
 import type { Source } from './model/source.ts';
 import { useStore } from './model/store.ts';
@@ -139,9 +140,12 @@ function pageKey(key: PageKey, source: Source): boolean {
     case 'show-web':
       showTab(agent, 'web');
       return true;
-    case 'show-computer':
+    case 'show-computer': {
+      const shown = source.world.get().agents.find((each) => each.id === agent);
+      if (!shown || !offersComputer(shown)) return false;
       showTab(agent, 'computer');
       return true;
+    }
     case 'show-pr':
       showTab(agent, 'pr');
       return true;

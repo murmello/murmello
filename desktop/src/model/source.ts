@@ -2,12 +2,12 @@ import type { Editor } from '../../shell/bridge.ts';
 import type { ComputerSource } from './computer.ts';
 import type { AgentFiles } from './files.ts';
 import type { ProfileSource } from './profiles.ts';
+import type { SandboxSource } from './sandbox.ts';
 import type { Store } from './store.ts';
 import type {
   Agent,
   Answer,
   ChangesShown,
-  EgressAnswer,
   FileMatch,
   FoundFolder,
   GitWorktree,
@@ -46,10 +46,10 @@ export interface Source {
   createAgent(spec: NewAgent): Promise<string>;
   profiles: ProfileSource;
   computer: ComputerSource;
+  sandbox: SandboxSource;
   openWorkspaceAgent(command: string[]): Promise<void>;
   send(agent: string, text: string): void;
   answer(agent: string, ask: string, answer: Answer): void;
-  answerEgress(agent: string, id: string, answer: EgressAnswer): void;
   choose(agent: string, ask: string, option: string): void;
   stop(agent: string): void;
   setAgent(

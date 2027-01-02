@@ -1,4 +1,5 @@
 import type { ComputerNow } from './computer.ts';
+import type { RepositoryAsks } from './sandbox.ts';
 
 export type AgentStatus = 'needs-you' | 'working' | 'failed' | 'idle';
 
@@ -15,6 +16,7 @@ export interface Agent {
   base: string;
   waitingTerminals?: { session: string; since: number | null }[];
   waitingEgress?: EgressWait[];
+  waitingSandbox?: RepositoryAsks;
   worktree: boolean;
   runtime: string;
   model: string;

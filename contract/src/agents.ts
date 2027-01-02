@@ -136,6 +136,21 @@ export const egressQuestion = named(
 );
 export type EgressQuestion = z.infer<typeof egressQuestion>;
 
+export const sandboxAsks = named(
+  z.object({
+    file: z.string().describe('The file that asks, in the repository'),
+    mark: z.string().describe('What `approveSandbox` names: it changes with what is asked'),
+    allow: z.array(z.string()).describe('The domains it asks to reach'),
+    afterWorktree: z
+      .string()
+      .nullable()
+      .describe('The command it asks to run once in the agent’s folder, inside the sandbox, before the agent starts'),
+    approved: z.boolean(),
+  }),
+  'SandboxAsks',
+  'What a repository asks for its sandboxed agents beyond what a sandbox gives. None of it is given until the person approves it.',
+);
+
 export const agentRecord = named(
   z.object({
     id: agentId,
@@ -190,7 +205,9 @@ export const agentRecord = named(
     notices: z.array(agentNotice),
     sandbox: z
       .boolean()
-      .describe('Whether it was made sandboxed: its shell commands confined, the engine’s own files out of its reach'),
+      .describe(
+        'Whether it was made sandboxed: its shell commands confined (a terminal agent’s whole program), the engine’s own files out of its reach',
+      ),
     command: z
       .array(z.string())
       .optional()

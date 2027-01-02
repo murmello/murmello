@@ -1,4 +1,5 @@
-import { AgentMark, IconButton, Switch } from '../kit.tsx';
+import { useState } from 'react';
+import { AgentMark, Button, IconButton, Switch } from '../kit.tsx';
 import { timeOfDay } from '../lib/time.ts';
 import type { ComputerAccess } from '../model/computer.ts';
 import { complain, useComputerAccess } from '../model/computer-access.ts';
@@ -12,6 +13,7 @@ export function ComputerSettings() {
   const source = useSource().computer;
   const { value: access, problem, change, again } = useComputerAccess(MACHINE, true);
   const all = useWorld((world) => world.agents);
+  const [asking, setAsking] = useState(false);
 
   if (!access) return <p className="lede">{problem ?? 'Reading…'}</p>;
   if (!access.available)
@@ -40,22 +42,49 @@ export function ComputerSettings() {
       .then(() => again());
   };
   const agents = all.filter((agent) => agent.machine === MACHINE);
+  const using = agents.filter((agent) => agent.computer && agent.computer.state !== 'resting');
+  const flip = (on: boolean) => (!on && using.length ? setAsking(true) : turn(on));
 
   return (
     <>
-      <p className="lede">
-        Agents work in this Mac’s apps the way you would, reading, pressing and typing. It happens in the background:
-        your pointer, your keyboard and the window in front stay yours.
-      </p>
+      <p className="lede">Still being worked on, and off until you turn it on.</p>
       <ul className="cu-permits">
         <li>
           <span className="grow">
-            <b>Let agents use this Mac’s apps</b>
-            <small>An agent gets this when it starts. One that runs already has it once it is started again.</small>
+            <b>Computer use</b>
+            <small>
+              Agents work in this Mac’s apps the way you would, in the background: your pointer, your keyboard and the
+              window in front stay yours. An agent gets this when it starts.
+            </small>
           </span>
-          <Switch label="Let agents use this Mac’s apps" on={access.on} onChange={turn} />
+          <Switch label="Computer use" on={access.on} onChange={flip} />
         </li>
       </ul>
+      {asking && access.on && using.length ? (
+        <div className="banner warn cu-turn-off" role="alertdialog" aria-label="Turn computer use off?">
+          <div className="grow">
+            <span>
+              {using.length === 1
+                ? `${using[0]?.name} is using ${using[0]?.computer?.app}.`
+                : `${using.length} agents are using this Mac’s apps.`}
+            </span>
+            <small>Turning computer use off stops that at once.</small>
+          </div>
+          <Button kind="quiet" small onClick={() => setAsking(false)}>
+            Keep it on
+          </Button>
+          <Button
+            kind="sec"
+            small
+            onClick={() => {
+              setAsking(false);
+              turn(false);
+            }}
+          >
+            Turn it off
+          </Button>
+        </div>
+      ) : null}
       {access.on ? (
         <>
           <h6>What macOS has to allow</h6>

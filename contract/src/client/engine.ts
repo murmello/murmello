@@ -17,6 +17,7 @@ import type {
   RemoteLevel,
   Restart,
   Runtime,
+  Sandbox,
   Secret,
   SecretInput,
   SentMessage,
@@ -253,6 +254,18 @@ export class EngineClient {
 
   async answerEgress(agent: string, id: string, answer: EgressAnswer): Promise<void> {
     await this.call('POST', path(agent, '/egress/answer'), { id, answer });
+  }
+
+  sandboxAvailability(): Promise<{ available: boolean; reason: string | null }> {
+    return this.call('GET', '/v1/sandbox');
+  }
+
+  sandbox(agent: string): Promise<Sandbox> {
+    return this.call('GET', path(agent, '/sandbox'));
+  }
+
+  approveSandbox(agent: string, mark: string): Promise<Sandbox> {
+    return this.call('POST', path(agent, '/sandbox/approve'), { mark });
   }
 
   async secrets(): Promise<Secret[]> {

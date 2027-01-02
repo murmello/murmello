@@ -273,6 +273,7 @@ export function Sidebar() {
       count +
       ((agent.waitingTerminals?.length ?? 0) +
         (agent.waitingEgress?.length ?? 0) +
+        (agent.waitingSandbox ? 1 : 0) +
         (agent.computer?.state === 'asking' ? 1 : 0) || (agent.status === 'needs-you' ? 1 : 0)),
     0,
   );
