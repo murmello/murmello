@@ -16,8 +16,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="Apache License 2.0"></a>
 </p>
 
-Murmello runs coding agents on your own machines: the computer in front of you, and any Mac or Linux machine you reach
-over SSH. Each machine runs an engine that starts its agents and keeps them running when you close the window or your
+Murmello runs coding agents on your own machines: the computer in front of you, and any other Mac or Linux machine, over
+SSH. Each machine runs an engine that starts its agents and keeps them running when you close the window or your
 laptop sleeps. This is the desktop app: it shows the agents of every machine in one window, with what each one does and
 what it waits for. It needs no account and no server of ours.
 
@@ -25,22 +25,31 @@ An agent is any coding agent with a command line, in a terminal of its own: Clau
 a command of yours.
 
 > Murmello is in early development. No release is published yet: you run it from source. Expect things to move and break
-> until the first release.
+> until the first release. Murmello Cloud, which some of this needs, isn't hosted anywhere yet, and its repository is
+> private.
 
 ## What it does
 
+- **An overview.** Every agent on every machine in one table: its state, the program it runs, its machine, its
+  repositories and its branch.
 - **Many agents at once.** Each works in a folder, or in a git worktree on a branch of its own, so several can work in
   one repository without getting in each other's way.
 - **On any of your machines.** Add a machine over SSH and run agents there, beside the ones on this computer. They work
   on while your laptop sleeps.
 - **One place for what needs you.** What the agents of every machine ask is gathered in _Needs you_.
+- **Work that builds on work.** _Branch new agent_ starts one from another's work as it is now, before anything is
+  committed. An agent can also be linked to another, to read its changes and nothing else of it.
+- **Several repositories.** An agent in a sandbox can work in several at once, each to change or only to read, and ask you
+  for another while it works. A list of them can be kept as a set.
+- **An agent that leads others.** You can let a sandboxed agent see, start and message others. It can't answer or approve
+  anything, and you can stop all it started. Off until you turn it on for that agent.
 - **Its work beside it.** Next to an agent are its changes, with their diffs, commits and pushes, its terminals, its
   files, a web view of what it builds, its pull request and the issues of your tracker.
 - **A Workspace agent.** A side chat that sees the agents on this computer and can direct them.
 - **Your own sign-in.** Agents run signed in as you are on the machine they work on. A profile keeps settings and a
   sign-in of its own, so work and personal accounts stay apart.
-- **From your phone.** An iPhone app, in testing now, reaches the same machines over SSH: every agent, what needs
-  you, and its work, with nothing in between.
+- **From your phone.** An iPhone app, in testing now, reaches the same machines over SSH, with nothing in between, or
+  through Murmello Cloud: every agent, what needs you, and its work.
 - **Nothing lost by stopping.** An archived agent can be started again. It is removed after 30 days, unless its
   worktree still holds work that hasn't landed.
 - **From the command line.** `murmello` makes, messages, reads and waits for agents, and serves the same as an MCP
@@ -50,6 +59,20 @@ The engine can also confine an agent to its folder and hold its network traffic 
 offers it, and a repository can set it for itself in `.murmello/sandbox.toml`. The app then shows what confines the agent
 in its _Sandbox_ tab, and asks you there and in _Needs you_ when it wants to reach a new domain or its repository asks for
 more. The [engine's README](https://github.com/murmello/murmello-engine#sandboxed-agents) describes the sandbox.
+
+## With Murmello Cloud
+
+The app is whole without it. With a Murmello Cloud server, which is in development, a computer can be reached with no port
+open on it: under _Settings_, _This computer_, you paste a join code, name the computer and choose the most that your
+other devices may do. What passes between them is encrypted, and the server can't read it. The page also shows the
+limits that an organization set for the computer.
+
+The same interface then runs in a browser. There you also share an agent, by a link to watch or with a team, and set up
+environments to start machines from. This app has no screen for those, and doesn't list the machines of your cloud
+account: it reaches other machines over SSH.
+
+Under _Settings_, _General_, a computer that joined can send its server a daily count of how many agents worked and how
+many were sandboxed. It is off until you turn it on.
 
 ## How it fits together
 
