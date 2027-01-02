@@ -4,8 +4,11 @@ import { shell } from '../lib/shell.ts';
 import { errorWords } from '../model/words.ts';
 
 export class EngineError extends Error {
-  constructor(readonly code: string) {
-    super(errorWords(code));
+  constructor(
+    readonly code: string,
+    reason: string | null = null,
+  ) {
+    super(reason ?? errorWords(code));
   }
 }
 
@@ -92,7 +95,8 @@ export async function call(
   try {
     return await engine.call(method, path, raw ?? body);
   } catch (error) {
-    throw new EngineError(error instanceof Refused ? error.code : 'engine_unreachable');
+    if (!(error instanceof Refused)) throw new EngineError('engine_unreachable');
+    throw new EngineError(error.code, error.code === 'over_ceiling' ? error.reason : null);
   }
 }
 

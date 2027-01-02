@@ -244,7 +244,7 @@ function MachineCard({ machine }: { machine: Machine }) {
         </span>
         <div className="grow">
           <Name machine={machine} editing={renaming} done={() => setRenaming(false)} />
-          <small className="clip">{placeWords(machine)}</small>
+          <small className="clip">{machine.team ? `Belongs to ${machine.team}` : placeWords(machine)}</small>
         </div>
         <State tone={stateTones[machine.state]}>{stateWords[machine.state]}</State>
         <Picker
@@ -285,6 +285,11 @@ function MachineCard({ machine }: { machine: Machine }) {
         </div>
       ) : null}
       <AsleepNote machine={machine} />
+      {machine.note ? (
+        <div className="row-gap machine-note">
+          <span className="grow">{machine.note}</span>
+        </div>
+      ) : null}
       {machine.problem && machine.state !== 'ready' && machine.state !== 'asleep' ? (
         <div className="row-gap machine-note bad">
           <span className="grow">{machine.problem}</span>

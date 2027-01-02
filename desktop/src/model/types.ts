@@ -458,4 +458,6 @@ export interface Machine {
   missing: string[];
   version: string | null;
   guest: boolean;
+  team: string | null;
+  note: string | null;
 }
