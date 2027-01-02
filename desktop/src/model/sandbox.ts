@@ -1,4 +1,5 @@
 import { hostOf, type Limits } from './cloud.ts';
+import { keepReading, keptReading } from './kept.ts';
 import type { EgressAnswer } from './types.ts';
 
 export interface AskedDomain {
@@ -94,6 +95,16 @@ export const levelFor = (
   const level = stricter(said === 'off' && needed ? 'standard' : said, least);
   return level === 'standard' && sets?.profile === 'read-only' ? 'read-only' : level;
 };
+
+const startedKept = (machine: string): string => `start-sandbox:${machine}`;
+
+export const keepStarted = (machine: string, level: SandboxLevel): void =>
+  keepReading(startedKept(machine), level, true);
+
+export function startedWith(machine: string, sets: FolderSandbox | null): SandboxLevel | null {
+  const last = keptReading<unknown>(startedKept(machine), true);
+  return typeof last === 'string' && isSandboxLevel(last) ? stricter(last, sets?.profile ?? 'off') : null;
+}
 
 const requiredWords = (least: SandboxLevel, whose: string): string =>
   `${whose} requires a ${least === 'read-only' ? 'read-only ' : ''}sandbox.`;

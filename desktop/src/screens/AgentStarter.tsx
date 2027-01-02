@@ -7,7 +7,14 @@ import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
 import { type Profile, profilesKept } from '../model/profiles.ts';
 import type { RepositoryNamed } from '../model/repositories.ts';
-import { type FolderSandbox, leastOf, levelFor, type SandboxLevel } from '../model/sandbox.ts';
+import {
+  type FolderSandbox,
+  keepStarted,
+  leastOf,
+  levelFor,
+  type SandboxLevel,
+  startedWith,
+} from '../model/sandbox.ts';
 import { useStore } from '../model/store.ts';
 import { go, rememberStart, startOn, ui } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
@@ -33,6 +40,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const [several, setSeveral] = useState<RepositoryNamed[] | null>(null);
   const pickMachine = (next: string) => {
     setSeveral(null);
+    setChosen(null);
     setMachine(next);
     setFolder(folders[next]?.[0] ?? '~');
   };
@@ -108,7 +116,8 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const unavailable = useKept(`sandbox-unavailable:${machine}`, () => source.sandbox.unavailable(machine));
   const { limits, whose, known } = useLimits(machine);
   const least = leastOf(limits);
-  const level = levelFor(sets, chosen, several !== null, least);
+  const usual = startedWith(machine, sets);
+  const level = levelFor(sets, chosen ?? usual, several !== null, least);
   const stands = level === 'off' ? null : (unavailable.value ?? sets?.problem ?? null);
   const broken = level === 'off' && sets?.file ? sets.problem : null;
   const [starting, setStarting] = useState(false);
@@ -130,10 +139,11 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
         worktree:
           apart && !several ? { base: 'current', branch: '', finish: started.finish, method: started.method } : false,
         command: commandFor(line),
-        ...(chosen || several || least !== 'off' ? { sandbox: level === 'off' ? false : level } : {}),
+        ...(chosen || usual || several || least !== 'off' ? { sandbox: level === 'off' ? false : level } : {}),
       })
       .then(
         (agent) => {
+          if (chosen) keepStarted(machine, chosen);
           done?.();
           go({ screen: 'agent', agent });
         },
