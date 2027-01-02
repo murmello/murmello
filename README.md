@@ -53,7 +53,7 @@ from the command line for now; this app has no screen for it yet. The
 ## How it fits together
 
 ```text
-desktop app ──hosts──▶ interface ──contract API──▶ engine ──terminal or driver──▶ coding agent
+desktop app ──hosts──▶ interface ──contract API──▶ engine ──▶ coding agent
 ```
 
 Each computer runs one engine. It starts the agents, keeps their conversations, terminals and files, and serves the
@@ -64,7 +64,8 @@ the engine's loopback address. Closing the window stops no agent.
 
 ## Run it from source
 
-There is no packaged release yet. Murmello is developed and run on macOS so far. You need:
+There is no packaged release yet. The app is developed and run on macOS so far; the engine also runs on Linux. You
+need:
 
 - Node 24 or later.
 - Rust, through [rustup](https://rustup.rs). The toolchain the engine is built with is pinned, and installs itself on
