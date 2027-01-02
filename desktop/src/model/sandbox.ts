@@ -129,26 +129,38 @@ const sitesWords = (hosts: string[]): string => {
 export function limitWords(limits: Limits, whose: string, level: SandboxLevel): string[] {
   const { ceiling, left, problem } = limits;
   const said: string[] = [];
+  const who = () => (said.length > (problem ? 1 : 0) ? 'It also' : whose);
   if (problem) said.push(`The strictest limits hold on this machine for now: ${problem.replace(/\.$/, '')}.`);
   if (ceiling && ceiling.sandbox !== 'off')
     said.push(conversationsRefused(limits, whose) ?? requiredWords(ceiling.sandbox, whose));
   if (ceiling?.hosts) {
     said.push(
-      `${whose} allows it to reach only ${sitesWords(ceiling.hosts)}what its own service needs.${
+      `${who()} allows reaching only ${sitesWords(ceiling.hosts)}what its own service needs.${
         level === 'off'
           ? ' Without a sandbox, a program that ignores the proxy still reaches the rest.'
           : ceiling.hosts.length
-            ? ' It still asks you first.'
+            ? ' You’re still asked first.'
             : ''
       }`,
     );
   }
-  if (ceiling && !ceiling.setup) said.push(`${whose} doesn’t let a repository run commands of its own.`);
+  if (ceiling && !ceiling.setup) said.push(`${who()} doesn’t let a repository run commands of its own.`);
   if (left && said.length) {
     said.push(`This machine has left ${whose}. Its limits hold until somebody lifts them there.`);
   }
   return said;
 }
+
+export const domainsAbout = (allowed: string[], limits: Limits | null, whose: string): string | null => {
+  const hosts = limits?.ceiling?.hosts;
+  const most = !hosts
+    ? null
+    : hosts.length
+      ? `${whose} lets you allow only ${hosts.join(', ')}.`
+      : `${whose} lets you allow none.`;
+  const none = allowed.length ? null : hosts?.length === 0 ? 'None.' : 'None yet. It asks you first.';
+  return [none, most].filter(Boolean).join(' ') || null;
+};
 
 export const waitsWords = (asks: RepositoryAsks, here: boolean, barred: string | null): string => {
   if (barred && asks.afterWorktree)

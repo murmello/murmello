@@ -4,9 +4,10 @@ import { Button, cx, Empty, Icon, IconButton } from '../kit.tsx';
 import { agoWords, useNow } from '../lib/time.ts';
 import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
-import { domainWords, type Egress, type SandboxReading, standingWords } from '../model/sandbox.ts';
+import { domainsAbout, domainWords, type Egress, type SandboxReading, standingWords } from '../model/sandbox.ts';
 import type { Agent, McpServerView } from '../model/types.ts';
 import { openCommand } from '../model/ui.ts';
+import { useLimits } from '../screens/limits.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { ApproveThere } from './ApproveThere.tsx';
 import { LeadsOthers } from './LeadsOthers.tsx';
@@ -29,9 +30,19 @@ const serverWords: Record<string, string> = {
   disabled: 'Off',
 };
 
-function Allowed({ egress, remove }: { egress: Egress; remove: ((domain: string) => void) | null }) {
+function Allowed({
+  egress,
+  machine,
+  remove,
+}: {
+  egress: Egress;
+  machine: string;
+  remove: ((domain: string) => void) | null;
+}) {
+  const { limits, whose } = useLimits(machine);
+  const about = domainsAbout(egress.allow, limits, whose);
   return (
-    <Section title="Allowed domains" {...(egress.allow.length ? {} : { about: 'None yet. It asks you first.' })}>
+    <Section title="Allowed domains" {...(about ? { about } : {})}>
       {egress.allow.length ? (
         <ul className="sb-rows">
           {egress.allow.map((domain) => (
@@ -215,7 +226,11 @@ function Body({
       ) : null}
       {egress.on ? (
         <>
-          <Allowed egress={egress} remove={here ? (domain) => change(source.disallow(agent.id, domain)) : null} />
+          <Allowed
+            egress={egress}
+            machine={agent.machine}
+            remove={here ? (domain) => change(source.disallow(agent.id, domain)) : null}
+          />
           <AskedFor egress={egress} />
           <Section
             title="Secrets"

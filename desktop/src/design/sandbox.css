@@ -102,6 +102,9 @@
 .banner.asks {
   align-items: flex-start;
 }
+.sb-body .banner:not(.warn, .asks) {
+  padding: 6px 0 0;
+}
 .asks-answers {
   display: flex;
   flex-wrap: wrap;

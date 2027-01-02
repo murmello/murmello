@@ -471,7 +471,7 @@
 .settings .cu-permits {
   margin: 4px 0 18px;
 }
-.settings .lede + .cu-permits {
+.settings .lede + :is(.cu-permits, .cx-list) {
   margin-top: 14px;
 }
 .settings .cu-never {

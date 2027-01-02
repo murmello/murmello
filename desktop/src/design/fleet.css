@@ -201,6 +201,10 @@
   line-height: 1.5;
   color: var(--t2);
 }
+.first .starter-sandbox > p {
+  margin-top: 0;
+  line-height: inherit;
+}
 .isle .first > h6 {
   margin: 10px 0 -8px;
   padding: 0;

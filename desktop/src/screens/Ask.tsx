@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 export function Ask({
   title,
@@ -16,7 +17,7 @@ export function Ask({
     const node = dialog.current;
     if (node && !node.open) node.showModal();
   }, []);
-  return (
+  return createPortal(
     <dialog
       className="sheet ask"
       ref={dialog}
@@ -38,6 +39,7 @@ export function Ask({
           {actions}
         </div>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
