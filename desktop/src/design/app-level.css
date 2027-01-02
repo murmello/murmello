@@ -137,13 +137,15 @@
 .starter-where {
   display: flex;
   align-items: center;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 6px 2px;
   margin: 0 -6px 6px;
   padding: 0 6px 6px;
   border-bottom: var(--hair) solid var(--line);
 }
 .starter-where .field.folder {
   flex: 1 1 140px;
+  min-width: 140px;
   height: 30px;
   gap: 9px;
   padding: 0 6px 0 10px;
@@ -161,6 +163,10 @@
 .starter-where .field.folder input,
 .starter-where .field.folder .onward {
   font-size: 13px;
+}
+.starter-where > .chip {
+  max-width: calc(100% - 8px);
+  margin: 0 4px;
 }
 .starter-list {
   display: flex;
