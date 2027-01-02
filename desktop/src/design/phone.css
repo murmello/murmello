@@ -31,7 +31,7 @@
     flex: 0 0 100%;
     width: 100%;
   }
-  .settings .list.rows.form li > .k + * {
+  .settings .list.rows.form li:not(.env-tall) > .k + * {
     flex: 1 1 200px;
   }
   .isles:has(> .inbox) {

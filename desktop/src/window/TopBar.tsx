@@ -59,7 +59,7 @@ function AgentGit({ agent }: { agent: Agent }) {
       ) : machine ? (
         <span className="chip tb-project" data-tip={`${agent.folder} on ${machine}`}>
           <Icon name="machines" size="sm" />
-          {`${machine} · ${folderName(agent.folder)}`}
+          <span className="clip">{`${machine} · ${folderName(agent.folder)}`}</span>
         </span>
       ) : (
         <button
