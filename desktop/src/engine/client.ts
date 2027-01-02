@@ -56,6 +56,7 @@ export const homeMachine = (): string =>
   machines.some((each) => each.id === 'this') ? 'this' : (machines.find((each) => each.url)?.id ?? 'this');
 export const machineUrl = (machine: string): string | null => machines.find((each) => each.id === machine)?.url ?? null;
 export const placeAgent = (agent: string, machine: string) => agentMachine.set(agent, machine);
+export const placeOfAgent = (agent: string): string | null => agentMachine.get(agent) ?? null;
 export const machineOfAgent = (agent: string): string => agentMachine.get(agent) ?? 'this';
 
 function machineFor(path: string, machine?: string): string {

@@ -15,13 +15,20 @@ import { go, openAddMachine, openNewAgent, openPairPhone, ui } from '../model/ui
 import { errorWords } from '../model/words.ts';
 import { useWorld } from '../world.tsx';
 import { Ask } from './Ask.tsx';
+import { AsleepNote } from './Asleep.tsx';
 
 export const stateWords: Record<Machine['state'], string> = {
   ready: 'Connected',
   connecting: 'Connecting',
   failed: 'Not reached',
+  asleep: 'Asleep',
 };
-export const stateTones: Record<Machine['state'], Tone> = { ready: 'idle', connecting: 'working', failed: 'off' };
+export const stateTones: Record<Machine['state'], Tone> = {
+  ready: 'idle',
+  connecting: 'working',
+  failed: 'off',
+  asleep: 'off',
+};
 
 export async function asked(work: Promise<{ done: unknown } | { failed: string }> | undefined): Promise<boolean> {
   const outcome = await work;
@@ -277,7 +284,8 @@ function MachineCard({ machine }: { machine: Machine }) {
           </Button>
         </div>
       ) : null}
-      {machine.problem && machine.state !== 'ready' ? (
+      <AsleepNote machine={machine} />
+      {machine.problem && machine.state !== 'ready' && machine.state !== 'asleep' ? (
         <div className="row-gap machine-note bad">
           <span className="grow">{machine.problem}</span>
           {machine.needs === 'password' ? (
@@ -326,7 +334,13 @@ function MachineCard({ machine }: { machine: Machine }) {
             </li>
           ))
         ) : (
-          <li className="quiet">{ready ? 'Nothing runs here.' : 'What runs here shows once it is reached.'}</li>
+          <li className="quiet">
+            {ready
+              ? 'Nothing runs here.'
+              : machine.state === 'asleep'
+                ? 'What is here shows once it is awake.'
+                : 'What runs here shows once it is reached.'}
+          </li>
         )}
       </ul>
       {ready ? (

@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { placeOfAgent } from '../engine/client.ts';
+import { Button, Icon } from '../kit.tsx';
+import { toast } from '../lib/toast.tsx';
+import { webPage } from '../lib/web.ts';
+import { runnerWords } from '../model/runners.ts';
+import type { Machine } from '../model/types.ts';
+import { useWorld } from '../world.tsx';
+
+const sleeps = 'It sleeps while nothing runs, and keeps everything.';
+
+function Wake({ machine }: { machine: Machine }) {
+  const [waking, setWaking] = useState(false);
+  const wake = () => {
+    const asked = webPage()?.machines.wake(machine.id);
+    if (!asked) return;
+    setWaking(true);
+    asked.catch((error) => toast(runnerWords(error))).finally(() => setWaking(false));
+  };
+  return (
+    <Button kind="sec" small disabled={waking} onClick={wake}>
+      {waking ? 'Waking…' : 'Wake'}
+    </Button>
+  );
+}
+
+export function AsleepNote({ machine }: { machine: Machine }) {
+  if (machine.state !== 'asleep') return null;
+  return (
+    <div className="row-gap machine-note">
+      <span className="grow">{machine.problem ?? sleeps}</span>
+      <Wake machine={machine} />
+    </div>
+  );
+}
+
+export function AsleepBanner({ machine: id }: { machine: string }) {
+  const machine = useWorld((world) => world.machines.find((each) => each.id === id));
+  if (machine?.state !== 'asleep') return null;
+  return (
+    <div className="banner" role="status">
+      <Icon name="pause" />
+      <div className="grow">
+        <span>{`${machine.name} is asleep.`}</span>
+        <small>{machine.problem ?? 'This is how it was. Wake it to go on.'}</small>
+      </div>
+      <Wake machine={machine} />
+    </div>
+  );
+}
+
+export function useAway(agent: string): Machine[] {
+  const machines = useWorld((world) => world.machines);
+  const place = placeOfAgent(agent);
+  return machines.filter((each) => each.state !== 'ready' && (place === null || each.id === place));
+}
+
+export function Away({ machines }: { machines: Machine[] }) {
+  const [only] = machines;
+  const asleep = machines.length === 1 && only?.state === 'asleep';
+  return (
+    <section className="isle grow away-session" aria-label="Not here now">
+      <div className="empty">
+        <span className="tile">
+          <Icon name={asleep ? 'pause' : 'machines'} size="lg" />
+        </span>
+        <h3>{asleep ? `${only.name} is asleep` : 'This agent can’t be shown now'}</h3>
+        <p>{asleep ? 'Wake it to open this agent. Everything is as you left it.' : 'Its machine isn’t reached.'}</p>
+        <ul className="list">
+          {machines.map((machine) => (
+            <li key={machine.id}>
+              <span className="grow">
+                <b>{machine.name}</b>
+                <small>{machine.problem ?? (machine.state === 'asleep' ? sleeps : 'Connecting')}</small>
+              </span>
+              {machine.state === 'asleep' ? <Wake machine={machine} /> : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

@@ -105,7 +105,7 @@ export interface MachineView {
   kind: 'this' | 'ssh' | 'cloud';
   host: string | null;
   url: string | null;
-  state: 'connecting' | 'ready' | 'failed';
+  state: 'connecting' | 'ready' | 'failed' | 'asleep';
   problem: string | null;
   needs: 'password' | 'key' | 'engine' | null;
   missing: string[];

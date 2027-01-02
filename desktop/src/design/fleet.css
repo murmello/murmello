@@ -263,6 +263,11 @@
   max-width: 45%;
   color: var(--t3);
 }
+.away-session .list {
+  width: min(360px, 100%);
+  margin-top: 14px;
+  text-align: left;
+}
 .machine-note + .machine-head {
   margin-top: 10px;
 }

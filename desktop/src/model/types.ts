@@ -447,7 +447,7 @@ export interface Machine {
   name: string;
   kind: 'this' | 'ssh' | 'cloud';
   host: string | null;
-  state: 'connecting' | 'ready' | 'failed';
+  state: 'connecting' | 'ready' | 'failed' | 'asleep';
   problem: string | null;
   needs: 'password' | 'key' | 'engine' | null;
   missing: string[];

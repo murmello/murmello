@@ -7,6 +7,7 @@ import type { TabKind } from '../model/ui.ts';
 export interface WebPage {
   machines: MachineSource & {
     retry(id: string): void;
+    wake(id: string): Promise<void>;
     remove(id: string): Promise<void>;
   };
   AddMachine: ComponentType<{ done: () => void }>;
