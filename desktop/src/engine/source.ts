@@ -52,6 +52,7 @@ import {
 } from './client.ts';
 import { computerNow, computerSource } from './computer.ts';
 import { type Json, number, object, objects, string, strings } from './json.ts';
+import { leadSource, leadsOf, startedByOf } from './leads.ts';
 import { profileSource } from './profiles.ts';
 import { heldOf, mountsOf, repositorySource, repositoryWaitsOf } from './repositories.ts';
 import { readConfinement, sandboxSource } from './sandbox.ts';
@@ -178,6 +179,7 @@ export function createEngineSource(): Source {
   const repositoryAt = new Map<string, { path: string; byHand: boolean }>();
   const at = (agent: string) => repositoryAt.get(agent)?.path ?? '.';
   const repositoryAsks = new Map<string, RepositoryAsks>();
+  const toRestart = new Set<string>();
 
   const says = (error: unknown) =>
     error instanceof Error ? error.message : 'Something went wrong. Try again in a moment.';
@@ -228,6 +230,8 @@ export function createEngineSource(): Source {
     const profile = string(record, 'profile');
     const stackedOn = string(record, 'stackedOn');
     const reads = strings(record, 'reads');
+    const leads = leadsOf(record, toRestart.has(id));
+    const startedBy = startedByOf(record);
     const command = strings(record, 'command');
     const doing = string(object(record, 'activity'), 'step');
     const changedAt = ms(string(record, 'updatedAt'));
@@ -253,6 +257,8 @@ export function createEngineSource(): Source {
       worktree: !!worktree,
       ...(stackedOn ? { stackedOn } : {}),
       ...(reads.length ? { reads } : {}),
+      ...(leads ? { leads } : {}),
+      ...(startedBy ? { startedBy } : {}),
       runtime: runtimeType,
       model: (held?.models.find((each) => each.id === held.model)?.name ?? held?.model) || '',
       mode: held?.mode ?? runtime?.defaultMode ?? '',
@@ -274,9 +280,12 @@ export function createEngineSource(): Source {
     const holds = unlanded === 'changes' || unlanded === 'commits' ? unlanded : null;
     const days = keptDays.get(recordMachine.get(id) ?? 'this');
     const command = strings(record, 'command');
+    const startedBy = startedByOf(record);
     return {
       id,
       name: string(record, 'name') ?? id,
+      machine: recordMachine.get(id) ?? 'this',
+      ...(startedBy ? { startedBy } : {}),
       folder: string(record, 'folder') ?? '',
       endedAt,
       worktree: !!object(record, 'worktree'),
@@ -414,6 +423,7 @@ export function createEngineSource(): Source {
       keep(record, machine);
       const now = string(record, 'state');
       if (was !== now) lookAtSandbox(id);
+      if (now === 'ended') toRestart.delete(id);
       if ((was === 'running' || was === 'waiting-user') && now === 'idle' && shownAgents().includes(id))
         void readWorkspace(id);
       showAgents();
@@ -1133,6 +1143,13 @@ export function createEngineSource(): Source {
     }),
     sandbox: sandboxSource(act, noteConfinement, (agent, mark) => {
       setNoticeAside(agent, mark);
+      showAgents();
+    }),
+    leads: leadSource((record, restart) => {
+      const id = string(record, 'id') ?? '';
+      if (restart) toRestart.add(id);
+      else toRestart.delete(id);
+      keep(record, recordMachine.get(id) ?? homeMachine());
       showAgents();
     }),
     async openWorkspaceAgent(command) {

@@ -111,7 +111,12 @@ export const repositoryRoutes: readonly Route[] = [
     params: agentPath,
     body: repositoryRequest,
     answers: { 201: repositoryMounted },
-    refusals: [noAgent, notAWorkspace, ...checkout],
+    refusals: [
+      noAgent,
+      notAWorkspace,
+      refuse(403, 'over_ceiling', 'It has to be cloned from beyond this machine’s ceiling; `reason` says why'),
+      ...checkout,
+    ],
   }),
   route({
     operation: 'removeRepository',

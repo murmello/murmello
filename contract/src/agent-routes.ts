@@ -526,9 +526,14 @@ const terminalServerMessage = named(
       code: z.number().int().nullable().describe("The program's exit code; null where a signal ended it"),
     }),
     unavailable,
+    z.object({
+      type: z.literal('size'),
+      cols: z.number().int().min(1).max(65535),
+      rows: z.number().int().min(1).max(65535),
+    }),
   ]),
   'TerminalServerMessage',
-  "The program ended, or the terminal couldn't open; the connection closes after either.",
+  "The program ended, or the terminal couldn't open; the connection closes after either. `size` goes only to who watches: the program's size, first and whenever it changes, to draw it at.",
 );
 const terminalStatusMessage = named(
   z.object({
@@ -1197,6 +1202,11 @@ export const agentRoutes: readonly Route[] = [
     body: createAgentRequest,
     answers: { 201: agentAnswer },
     refusals: [
+      refuse(
+        403,
+        'over_ceiling',
+        'It asks for a looser sandbox or for more domains than this machine’s ceiling, or `repositories` has to be cloned from beyond it; `reason` says why',
+      ),
       refuse(404, 'folder_not_found', 'No folder at that path; or, with `stackedOn`, that agent’s is gone'),
       refuse(404, 'agent_not_found', 'No agent on this machine has the id in `stackedOn`'),
       refuse(409, 'git_branch_exists', 'The branch named for its worktree is there already'),
@@ -1442,7 +1452,7 @@ export const agentRoutes: readonly Route[] = [
     group: live,
     summary: 'A shell beside an agent, opened in its folder when it has none of that name: its bytes both ways',
     description:
-      'A WebSocket. The shell and what runs in it carry on when the connection ends, and when the engine restarts or is updated. An app that attaches again is first sent the terminal’s screen as it is, then what follows. A terminal agent’s `agent` terminal is attached to the same way while its holder runs, but never opened here: without one the request is refused before the upgrade.',
+      'A WebSocket. The shell and what runs in it carry on when the connection ends, and when the engine restarts or is updated. An app that attaches again is first sent the terminal’s screen as it is, then what follows. A terminal agent’s `agent` terminal is attached to the same way while its holder runs, but never opened here: without one the request is refused before the upgrade. A caller with `read` and not `terminal` watches: it may open only a terminal agent’s `agent` terminal, is told its size, and nothing it sends reaches the program or changes its size.',
     params: terminalPath,
     query: terminalQuery,
     answers: {},
@@ -1455,7 +1465,7 @@ export const agentRoutes: readonly Route[] = [
       closes: {
         1000: 'The program ended, or the terminal was refused',
         1012: 'The engine is restarting: attach again, at once; the terminal and its program carry on',
-        4403: 'The caller may no longer reach terminals here: another computer’s, once this machine’s level is lowered below `control`; the terminal carries on',
+        4403: 'The caller may no longer reach terminals here: another computer’s, once this machine’s level is lowered below `control`, or below `view` for who only watches; the terminal carries on',
         4404: 'No agent on this machine has that id',
       },
     },

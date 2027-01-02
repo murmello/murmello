@@ -108,6 +108,10 @@ export const sandboxRoutes: readonly Route[] = [
     params: agentPath,
     body: sandboxApproval,
     answers: { 200: sandboxState },
-    refusals: [noAgent, refuse(409, 'sandbox_changed', 'The file asks for something else now, or for nothing')],
+    refusals: [
+      noAgent,
+      refuse(403, 'over_ceiling', 'It asks for more than this machine’s ceiling; `reason` says why'),
+      refuse(409, 'sandbox_changed', 'The file asks for something else now, or for nothing'),
+    ],
   }),
 ];

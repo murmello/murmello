@@ -3,6 +3,7 @@ import type {
   agentRecord,
   approval,
   caller,
+  ceilingState,
   conversationEvent,
   conversationEvents,
   createAgentRequest,
@@ -19,6 +20,9 @@ import type {
   inbox,
   lifecycleEventTypes,
   messageSent,
+  orchestratorAnswer,
+  orchestratorGrant,
+  orchestratorRequest,
   programStatus,
   remoteLevels,
   repositoryAnswer,
@@ -32,6 +36,8 @@ import type {
   secretInput,
   secretList,
   sendMessageRequest,
+  stopOrchestratedAnswer,
+  stopOrchestratedRequest,
   terminalCommands,
   terminalOutput,
   terminalRecord,
@@ -55,8 +61,14 @@ export type RepositoryAnswer = z.input<typeof repositoryAnswer>;
 export type RepositoryMounted = z.infer<typeof repositoryMounted>;
 export type RepositorySet = z.input<typeof repositorySet>;
 export type RepositorySets = z.infer<typeof repositorySets>;
+export type CeilingState = z.infer<typeof ceilingState>;
 export type Sandbox = z.infer<typeof sandboxState>;
 export type FolderSandbox = z.infer<typeof folderSandbox>;
+export type OrchestratorAnswer = z.infer<typeof orchestratorAnswer>;
+export type OrchestratorGrant = z.infer<typeof orchestratorGrant>;
+export type OrchestratorRequest = z.infer<typeof orchestratorRequest>;
+export type StopOrchestratedAnswer = z.infer<typeof stopOrchestratedAnswer>;
+export type StopOrchestratedRequest = z.infer<typeof stopOrchestratedRequest>;
 export type Secret = z.infer<typeof secretList>['secrets'][number];
 export type SecretInput = z.input<typeof secretInput>;
 export type Terminal = z.infer<typeof terminalRecord>;

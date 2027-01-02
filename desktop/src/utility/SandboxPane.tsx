@@ -9,6 +9,7 @@ import type { Agent, McpServerView } from '../model/types.ts';
 import { openCommand } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { ApproveThere } from './ApproveThere.tsx';
+import { LeadsOthers } from './LeadsOthers.tsx';
 import { LinkedAgents } from './LinkedAgents.tsx';
 import { RepositoryRequest } from './RepositoryRequest.tsx';
 import { Section } from './SandboxSection.tsx';
@@ -235,6 +236,7 @@ function Body({
         </>
       ) : null}
       <LinkedAgents agent={agent} confined={confinement.on} sending={sending} change={change} />
+      <LeadsOthers agent={agent} />
       <ToolServers agent={agent} showing={showing} />
     </div>
   );

@@ -76,6 +76,8 @@ const said: Record<string, string> = {
   gh_missing:
     'Opening a pull request needs the GitHub CLI. Install it with `brew install gh`, then sign in with `gh auth login`.',
   gh_signed_out: 'The GitHub CLI isn’t signed in. Run `gh auth login`, then try again.',
+  orchestrator_needs_sandbox:
+    'Only a program in Murmello’s own sandbox can lead others. Start a new agent sandboxed, in a terminal.',
   sandbox_changed: 'The repository asks for something else now. Look at it again.',
   computer_unavailable: 'This computer can’t do that: it takes a Mac, with a Murmello that has computer use.',
   repository_not_found: 'That repository isn’t there. Choose its folder on this machine.',

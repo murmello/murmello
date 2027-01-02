@@ -1,4 +1,5 @@
 import type { ComputerNow } from './computer.ts';
+import type { Leads, StartedBy } from './leads.ts';
 import type { MountedRepository, RepositoryHeld, RepositoryNamed, RepositoryWait } from './repositories.ts';
 import type { RepositoryAsks } from './sandbox.ts';
 
@@ -26,6 +27,8 @@ export interface Agent {
   worktree: boolean;
   stackedOn?: string;
   reads?: string[];
+  leads?: Leads;
+  startedBy?: StartedBy;
   runtime: string;
   model: string;
   mode: string;
@@ -418,6 +421,8 @@ export interface NewAgent {
 export interface EndedAgent {
   id: string;
   name: string;
+  machine: string;
+  startedBy?: StartedBy;
   folder: string;
   endedAt: number | null;
   worktree: boolean;

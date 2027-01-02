@@ -25,6 +25,12 @@ export const caller = named(
       .describe(
         'The agents it is held to, when what it was granted names some: it reads and uses those alone, and of the engine only its description and lists, which then hold nothing else. null for every agent',
       ),
+    person: z
+      .string()
+      .nullable()
+      .describe(
+        'The account of whoever calls through the tunnel, as a key the person’s root trusts signed it, never as the relay says; null when nothing signed says so, and for every caller that didn’t come through it',
+      ),
   }),
   'Caller',
   'Who is calling, and what it may do.',
@@ -184,17 +190,23 @@ export const remoteAccess = named(
   'What the person’s other computers may do here.',
 );
 
-export const tunnelStates = ['connecting', 'connected', 'removed', 'replaced'] as const;
+export const tunnelStates = ['connecting', 'connected', 'held', 'removed', 'replaced'] as const;
 export const tunnelMembership = named(
   z.object({
     machine: z.string().describe('What the relay knows this computer by, made from its public key'),
     name: z.string().describe('What it is called on the person’s other devices'),
     url: z.string().describe('The relay it connects out to'),
     since: z.string().describe('When it joined, ISO 8601'),
+    account: z
+      .string()
+      .nullable()
+      .describe(
+        'The account of the person whose own computer this is, as the join token that one of their devices made says; null for a computer of an organization',
+      ),
     state: z
       .enum(tunnelStates)
       .describe(
-        '`connecting` is tried again on its own; `removed` (the relay no longer knows it) and `replaced` (the same keys connected from elsewhere) are not: it leaves, and joins again',
+        '`connecting` is tried again on its own; `held` waits to be let go (`holdTunnel`); `removed` (the relay no longer knows it) and `replaced` (the same keys connected from elsewhere) are not: it leaves, and joins again',
       ),
     problem: z.string().nullable().describe('Why it isn’t connected, in words for the person'),
   }),
@@ -202,7 +214,10 @@ export const tunnelMembership = named(
   'Where this computer can be reached from elsewhere, without a port open on it.',
 );
 export const tunnel = named(
-  z.object({ joined: tunnelMembership.nullable().describe('null when it hasn’t joined') }),
+  z.object({
+    joined: tunnelMembership.nullable().describe('null when it hasn’t joined'),
+    held: z.boolean().describe('Kept from connecting, until it is let go or the engine restarts'),
+  }),
   'Tunnel',
   'Whether this computer joined a relay.',
 );
@@ -215,6 +230,11 @@ export const tunnelJoinRequest = named(
     .strict(),
   'TunnelJoinRequest',
   'What this computer joins with.',
+);
+export const tunnelHoldRequest = named(
+  z.object({ held: z.boolean() }).strict(),
+  'TunnelHoldRequest',
+  'Whether to keep this computer from being reached.',
 );
 export const tunnelLeft = named(
   z.object({
@@ -489,6 +509,18 @@ export const engineRoutes: readonly Route[] = [
       refuse(502, 'relay_unreachable', 'The relay didn’t answer; the body’s `reason` says why, for the person'),
       refuse(502, 'relay_refused', 'The relay refused; the body’s `reason` holds what it said'),
     ],
+  }),
+  route({
+    operation: 'holdTunnel',
+    method: 'PUT',
+    path: '/v1/tunnel',
+    group: engine,
+    summary: 'Keeps this computer from being reached through the relay, or lets it again',
+    description:
+      'Needs `admin`. Held: every device is cut off and the connection is closed before this answers, and none is opened. Let go: it connects at once. For a computer about to be suspended, whose clock is to be right again before a grant is judged by it. Not kept over a restart.',
+    body: tunnelHoldRequest,
+    answers: { 200: tunnel },
+    refusals: [refuse(403, 'forbidden', 'The caller isn’t the owner')],
   }),
   route({
     operation: 'leaveTunnel',

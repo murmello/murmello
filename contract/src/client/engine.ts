@@ -2,6 +2,7 @@ import { type EngineFit, engineFit } from '../version.ts';
 import { type EngineEvents, type EventHandlers, type EventOptions, followEvents } from './events.ts';
 import type {
   Agent,
+  CeilingState,
   ConversationPage,
   Egress,
   EgressAnswer,
@@ -15,6 +16,9 @@ import type {
   InboxItem,
   NewAgent,
   NewMessage,
+  OrchestratorAnswer,
+  OrchestratorGrant,
+  OrchestratorRequest,
   RemoteLevel,
   RepositoryAnswer,
   RepositoryMounted,
@@ -27,6 +31,8 @@ import type {
   Secret,
   SecretInput,
   SentMessage,
+  StopOrchestratedAnswer,
+  StopOrchestratedRequest,
   Terminal,
   TerminalCommands,
   TerminalOutput,
@@ -36,10 +42,12 @@ export class EngineError extends Error {
   override readonly name = 'EngineError';
   readonly code: string;
   readonly status: number;
-  constructor(code: string, status = 0) {
+  readonly reason: string | null;
+  constructor(code: string, status = 0, reason: string | null = null) {
     super(status ? `${code} (${status})` : code);
     this.code = code;
     this.status = status;
+    this.reason = reason;
   }
 }
 
@@ -144,8 +152,12 @@ export class EngineClient {
     if (response.status === 204) return null as T;
     const answer: unknown = await response.json().catch(() => null);
     if (!response.ok) {
-      const code = (answer as { error?: unknown } | null)?.error;
-      throw new EngineError(typeof code === 'string' ? code : 'engine_unreachable', response.status);
+      const { error: code, reason } = (answer ?? {}) as { error?: unknown; reason?: unknown };
+      throw new EngineError(
+        typeof code === 'string' ? code : 'engine_unreachable',
+        response.status,
+        typeof reason === 'string' ? reason : null,
+      );
     }
     return answer as T;
   }
@@ -297,6 +309,14 @@ export class EngineClient {
     ).file;
   }
 
+  ceiling(): Promise<CeilingState> {
+    return this.call('GET', '/v1/ceiling');
+  }
+
+  clearCeiling(): Promise<CeilingState> {
+    return this.call('DELETE', '/v1/ceiling');
+  }
+
   sandboxAvailability(): Promise<{ available: boolean; reason: string | null }> {
     return this.call('GET', '/v1/sandbox');
   }
@@ -307,6 +327,22 @@ export class EngineClient {
 
   sandbox(agent: string): Promise<Sandbox> {
     return this.call('GET', path(agent, '/sandbox'));
+  }
+
+  makeOrchestrator(agent: string, request: OrchestratorRequest = {}): Promise<OrchestratorAnswer> {
+    return this.call('PUT', path(agent, '/orchestrator'), request);
+  }
+
+  unmakeOrchestrator(agent: string): Promise<OrchestratorAnswer> {
+    return this.call('DELETE', path(agent, '/orchestrator'));
+  }
+
+  grantOrchestrator(agent: string, request: OrchestratorGrant): Promise<OrchestratorAnswer> {
+    return this.call('PUT', path(agent, '/orchestrator/grant'), request);
+  }
+
+  stopOrchestrated(request: StopOrchestratedRequest): Promise<StopOrchestratedAnswer> {
+    return this.call('POST', '/v1/orchestrators/stop', request);
   }
 
   approveSandbox(agent: string, mark: string): Promise<Sandbox> {

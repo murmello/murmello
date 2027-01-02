@@ -118,7 +118,7 @@ export const egressRoutes: readonly Route[] = [
     params: agentPath,
     body: egressPolicy,
     answers: { 200: egressState },
-    refusals: [noAgent],
+    refusals: [noAgent, refuse(403, 'over_ceiling', 'It allows more than this machine’s ceiling; `reason` says why')],
   }),
   route({
     operation: 'leaveEgress',
@@ -129,7 +129,10 @@ export const egressRoutes: readonly Route[] = [
     description: 'Needs `admin`. Until it starts again, what it asks for through the engine is refused.',
     params: agentPath,
     answers: { 204: null },
-    refusals: [noAgent],
+    refusals: [
+      noAgent,
+      refuse(403, 'over_ceiling', 'This machine’s ceiling limits what may be reached; `reason` says why'),
+    ],
   }),
   route({
     operation: 'answerEgressQuestion',
@@ -141,7 +144,11 @@ export const egressRoutes: readonly Route[] = [
     params: agentPath,
     body: egressAnswer,
     answers: { 204: null },
-    refusals: [noAgent, refuse(409, 'question_answered', 'It asks nothing of that id now')],
+    refusals: [
+      noAgent,
+      refuse(403, 'over_ceiling', 'The domain is beyond this machine’s ceiling; `reason` says why'),
+      refuse(409, 'question_answered', 'It asks nothing of that id now'),
+    ],
   }),
   route({
     operation: 'listSecrets',

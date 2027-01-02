@@ -200,7 +200,14 @@ export function openApiDocument(
     components: {
       securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } },
       schemas: {
-        Refusal: { type: 'object', properties: { error: { type: 'string' } }, required: ['error'] },
+        Refusal: {
+          type: 'object',
+          properties: {
+            error: { type: 'string' },
+            reason: { type: 'string', description: 'Why, in words for the person, where there is more to say' },
+          },
+          required: ['error'],
+        },
         ...Object.fromEntries(components),
       },
     },

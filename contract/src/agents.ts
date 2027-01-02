@@ -198,10 +198,21 @@ export const sandboxAsks = named(
       .nullable()
       .describe('The command it asks to run once in the agent’s folder, inside the sandbox, before the agent starts'),
     approved: z.boolean(),
+    over: z
+      .string()
+      .nullable()
+      .describe('Why none of it can be given, approved or not, in words for the person; null when it can'),
   }),
   'SandboxAsks',
   'What a repository asks for its sandboxed agents beyond what a sandbox gives. None of it is given until the person approves it.',
 );
+
+export const mostOrchestrated = 32;
+export const orchestratedByDefault = 8;
+export const machineId = z
+  .string()
+  .regex(/^m_[a-z2-7]{32}$/)
+  .describe('A machine, as its workspace names it');
 
 export const agentRecord = named(
   z.object({
@@ -316,6 +327,34 @@ export const agentRecord = named(
       .nullable()
       .optional()
       .describe('What it does in the apps on this computer; null or absent when it has used none since it started'),
+    startedBy: z
+      .object({
+        machine: machineId.nullable().describe('The machine the orchestrator runs on; null for this one'),
+        session: agentId.describe('The orchestrator, on that machine'),
+        name: z.string().describe('What it was called then'),
+        account: z
+          .string()
+          .nullable()
+          .describe('The person who signed that it may; null for one on this machine, which its own person let'),
+      })
+      .optional()
+      .describe('The orchestrator that started it; absent for an agent the person started'),
+    orchestrator: z
+      .object({
+        key: z.string().describe('The key its grant has to name, 32 bytes, base64url'),
+        most: z
+          .number()
+          .int()
+          .min(1)
+          .max(mostOrchestrated)
+          .describe('How many agents it started may run at once, over all machines'),
+        since: z.string().describe('When the person put the switch on'),
+        machines: z.array(machineId).describe('The machines its grant names; empty while it has none'),
+        account: z.string().nullable().describe('The person who signed the grant'),
+        expires: z.number().int().nullable().describe('When the grant is over, in seconds since 1970'),
+      })
+      .optional()
+      .describe('Present when the person made it an orchestrator'),
   }),
   'AgentRecord',
   'An agent on this machine.',
