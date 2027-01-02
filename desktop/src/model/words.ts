@@ -18,6 +18,8 @@ const said: Record<string, string> = {
   pairing_unsupported: 'Pairing a phone isn’t there on Windows yet.',
   pairing_failed: 'The pairing couldn’t be set up: ~/.ssh/authorized_keys couldn’t be written.',
   agent_not_found: 'That agent is gone.',
+  branching_full: 'As many as its owner allows were started from it. Stop one of yours first.',
+  branching_needs_sandbox: 'Only a session that runs in a sandbox, in a terminal, can be branched by others.',
   agent_state_conflict: 'The agent changed state. Try again.',
   agent_not_running: 'This agent isn’t running. Start it first.',
   agent_not_ended: 'Archive this agent first.',

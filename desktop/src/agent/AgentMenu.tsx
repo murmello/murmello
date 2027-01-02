@@ -17,7 +17,7 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
     setEnding('ending');
     source.end(agent.id).then(
       (said) => {
-        toast(said ?? `${agent.name} is archived.`, said ? 6000 : 2600);
+        toast(said ?? `${agent.name} is ${own ? 'stopped' : 'archived'}.`, said ? 6000 : 2600);
         go({ screen: 'needs-you' });
       },
       (problem: unknown) => {
@@ -26,14 +26,19 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
       },
     );
   };
-  if (agent.guest) return <span className="chip">Shared with you</span>;
+  const own = agent.guest && agent.mine && agent.branchedFrom;
+  if (agent.guest && !own && !agent.branching) return <span className="chip">Shared with you</span>;
   if (ending) {
     return (
       <span className="row-gap" role="group" aria-label={`Archive ${agent.name}`}>
         <span className="clip">
           {ending === 'ending'
-            ? 'Archiving…'
-            : `Archive ${agent.name}? It stops, and can be started again from Archived${keptDays ? ` for ${keptDays} days` : ''}.`}
+            ? own
+              ? 'Stopping…'
+              : 'Archiving…'
+            : own
+              ? `Stop ${agent.name}? Its folder stays on their computer.`
+              : `Archive ${agent.name}? It stops, and can be started again from Archived${keptDays ? ` for ${keptDays} days` : ''}.`}
         </span>
         {ending === 'asking' ? (
           <>
@@ -41,11 +46,48 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
               Keep it
             </Button>
             <Button kind="sec" small onClick={end}>
-              Archive it
+              {own ? 'Stop it' : 'Archive it'}
             </Button>
           </>
         ) : null}
       </span>
+    );
+  }
+  const branch = () =>
+    source.branchShared(agent.id).then(
+      (made) => go({ screen: 'agent', agent: made }),
+      (problem: unknown) => toast(problem instanceof Error ? problem.message : 'It couldn’t be branched.', 6000),
+    );
+  if (agent.guest) {
+    return (
+      <>
+        <span className="chip">{own ? 'Yours, on their computer' : 'Shared with you'}</span>
+        <Picker
+          look="icon"
+          label={`More for ${agent.name}`}
+          value={null}
+          onPick={(what) => {
+            if (what === 'branch') void branch();
+            if (what === 'rename') setRenaming(agent.id);
+            if (what === 'end') setEnding('asking');
+          }}
+          options={
+            own
+              ? [
+                  { id: 'rename', name: 'Rename', icon: 'edit' },
+                  { id: 'end', name: 'Stop', note: 'Its folder stays on their computer', icon: 'archive' },
+                ]
+              : [
+                  {
+                    id: 'branch',
+                    name: 'Branch new agent',
+                    note: 'Runs on its owner’s computer with their sign-in. They can see it and stop it',
+                    icon: 'branch',
+                  },
+                ]
+          }
+        />
+      </>
     );
   }
   const run = (what: string) => {

@@ -13,7 +13,9 @@ export function AgentName({ agent }: { agent: Agent }) {
   return (
     <h2
       className="clip"
-      {...(agent.guest ? {} : { 'data-tip': 'Double-click to rename', onDoubleClick: () => setRenaming(agent.id) })}
+      {...(agent.guest && !(agent.mine && agent.branchedFrom)
+        ? {}
+        : { 'data-tip': 'Double-click to rename', onDoubleClick: () => setRenaming(agent.id) })}
     >
       {agent.name}
     </h2>

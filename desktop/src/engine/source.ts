@@ -173,6 +173,7 @@ export function createEngineSource(): Source {
   const records = new Map<string, Json>();
   const recordMachine = new Map<string, string>();
   const versions = new Map<string, string>();
+  const persons = new Map<string, string>();
   const keptDays = new Map<string, number>();
   const open = new Map<string, { conversation: Conversation; stop: () => void }>();
   const bases = new Map<string, string>();
@@ -233,6 +234,11 @@ export function createEngineSource(): Source {
     const branch = string(worktree, 'branch') ?? workspace?.branches.find((each) => !each.remote)?.name ?? '';
     const profile = string(record, 'profile');
     const stackedOn = string(record, 'stackedOn');
+    const owner = string(record, 'owner');
+    const most = number(object(record, 'branching'), 'most');
+    const from = object(record, 'branchedFrom');
+    const source = string(from, 'agent');
+    const sourceOwner = string(from, 'owner');
     const reads = strings(record, 'reads');
     const leads = leadsOf(record, toRestart.has(id));
     const startedBy = startedByOf(record);
@@ -244,6 +250,10 @@ export function createEngineSource(): Source {
       name: string(record, 'name') ?? id,
       machine,
       ...(guest ? { guest } : {}),
+      ...(owner ? { owner } : {}),
+      ...(owner && owner === persons.get(machine) ? { mine: true } : {}),
+      ...(most ? { branching: { most } } : {}),
+      ...(source ? { branchedFrom: { agent: source, ...(sourceOwner ? { owner: sourceOwner } : {}) } } : {}),
       status,
       ...(state === 'starting' ? { starting: true } : {}),
       ...(status === 'failed' ? { failure: string(record, 'reason') ?? '' } : {}),
@@ -388,6 +398,9 @@ export function createEngineSource(): Source {
         lookAtSandbox(string(record, 'id') ?? '');
       }
       versions.set(machine, string(engine, 'version') ?? '');
+      const person = string(object(engine, 'caller'), 'person');
+      if (person) persons.set(machine, person);
+      else persons.delete(machine);
       const days = number(engine, 'endedKeptDays');
       if (days) keptDays.set(machine, days);
       else keptDays.delete(machine);
@@ -1560,6 +1573,14 @@ export function createEngineSource(): Source {
       if (!said) return;
       keep(said, recordMachine.get(agent) ?? 'this');
       showAgents();
+    },
+    async branchShared(agent) {
+      const made = object(await call('POST', agentPath(agent, '/branches'), {}), 'agent');
+      const id = string(made, 'id');
+      if (!made || !id) throw new EngineError('invalid_request');
+      keep(made, recordMachine.get(agent) ?? 'this');
+      showAgents();
+      return id;
     },
     async end(agent) {
       open.get(agent)?.stop();

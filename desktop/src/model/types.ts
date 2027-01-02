@@ -16,6 +16,10 @@ export interface Agent {
   changedAt?: number;
   sandboxed?: boolean;
   guest?: boolean;
+  owner?: string;
+  mine?: boolean;
+  branching?: { most: number };
+  branchedFrom?: { agent: string; owner?: string };
   folder: string;
   place: string;
   branch: string;

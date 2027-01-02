@@ -104,6 +104,7 @@ export interface Source {
   showFolder?(agent: string): void;
   showPath?(agent: string, path: string): void;
   rename(agent: string, name: string): Promise<void>;
+  branchShared(agent: string): Promise<string>;
   end(agent: string): Promise<string | null>;
   runAgain(agent: string): Promise<void>;
   readEarlier?(agent: string): void;
