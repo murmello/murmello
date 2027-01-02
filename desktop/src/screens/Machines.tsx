@@ -149,7 +149,7 @@ const remoteLevels: { id: RemoteLevel; name: string; note: string }[] = [
   {
     id: 'view',
     name: 'View only',
-    note: 'See its agents, their conversations, files and changes. No terminals or previews',
+    note: 'See its agents, their conversations, files and changes, and watch their terminals. No typing, shells or previews',
   },
   {
     id: 'control',
