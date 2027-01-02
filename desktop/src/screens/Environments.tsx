@@ -5,6 +5,7 @@ import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
 import { accessWords, repositoryName } from '../model/repositories.ts';
 import {
+  type Author,
   blankEnvironment,
   cloneAddress,
   distinctSets,
@@ -23,6 +24,7 @@ import {
   readRunner,
   runnersStore,
   runnerWords,
+  signable,
   withRepositories,
 } from '../model/runners.ts';
 import { useStore } from '../model/store.ts';
@@ -779,6 +781,65 @@ function MachineRow({
   );
 }
 
+function Commits({ author, keep }: { author: Author; keep: (author: Author) => void }) {
+  const [draft, setDraft] = useState<Author | null>(null);
+  if (!draft)
+    return (
+      <div className="env-line env-commits">
+        <p className="lede grow">
+          {signable(author) ? (
+            <>
+              Commits in the machines you start are by{' '}
+              <b>
+                {author.name} &lt;{author.email}&gt;
+              </b>
+              , unless the environment sets its own. Anyone who sees a commit sees this.
+            </>
+          ) : (
+            'A machine you start can’t commit until you say the name and email to commit with, or the environment sets them.'
+          )}
+        </p>
+        <Button kind="quiet" small onClick={() => setDraft(author)}>
+          {signable(author) ? 'Change' : 'Set'}
+        </Button>
+      </div>
+    );
+  const save = () => {
+    if (!signable(draft)) return;
+    keep({ name: draft.name.trim(), email: draft.email.trim() });
+    setDraft(null);
+  };
+  return (
+    <form
+      className="env-line env-commits"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save();
+      }}
+    >
+      <Field
+        label="Name to commit with"
+        placeholder="Name"
+        value={draft.name}
+        onChange={(name) => setDraft({ ...draft, name })}
+      />
+      <Field
+        label="Email to commit with"
+        placeholder="Email"
+        value={draft.email}
+        onChange={(email) => setDraft({ ...draft, email })}
+      />
+      <Button kind="quiet" small onClick={() => setDraft(null)}>
+        Cancel
+      </Button>
+      <Button kind="sec" small disabled={!signable(draft)} onClick={save}>
+        Save
+      </Button>
+      <button type="submit" hidden />
+    </form>
+  );
+}
+
 const machineNameFor = (environment: string, taken: (string | undefined)[]) => {
   for (let at = 1; ; at += 1) if (!taken.includes(`${environment}-${at}`)) return `${environment}-${at}`;
 };
@@ -787,6 +848,7 @@ function RunnerPage({ runners, runner }: { runners: Runners; runner: RunnerView 
   const { value, problem, again } = useKept<RunnerWorld>(`runner:${runner.id}`, () => readRunner(runners, runner.id));
   const [editing, setEditing] = useState<string | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
+  const [author, setAuthor] = useState(() => runners.author.get());
   const ask = useCallback<Ask>(
     (method, path, body) => runners.ask(runner.id, method, path, body),
     [runners, runner.id],
@@ -822,7 +884,9 @@ function RunnerPage({ runners, runner }: { runners: Runners; runner: RunnerView 
       environment,
       machines.map((one) => one.name),
     );
-    void act(runners.start(runner.id, environment, name)).finally(() => setStarting(null));
+    void act(runners.start(runner.id, environment, name, signable(author) ? author : null)).finally(() =>
+      setStarting(null),
+    );
   };
   const all = [
     ...machines.map((machine) => ({ machine, reached: true })),
@@ -872,6 +936,15 @@ function RunnerPage({ runners, runner }: { runners: Runners; runner: RunnerView 
           );
         })}
       </ul>
+      {environments.length ? (
+        <Commits
+          author={author}
+          keep={(next) => {
+            runners.author.keep(next);
+            setAuthor(next);
+          }}
+        />
+      ) : null}
       {editing === '' ? (
         <Editor
           given={blankEnvironment(about.longestHours)}

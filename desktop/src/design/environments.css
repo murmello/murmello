@@ -61,6 +61,12 @@
   align-self: flex-start;
 }
 .env-stack > .field,
+.env-commits {
+  margin: 10px 0;
+}
+.env-commits .lede {
+  margin: 0;
+}
 .env-line > .field {
   flex: 1;
 }

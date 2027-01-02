@@ -8,10 +8,19 @@ export interface RunnerView {
   online: boolean;
 }
 
+export interface Author {
+  name: string;
+  email: string;
+}
+
+export const signable = ({ name, email }: Author): boolean =>
+  /^[^\p{Cc}<>]{1,200}$/u.test(name.trim()) && /^[^\s@<>]+@[^\s@<>]+$/.test(email.trim());
+
 export interface Runners {
   list(): Promise<RunnerView[]>;
   ask(runner: string, method: string, path: string, body?: unknown): Promise<unknown>;
-  start(runner: string, environment: string, name: string): Promise<void>;
+  start(runner: string, environment: string, name: string, author: Author | null): Promise<void>;
+  author: { get(): Author; keep(author: Author): void };
   AddRunner: ComponentType<{ done: () => void }>;
 }
 
@@ -170,8 +179,9 @@ export interface FoundSet extends RepositorySet {
 
 export function distinctSets(found: FoundSet[]): FoundSet[] {
   const seen = new Set<string>();
-  return found.filter(({ name, shared, machine, repositories }) => {
-    const key = JSON.stringify([name, shared || machine, shared ? repositories : null]);
+  return found.filter(({ name, shared, repositories }) => {
+    const held = repositories.map(({ folder, origin, access }) => [origin ?? folder, access]);
+    const key = JSON.stringify([name, shared, held]);
     return !seen.has(key) && seen.add(key);
   });
 }
