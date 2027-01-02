@@ -480,7 +480,7 @@ function EnvironmentRow({
   edit: () => void;
 }) {
   const [log, setLog] = useState(false);
-  const [sure, surely] = useSure();
+  const [deleting, setDeleting] = useState(false);
   const { definition, build, image, missing } = view;
   const { name } = definition;
   const building = build?.state === 'building';
@@ -489,7 +489,7 @@ function EnvironmentRow({
     if (what === 'edit') edit();
     if (what === 'build') act(ask('POST', `environments/${name}/build`));
     if (what === 'log') setLog(!log);
-    if (what === 'remove') surely(() => undefined);
+    if (what === 'remove') setDeleting(true);
   };
   return (
     <li className="env-row">
@@ -534,14 +534,20 @@ function EnvironmentRow({
           </Button>
         </div>
       ) : null}
-      {sure ? (
+      {deleting ? (
         <div className="env-line">
           <small className="grow">Delete {name} and its image?</small>
+          <Button kind="quiet" small onClick={() => setDeleting(false)}>
+            Cancel
+          </Button>
           <Button
             kind="sec"
             small
             className="danger"
-            onClick={() => surely(() => act(ask('DELETE', `environments/${name}`)))}
+            onClick={() => {
+              setDeleting(false);
+              act(ask('DELETE', `environments/${name}`));
+            }}
           >
             Delete
           </Button>
