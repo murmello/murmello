@@ -41,6 +41,7 @@ import {
   sidebarList,
   startFrom,
   startMenu,
+  startOn,
   toggleSidebar,
   ui,
 } from '../model/ui.ts';
@@ -127,6 +128,7 @@ function NewAgentRow() {
       if ((event as ToggleEvent).newState !== 'closed') return;
       startMenu.set(false);
       startFrom.set(null);
+      startOn.set(null);
     };
     node.addEventListener('toggle', toggled);
     return () => {

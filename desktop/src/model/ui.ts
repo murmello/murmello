@@ -13,21 +13,21 @@ export type Route =
   | { screen: 'profiles' };
 
 export const tabs = [
-  'workspace',
   'changes',
   'terminal',
   'web',
-  'computer',
-  'files',
   'pr',
   'sandbox',
+  'files',
+  'computer',
   'issues',
+  'workspace',
 ] as const;
 export type TabKind = (typeof tabs)[number];
 export type TabId = TabKind | `${TabKind}-${number}`;
 export const kindOf = (tab: TabId): TabKind => tab.replace(/-\d+$/, '') as TabKind;
 export const numberOf = (tab: TabId): number => Number(/-(\d+)$/.exec(tab)?.[1] ?? 1);
-export const startingTabs: readonly TabKind[] = ['changes', 'terminal', 'web', 'files', 'pr', 'issues'];
+export const startingTabs: readonly TabKind[] = ['changes', 'terminal', 'web', 'pr', 'files', 'issues'];
 const starting = (tab: TabId) => (startingTabs as readonly TabId[]).includes(tab);
 export const repeatable: readonly TabKind[] = ['terminal', 'web', 'files'];
 
@@ -291,9 +291,11 @@ export const sameRoute = (a: Route, b: Route): boolean => JSON.stringify(a) === 
 const TRAIL = 50;
 
 export const startFrom = createStore<string | null>(null);
+export const startOn = createStore<string | null>(null);
 
 export const go = (route: Route) => {
   startFrom.set(null);
+  startOn.set(null);
   ui.set((state) => ({
     ...state,
     route,
@@ -328,11 +330,12 @@ export const goForward = () =>
 
 export const startMenu = createStore(false);
 
-export function openNewAgent(from: string | null = null): void {
+export function openNewAgent(from: string | null = null, on: string | null = null): void {
   closeSheet();
   if (sidebarHidden(ui.get())) go({ screen: 'home' });
-  else startMenu.set(true);
+  startOn.set(on);
   startFrom.set(from);
+  if (!sidebarHidden(ui.get())) startMenu.set(true);
 }
 
 export const setRenaming = (agent: string | null) =>

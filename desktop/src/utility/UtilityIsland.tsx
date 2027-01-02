@@ -155,18 +155,18 @@ function AddMenu({ agent, open, close }: { agent: Agent; open: TabId[]; close: (
 }
 
 const tools: { kind: TabKind; keys: () => string }[] = [
-  { kind: 'workspace', keys: () => shiftedShortcut('K') },
   { kind: 'changes', keys: () => shiftedShortcut('G') },
   { kind: 'terminal', keys: () => shortcut('T') },
   { kind: 'web', keys: () => shiftedShortcut('B') },
-  { kind: 'computer', keys: () => shiftedShortcut('U') },
-  { kind: 'files', keys: () => shiftedShortcut('F') },
   { kind: 'pr', keys: () => shiftedShortcut('P') },
   { kind: 'sandbox', keys: () => '' },
+  { kind: 'files', keys: () => shiftedShortcut('F') },
+  { kind: 'computer', keys: () => shiftedShortcut('U') },
   { kind: 'issues', keys: () => shiftedShortcut('I') },
+  { kind: 'workspace', keys: () => shiftedShortcut('K') },
 ];
 
-export function Launcher({ agent }: { agent: Agent | null }) {
+function Launcher({ agent }: { agent: Agent }) {
   const { offered } = useOffersComputer(agent);
   const [menu, setMenu] = useState(false);
   const corner = useRef<HTMLDivElement>(null);
@@ -176,33 +176,25 @@ export function Launcher({ agent }: { agent: Agent | null }) {
     <div className="ustack">
       <section className="isle uisle upper launcher" aria-label="Utility panel">
         <header className="ih">
-          {agent ? (
-            <div className="anchor" ref={corner}>
-              <IconButton
-                icon="addtab"
-                label="Add a tab"
-                on={menu}
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                onClick={() => setMenu(!menu)}
-              />
-              {menu ? <AddMenu agent={agent} open={[]} close={() => setMenu(false)} /> : null}
-            </div>
-          ) : null}
+          <div className="anchor" ref={corner}>
+            <IconButton
+              icon="addtab"
+              label="Add a tab"
+              on={menu}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              onClick={() => setMenu(!menu)}
+            />
+            {menu ? <AddMenu agent={agent} open={[]} close={() => setMenu(false)} /> : null}
+          </div>
           <span className="grow" />
           <PanelRoom />
         </header>
         <div className="launch">
-          <ul aria-label={agent ? 'Open a tool' : 'The tools an agent has'}>
+          <ul aria-label="Open a tool">
             {shown.map(({ kind, keys }) => (
               <li key={kind}>
-                <button
-                  type="button"
-                  className="row"
-                  disabled={!agent}
-                  {...(agent ? {} : { 'data-tip': 'Start an agent to open it' })}
-                  onClick={() => agent && showTab(agent.id, kind)}
-                >
+                <button type="button" className="row" onClick={() => showTab(agent.id, kind)}>
                   <Icon name={tabLooks[kind].icon} />
                   <span>{tabLooks[kind].name}</span>
                   {keys() ? <kbd className="keys">{keys()}</kbd> : null}

@@ -1,15 +1,17 @@
 import type { RemoteLevel } from '@murmello/client';
 import { type KeyboardEvent, useState } from 'react';
 import { engineOf } from '../engine/client.ts';
-import { AgentMark, Button, Icon, State, type Tone } from '../kit.tsx';
+import { AgentMark, Button, Icon, State, shownStatus, type Tone } from '../kit.tsx';
 import { Picker } from '../lib/Picker.tsx';
 import { shell } from '../lib/shell.ts';
 import { toast } from '../lib/toast.tsx';
 import { webPage } from '../lib/web.ts';
+import { agentKinds } from '../model/agent-kinds.ts';
+import { nowWords, programOf, repositoriesWords } from '../model/fleet.ts';
 import { useKept } from '../model/kept.ts';
 import { createStore, useStore } from '../model/store.ts';
 import type { Machine } from '../model/types.ts';
-import { go, openAddMachine, openPairPhone } from '../model/ui.ts';
+import { go, openAddMachine, openNewAgent, openPairPhone, ui } from '../model/ui.ts';
 import { errorWords } from '../model/words.ts';
 import { useWorld } from '../world.tsx';
 import { Ask } from './Ask.tsx';
@@ -168,7 +170,7 @@ export function RemoteAccess({ machine }: { machine: Machine }) {
     { lasting: true },
   );
   const level = value ?? null;
-  if (!ready || !level) return <>—</>;
+  if (!ready || !level) return <>Not known yet</>;
   if (!here) {
     const named = remoteLevels.find((each) => each.id === level)?.name ?? level;
     return <>{`${named}, set on ${machine.name}`}</>;
@@ -216,6 +218,9 @@ function MachineCard({ machine }: { machine: Machine }) {
   const runtimes = useWorld((world) => world.runtimes);
   const [renaming, setRenaming] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const kinds = useStore(agentKinds, (state) => state);
+  const unseen = useStore(ui, (state) => state.unseen);
+  const ready = machine.state === 'ready';
   const here = machine.kind === 'this';
   const cloud = machine.kind === 'cloud';
   const pick = (what: string) => {
@@ -298,43 +303,54 @@ function MachineCard({ machine }: { machine: Machine }) {
           {`Its agents need ${machine.missing.join(' and ')}, which ${machine.missing.length > 1 ? 'aren’t' : 'isn’t'} installed there.`}
         </p>
       ) : null}
-      <dl className="kv">
-        <dt>Engine</dt>
-        <dd>{machine.version ?? (machine.state === 'ready' ? 'Running' : '—')}</dd>
-        {here
-          ? runtimes.map((runtime) => (
-              <div key={runtime.type} style={{ display: 'contents' }}>
-                <dt>{runtime.name}</dt>
-                <dd>
-                  {runtime.installed === null
-                    ? 'Not installed'
-                    : runtime.usable
-                      ? runtime.installed
-                      : `${runtime.installed}, a version Murmello doesn’t drive`}
-                </dd>
-              </div>
-            ))
-          : null}
-        <dt>Your other computers</dt>
-        <dd>
-          <RemoteAccess machine={machine} />
-        </dd>
-      </dl>
-      <h6>Agents here</h6>
+      <div className="machine-head">
+        <h6>{agents.length ? `Agents here, ${agents.length}` : 'Agents here'}</h6>
+        {ready ? (
+          <Button kind="quiet" small icon="plus" onClick={() => openNewAgent(null, machine.id)}>
+            New agent here
+          </Button>
+        ) : null}
+      </div>
       <ul className="list machine-agents" aria-label={`Agents on ${machine.name}`}>
         {agents.length ? (
           agents.map((agent) => (
             <li key={agent.id}>
-              <button type="button" className="who" onClick={() => go({ screen: 'agent', agent: agent.id })}>
-                <AgentMark status={agent.status} agent={agent.id} />
-                <span className="grow clip">{agent.name}</span>
+              <button type="button" className="who two" onClick={() => go({ screen: 'agent', agent: agent.id })}>
+                <AgentMark status={agent.status} agent={agent.id} why={agent.failure} />
+                <span className="grow">
+                  <b>{agent.name}</b>
+                  <small>{`${programOf(agent, kinds)} · ${repositoriesWords(agent)}`}</small>
+                </span>
+                <small className="now">{nowWords(agent, shownStatus(agent.status, unseen.includes(agent.id)))}</small>
               </button>
             </li>
           ))
         ) : (
-          <li className="quiet">No agent runs here.</li>
+          <li className="quiet">{ready ? 'Nothing runs here.' : 'What runs here shows once it is reached.'}</li>
         )}
       </ul>
+      {ready ? (
+        <dl className="kv machine-facts">
+          <dt>Engine</dt>
+          <dd>{machine.version ?? 'Running'}</dd>
+          {here
+            ? runtimes
+                .filter((runtime) => runtime.installed !== null)
+                .map((runtime) => (
+                  <div key={runtime.type} style={{ display: 'contents' }}>
+                    <dt>{runtime.name}</dt>
+                    <dd>
+                      {runtime.usable ? runtime.installed : `${runtime.installed}, a version Murmello doesn’t drive`}
+                    </dd>
+                  </div>
+                ))
+            : null}
+          <dt>Remote access</dt>
+          <dd>
+            <RemoteAccess machine={machine} />
+          </dd>
+        </dl>
+      ) : null}
     </section>
   );
 }
@@ -349,7 +365,6 @@ export function Machines() {
       <section className="isle machines" aria-label="Machines">
         <header className="ih under-corner">
           <h2>Machines</h2>
-          <span className="chip">One engine on each</span>
           <span className="grow" />
           {shell() && shell()?.platform !== 'win32' ? (
             <Button kind="sec" small icon="phone" onClick={openPairPhone}>

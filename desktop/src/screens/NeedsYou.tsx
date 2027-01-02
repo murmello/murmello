@@ -6,10 +6,13 @@ import { AgentMark, Button, cx, Empty, Icon, IconButton } from '../kit.tsx';
 import { shell } from '../lib/shell.ts';
 import { ago, agoWords, useNow } from '../lib/time.ts';
 import { toast } from '../lib/toast.tsx';
+import { agentKinds } from '../model/agent-kinds.ts';
+import { programOf, repositoriesOf } from '../model/fleet.ts';
 import { terminalTitle } from '../model/pane-tabs.ts';
 import type { Access, RepositoryAnswer, RepositoryWait } from '../model/repositories.ts';
 import { domainWords, egressAnswers, HELD_WORDS, type RepositoryAsks } from '../model/sandbox.ts';
 import type { TerminalWait } from '../model/source.ts';
+import { useStore } from '../model/store.ts';
 import type { Agent, Conversation, EgressWait, Question } from '../model/types.ts';
 import { go, showTab, terminalTabOf, ui, viewOf } from '../model/ui.ts';
 import { ApproveThere } from '../utility/ApproveThere.tsx';
@@ -56,6 +59,37 @@ function reason(conversation: Conversation | undefined, question: Question): str
   return said?.kind === 'say' ? said.text : null;
 }
 
+function RequestHead({
+  agent,
+  open = () => go({ screen: 'agent', agent: agent.id }),
+}: {
+  agent: Agent;
+  open?: () => void;
+}) {
+  const kinds = useStore(agentKinds, (state) => state);
+  const where = useWhere();
+  return (
+    <header className="ih">
+      <AgentMark status={agent.status} agent={agent.id} />
+      <h2>{agent.name}</h2>
+      <span className="rt">{programOf(agent, kinds)}</span>
+      <small className="clip grow">{where(agent)}</small>
+      <IconButton icon="arrow" label="Open" onClick={open} />
+    </header>
+  );
+}
+
+function useWhere(): (agent: Agent) => string {
+  const machines = useWorld((world) => world.machines);
+  return (agent) =>
+    [
+      machines.length > 1 ? machines.find((each) => each.id === agent.machine)?.name : null,
+      repositoriesOf(agent).join(', '),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+}
+
 function TerminalRequest({ agent, session, since }: { agent: Agent; session: string; since: number }) {
   const source = useSource();
   const now = useNow();
@@ -76,13 +110,7 @@ function TerminalRequest({ agent, session, since }: { agent: Agent; session: str
   const words = [said?.title, said?.says].filter(Boolean).join(': ');
   return (
     <section className="isle grow" aria-label={`${agent.name}'s terminal`}>
-      <header className="ih">
-        <AgentMark status={agent.status} agent={agent.id} />
-        <h2>{agent.name}</h2>
-        <span className="rt">{agent.runtime}</span>
-        <span className="grow" />
-        <IconButton icon="arrow" label="Open" onClick={() => openTerminal(agent.id, session)} />
-      </header>
+      <RequestHead agent={agent} open={() => openTerminal(agent.id, session)} />
       <div className="waits">
         <b>{name} is waiting for you</b>
         {words ? <span className="clip">{words}</span> : null}
@@ -101,13 +129,7 @@ function Request({ waiting }: { waiting: Extract<Waiting, { kind: 'question' }> 
   const why = reason(conversation, question);
   return (
     <section className="isle grow" aria-label={`${agent.name}'s request`}>
-      <header className="ih">
-        <AgentMark status={agent.status} agent={agent.id} />
-        <h2>{agent.name}</h2>
-        <span className="rt">{agent.runtime}</span>
-        <span className="grow" />
-        <IconButton icon="arrow" label="Open" onClick={() => go({ screen: 'agent', agent: agent.id })} />
-      </header>
+      <RequestHead agent={agent} />
       <div className="detail" key={question.id}>
         <h1>{question.title}</h1>
         {question.kind === 'ask' ? <div className="code">{question.command}</div> : null}
@@ -142,20 +164,13 @@ function Request({ waiting }: { waiting: Extract<Waiting, { kind: 'question' }> 
 function AppRequest({ agent }: { agent: Agent }) {
   return (
     <section className="isle uisle grow app-request" aria-label={`${agent.name} asks to use an app`}>
-      <header className="ih">
-        <AgentMark status={agent.status} agent={agent.id} />
-        <h2>{agent.name}</h2>
-        <span className="rt">{agent.runtime}</span>
-        <span className="grow" />
-        <IconButton
-          icon="arrow"
-          label="Open"
-          onClick={() => {
-            go({ screen: 'agent', agent: agent.id });
-            showTab(agent.id, 'computer');
-          }}
-        />
-      </header>
+      <RequestHead
+        agent={agent}
+        open={() => {
+          go({ screen: 'agent', agent: agent.id });
+          showTab(agent.id, 'computer');
+        }}
+      />
       <div className="t-computer">
         <ComputerPane agent={agent} showing />
       </div>
@@ -168,13 +183,7 @@ function EgressRequest({ agent, asked }: { agent: Agent; asked: EgressWait }) {
   const now = useNow();
   return (
     <section className="isle grow" aria-label={`${agent.name} asks to reach ${asked.host}`}>
-      <header className="ih">
-        <AgentMark status={agent.status} agent={agent.id} />
-        <h2>{agent.name}</h2>
-        <span className="rt">{agent.runtime}</span>
-        <span className="grow" />
-        <IconButton icon="arrow" label="Open" onClick={() => go({ screen: 'agent', agent: agent.id })} />
-      </header>
+      <RequestHead agent={agent} />
       <div className="detail">
         <h1>Wants to reach a new domain</h1>
         <div className="code">{domainWords(asked)}</div>
@@ -212,13 +221,7 @@ function SandboxRequest({ agent, asks }: { agent: Agent; asks: RepositoryAsks })
       );
   return (
     <section className="isle grow" aria-label={`What ${agent.name}’s repository asks for`}>
-      <header className="ih">
-        <AgentMark status={agent.status} agent={agent.id} />
-        <h2>{agent.name}</h2>
-        <span className="rt">{agent.runtime}</span>
-        <span className="grow" />
-        <IconButton icon="arrow" label="Open" onClick={() => go({ screen: 'agent', agent: agent.id })} />
-      </header>
+      <RequestHead agent={agent} />
       <div className="detail">
         <h1>Its repository asks for more</h1>
         <RepositoryRequest asks={asks} />
@@ -291,13 +294,7 @@ function MountRequest({ agent, asked }: { agent: Agent; asked: RepositoryWait })
   };
   return (
     <section className="isle grow" aria-label={`${agent.name} asks for the repository ${asked.asked}`}>
-      <header className="ih">
-        <AgentMark status={agent.status} agent={agent.id} />
-        <h2>{agent.name}</h2>
-        <span className="rt">{agent.runtime}</span>
-        <span className="grow" />
-        <IconButton icon="arrow" label="Open" onClick={() => go({ screen: 'agent', agent: agent.id })} />
-      </header>
+      <RequestHead agent={agent} />
       <div className="detail">
         <h1>{writes ? 'Wants to change another repository' : 'Wants to read another repository'}</h1>
         <div className="code">{asked.asked}</div>
@@ -366,6 +363,7 @@ function Chosen({ waiting }: { waiting: Waiting }) {
 }
 
 export function NeedsYou() {
+  const where = useWhere();
   const now = useNow();
   const agents = useWorld((world) => world.agents);
   const conversations = useWorld((world) => world.conversations);
@@ -439,7 +437,7 @@ export function NeedsYou() {
                   </p>
                   <div className="meta">
                     <Icon name="folder" size="sm" />
-                    {each.agent.folder.split('/').filter(Boolean).at(-1) ?? each.agent.folder}
+                    <span className="clip">{where(each.agent)}</span>
                   </div>
                 </div>
               </button>

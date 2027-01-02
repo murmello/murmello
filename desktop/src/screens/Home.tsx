@@ -26,9 +26,7 @@ export function Home() {
   const menu = useStore(startMenu, (state) => state);
   const running = useWorld((world) => world.agents.length > 0);
   const starter = (
-    <div className="menu starter-card">
-      {menu ? <AgentStarter id="start-home" /> : <Starter id="start-home" />}
-    </div>
+    <div className="menu starter-card">{menu ? <AgentStarter id="start-home" /> : <Starter id="start-home" />}</div>
   );
   if (!running) {
     return (

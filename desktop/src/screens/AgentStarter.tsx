@@ -9,7 +9,7 @@ import { type Profile, profilesKept } from '../model/profiles.ts';
 import type { RepositoryNamed } from '../model/repositories.ts';
 import { type FolderSandbox, levelFor, type SandboxLevel } from '../model/sandbox.ts';
 import { useStore } from '../model/store.ts';
-import { go, rememberStart, ui } from '../model/ui.ts';
+import { go, rememberStart, startOn, ui } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { FolderField, tidyFolder } from './FolderField.tsx';
 import { SeveralRepositories } from './SeveralRepositories.tsx';
@@ -25,7 +25,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const folders = useStore(ui, (state) => state.folders);
   const machines = useWorld((world) => world.machines);
   const reached = machines.filter((each) => each.state === 'ready');
-  const [machine, setMachine] = useState(homeMachine);
+  const [machine, setMachine] = useState(() => startOn.get() ?? homeMachine());
   const here = machine === 'this';
   const [folder, setFolder] = useState(folders[machine]?.[0] ?? '~');
   const [several, setSeveral] = useState<RepositoryNamed[] | null>(null);

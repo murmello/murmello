@@ -30,7 +30,7 @@ import { AgentTerminal } from './AgentTerminal.tsx';
 import { Chat } from './Chat.tsx';
 import { FolderNoticeBanner } from './FolderNotice.tsx';
 import { SessionRequests } from './Requests.tsx';
-import { StackedOn } from './StackedOn.tsx';
+import { SessionFacts } from './SessionFacts.tsx';
 
 const empty: Conversation = { entries: [], working: null };
 
@@ -195,8 +195,7 @@ function AgentPane({
         >
           <header className={cx('ih', corner && !full && 'under-corner')}>
             <AgentName agent={agent} />
-            {agent.stackedOn ? <StackedOn on={agent.stackedOn} /> : null}
-            <span className="grow" />
+            <SessionFacts agent={agent} />
             <AgentMenu agent={agent} alone />
             {together ? <IconButton icon="x" label="Close this pane" onClick={() => closePane(id)} /> : null}
             <PanelRoom />

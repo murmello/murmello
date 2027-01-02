@@ -203,6 +203,73 @@
   margin: 10px 0 -8px;
   padding: 0;
 }
+.session-facts {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.session-facts .chip {
+  max-width: 100%;
+}
+.session-facts small {
+  line-height: 24px;
+  max-width: 100%;
+  margin-left: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t3);
+}
+.session-facts small.is-needs-you,
+.session-facts .chip.asks {
+  color: var(--accent-ink);
+}
+.session-facts button.chip:hover {
+  background: var(--hover);
+}
+.machine-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+.isle .machine-head h6 {
+  margin: 0;
+  padding: 0;
+}
+.list .who.two {
+  height: 44px;
+}
+.who.two > .grow {
+  min-width: 0;
+}
+.who.two :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who.two b {
+  font-weight: 550;
+}
+.who.two .now {
+  max-width: 45%;
+  color: var(--t3);
+}
+.machine-note + .machine-head {
+  margin-top: 10px;
+}
+.kv.machine-facts {
+  grid-template-columns: 96px minmax(0, 1fr);
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: var(--hair) solid var(--line);
+}
 @container fleet (max-width: 1000px) {
   .fleet-row {
     grid-template-columns: 17px minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1fr) 16px 48px;
@@ -221,7 +288,16 @@
   }
 }
 @media (max-width: 760px) {
-  .isles.fleet > .fleet-new {
-    display: none;
+  .isles.fleet {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    overflow-y: auto;
+  }
+  .isles.fleet > .isle {
+    flex: none;
+    width: auto;
+  }
+  .fleet-body {
+    overflow: visible;
   }
 }
