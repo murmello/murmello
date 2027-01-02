@@ -14,12 +14,12 @@ import { errorWords } from '../model/words.ts';
 import { useWorld } from '../world.tsx';
 import { Ask } from './Ask.tsx';
 
-const stateWords: Record<Machine['state'], string> = {
+export const stateWords: Record<Machine['state'], string> = {
   ready: 'Connected',
   connecting: 'Connecting',
   failed: 'Not reached',
 };
-const stateTones: Record<Machine['state'], Tone> = { ready: 'idle', connecting: 'working', failed: 'off' };
+export const stateTones: Record<Machine['state'], Tone> = { ready: 'idle', connecting: 'working', failed: 'off' };
 
 export async function asked(work: Promise<{ done: unknown } | { failed: string }> | undefined): Promise<boolean> {
   const outcome = await work;

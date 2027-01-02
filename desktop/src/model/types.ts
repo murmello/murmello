@@ -11,6 +11,9 @@ export interface Agent {
   status: AgentStatus;
   starting?: boolean;
   failure?: string;
+  doing?: string;
+  changedAt?: number;
+  sandboxed?: boolean;
   folder: string;
   place: string;
   branch: string;

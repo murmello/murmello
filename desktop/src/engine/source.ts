@@ -205,7 +205,7 @@ export function createEngineSource(): Source {
     const waitingRepositories = repositoryWaitsOf(record);
     const mounts = mountsOf(record);
     const inApp = object(record, 'computer');
-    const doing = computerNow(string(inApp, 'state'));
+    const inAppNow = computerNow(string(inApp, 'state'));
     const status: AgentStatus =
       state === 'waiting-user' ||
       waitingTerminals.length ||
@@ -213,7 +213,7 @@ export function createEngineSource(): Source {
       waitingRepositories.length ||
       waitingSandbox ||
       held?.openApproval ||
-      doing === 'asking'
+      inAppNow === 'asking'
         ? 'needs-you'
         : state === 'running' || state === 'starting' || held?.working
           ? 'working'
@@ -229,6 +229,8 @@ export function createEngineSource(): Source {
     const stackedOn = string(record, 'stackedOn');
     const reads = strings(record, 'reads');
     const command = strings(record, 'command');
+    const doing = string(object(record, 'activity'), 'step');
+    const changedAt = ms(string(record, 'updatedAt'));
     return {
       id,
       name: string(record, 'name') ?? id,
@@ -236,6 +238,9 @@ export function createEngineSource(): Source {
       status,
       ...(state === 'starting' ? { starting: true } : {}),
       ...(status === 'failed' ? { failure: string(record, 'reason') ?? '' } : {}),
+      ...(doing ? { doing } : {}),
+      ...(changedAt === null ? {} : { changedAt }),
+      sandboxed: record.sandbox === true,
       folder: string(record, 'folder') ?? '',
       place: string(object(record, 'workspace'), 'path') ?? string(worktree, 'path') ?? string(record, 'folder') ?? '',
       branch,
@@ -258,7 +263,7 @@ export function createEngineSource(): Source {
       })),
       ...(profile ? { profile } : {}),
       ...(command.length ? { command } : {}),
-      ...(doing ? { computer: { app: string(inApp, 'app') ?? '', state: doing } } : {}),
+      ...(inAppNow ? { computer: { app: string(inApp, 'app') ?? '', state: inAppNow } } : {}),
     };
   }
 

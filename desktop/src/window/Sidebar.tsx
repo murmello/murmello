@@ -1,5 +1,6 @@
 import {
   type DragEvent,
+  Fragment,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -12,7 +13,19 @@ import { openContextMenu } from '../lib/ContextMenu.tsx';
 import { shiftedShortcut, shortcut } from '../lib/keys.ts';
 import { placeBy, showAsPopover } from '../lib/place.ts';
 import { useNow } from '../lib/time.ts';
+import { agentKinds } from '../model/agent-kinds.ts';
 import { removalWords } from '../model/archived.ts';
+import {
+  agentList,
+  type GroupBy,
+  groupAgents,
+  groupings,
+  groupsOf,
+  programOf,
+  repositoriesWords,
+  toggleGroup,
+  waitsOf,
+} from '../model/fleet.ts';
 import { useStore } from '../model/store.ts';
 import type { Agent, EndedAgent } from '../model/types.ts';
 import {
@@ -104,7 +117,6 @@ function FootButton({ to, icon, label, keys }: { to: Route; icon: string; label:
 }
 
 function NewAgentRow() {
-  const home = useStore(ui, (state) => state.route.screen === 'home');
   const open = useStore(startMenu, (state) => state);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -134,9 +146,8 @@ function NewAgentRow() {
     <>
       <button
         type="button"
-        className={cx('row new', (home || open) && 'on')}
+        className={cx('row new', open && 'on')}
         ref={button}
-        aria-current={home ? 'page' : undefined}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => startMenu.set(!open)}
@@ -195,17 +206,55 @@ function Row({
   );
 }
 
-const whereabouts = (agent: Agent) =>
-  (agent.worktree && agent.branch) || (agent.folder.split('/').filter(Boolean).at(-1) ?? agent.folder);
-
-function AgentRow({ agent, twin }: { agent: Agent; twin: boolean }) {
+function AgentRow({ agent, by, twin }: { agent: Agent; by: GroupBy; twin: boolean }) {
+  const kinds = useStore(agentKinds, (state) => state);
+  const machine = useWorld((world) =>
+    world.machines.length > 1 ? world.machines.find((each) => each.id === agent.machine)?.name : undefined,
+  );
+  const repository = repositoriesWords(agent);
+  const where = machine && by !== 'machine' ? machine : repository;
+  const about = [programOf(agent, kinds), where, ...(twin && agent.worktree && agent.branch ? [agent.branch] : [])];
   return (
-    <Row to={{ screen: 'agent', agent: agent.id }} agent={agent.id} menu={(event) => agentMenu(event, agent)}>
+    <Row
+      to={{ screen: 'agent', agent: agent.id }}
+      agent={agent.id}
+      className="two"
+      menu={(event) => agentMenu(event, agent)}
+    >
       <AgentMark status={agent.status} agent={agent.id} why={agent.failure} />
-      <span>{agent.name}</span>
-      {twin ? <em className="where">{whereabouts(agent)}</em> : null}
+      <span>
+        <b>{agent.name}</b>
+        <small>{about.join(' · ')}</small>
+      </span>
     </Row>
   );
+}
+
+function AgentGroups({ agents }: { agents: Agent[] }) {
+  const { by, closed } = useStore(agentList, (state) => state);
+  const machines = useWorld((world) => world.machines);
+  const unseen = useStore(ui, (state) => state.unseen);
+  const names = new Map<string, number>();
+  for (const { name } of agents) names.set(name, (names.get(name) ?? 0) + 1);
+  return groupsOf(agents, by, machines, unseen).map((group) => {
+    const shut = closed.includes(group.id);
+    return (
+      <Fragment key={group.id}>
+        {group.name ? (
+          <button type="button" className="nav-group" aria-expanded={!shut} onClick={() => toggleGroup(group.id)}>
+            <Icon name={shut ? 'right' : 'down'} size="sm" />
+            <span className="clip">{group.name}</span>
+            <em>{group.agents.length}</em>
+          </button>
+        ) : null}
+        {shut
+          ? null
+          : group.agents.map((agent) => (
+              <AgentRow agent={agent} by={by} twin={(names.get(agent.name) ?? 0) > 1} key={agent.id} />
+            ))}
+      </Fragment>
+    );
+  });
 }
 
 function ArchivedRow({ agent, now }: { agent: EndedAgent; now: number }) {
@@ -228,17 +277,32 @@ function ArchivedRow({ agent, now }: { agent: EndedAgent; now: number }) {
   );
 }
 
+const GROUP = 'group:';
+
 function AgentsHeading({ archived, live, ended }: { archived: boolean; live: number; ended: number }) {
-  if (!ended) return live ? <h6>Agents</h6> : null;
+  const { by } = useStore(agentList, (state) => state);
+  if (!live && !ended) return null;
   const choose = (event: MouseEvent) =>
     openContextMenu(
       event,
       'Show',
       [
-        { id: 'active', name: 'Agents', icon: 'agents', note: String(live), checked: !archived },
-        { id: 'archived', name: 'Archived', icon: 'archive', note: String(ended), checked: archived },
+        ...(ended
+          ? [
+              { id: 'active', name: 'Agents', icon: 'agents', note: String(live), checked: !archived },
+              { id: 'archived', name: 'Archived', icon: 'archive', note: String(ended), checked: archived },
+              'line' as const,
+            ]
+          : []),
+        ...groupings.map((each) => ({
+          id: `${GROUP}${each.id}`,
+          name: each.name,
+          checked: !archived && by === each.id,
+        })),
       ],
       (id) => {
+        const grouping = groupings.find((each) => `${GROUP}${each.id}` === id);
+        if (grouping) groupAgents(grouping.id);
         sidebarList.set(id === 'archived' ? 'archived' : 'active');
         return undefined;
       },
@@ -263,15 +327,11 @@ function AgentList({ agents }: { agents: Agent[] }) {
   return (
     <>
       <AgentsHeading archived={archived} live={agents.length} ended={ended.length} />
-      {archived
-        ? ended.map((agent) => <ArchivedRow agent={agent} now={now} key={agent.id} />)
-        : agents.map((agent) => (
-            <AgentRow
-              agent={agent}
-              twin={agents.some((each) => each !== agent && each.name === agent.name)}
-              key={agent.id}
-            />
-          ))}
+      {archived ? (
+        ended.map((agent) => <ArchivedRow agent={agent} now={now} key={agent.id} />)
+      ) : (
+        <AgentGroups agents={agents} />
+      )}
       {opened.map((agent) => (
         <ArchivedRow agent={agent} now={now} key={agent.id} />
       ))}
@@ -281,16 +341,9 @@ function AgentList({ agents }: { agents: Agent[] }) {
 
 export function Sidebar() {
   const agents = useWorld((world) => world.agents);
-  const needing = agents.reduce(
-    (count, agent) =>
-      count +
-      ((agent.waitingTerminals?.length ?? 0) +
-        (agent.waitingEgress?.length ?? 0) +
-        (agent.waitingRepositories?.length ?? 0) +
-        (agent.waitingSandbox ? 1 : 0) +
-        (agent.computer?.state === 'asking' ? 1 : 0) || (agent.status === 'needs-you' ? 1 : 0)),
-    0,
-  );
+  const machines = useWorld((world) => world.machines);
+  const needing = agents.reduce((count, agent) => count + waitsOf(agent).length, 0);
+  const reached = machines.filter((machine) => machine.state === 'ready').length;
 
   return (
     <aside className="side">
@@ -304,9 +357,18 @@ export function Sidebar() {
               <span>Search</span>
               <Keys keys={shortcut('K')} />
             </button>
+            <Row to={{ screen: 'home' }} icon="list">
+              <span>Overview</span>
+            </Row>
             <Row to={{ screen: 'needs-you' }} icon="inbox" keys={shiftedShortcut('Y')}>
               <span>Needs you</span>
               {needing ? <em className={toneClass('you')}>{needing}</em> : null}
+            </Row>
+            <Row to={{ screen: 'machines' }} icon="machines" keys={shiftedShortcut('M')}>
+              <span>Machines</span>
+              {machines.length > 1 ? (
+                <em>{reached < machines.length ? `${reached} of ${machines.length}` : machines.length}</em>
+              ) : null}
             </Row>
           </div>
           <div className="nav-list">
@@ -316,7 +378,6 @@ export function Sidebar() {
         <div className="side-foot">
           <FootButton to={{ screen: 'settings' }} icon="gear" label="Settings" keys={shortcut(',')} />
           <FootButton to={{ screen: 'profiles' }} icon="profiles" label="Agent profiles" keys={shiftedShortcut('L')} />
-          <FootButton to={{ screen: 'machines' }} icon="machines" label="Machines" keys={shiftedShortcut('M')} />
         </div>
       </div>
     </aside>

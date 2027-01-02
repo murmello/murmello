@@ -9,6 +9,7 @@ import './design/app-level.css';
 import './design/computer.css';
 import './design/sandbox.css';
 import './design/environments.css';
+import './design/fleet.css';
 import './design/phone.css';
 import './design/share.css';
 import { StrictMode } from 'react';
@@ -26,7 +27,7 @@ export async function showApp(root: HTMLElement, page?: WebPage): Promise<void> 
   if (page) setWebPage(page);
   if (page?.runners) setRunners(page.runners);
   await followMachines(page?.machines);
-  restoreUI({ screen: 'needs-you' });
+  restoreUI({ screen: 'home' });
   createRoot(root).render(
     <StrictMode>
       <SourceProvider value={createEngineSource()}>
