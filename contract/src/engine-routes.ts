@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { agentPath, agentRouteSchemas } from './agent-routes.ts';
-import { agentId, agentRecord, egressQuestion, runtimeType } from './agents.ts';
+import { agentId, agentRecord, egressQuestion, repositoryQuestion, runtimeType } from './agents.ts';
 import { conversationFeatures } from './conversation.ts';
 import { type Refusal, type Route, route } from './route.ts';
 
@@ -153,12 +153,13 @@ export const engineEvent = named(
     z.object({
       type: z
         .literal('agent.waiting')
-        .describe('It waits for the person: an approval or question, a shell, or a domain'),
+        .describe('It waits for the person: an approval or question, a shell, a domain or a repository'),
       ...happened,
-      what: z.enum(['approval', 'question', 'terminal', 'egress']),
+      what: z.enum(['approval', 'question', 'terminal', 'egress', 'repository']),
       approvalId: z.string().optional().describe('The approval or question it waits on'),
       session: z.string().optional().describe('The terminal session that waits for input'),
       egress: egressQuestion.optional().describe('The domain it asks for'),
+      repository: repositoryQuestion.optional().describe('The repository it asks for'),
     }),
     z.object({
       type: z.literal('agent.failed'),

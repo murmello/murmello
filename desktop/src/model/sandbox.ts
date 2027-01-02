@@ -36,13 +36,47 @@ export interface SandboxReading {
   confinement: Confinement;
 }
 
+export type SandboxLevel = 'off' | 'standard' | 'read-only';
+
+export interface FolderSandbox {
+  file: boolean;
+  profile: 'standard' | 'read-only' | null;
+  problem: string | null;
+  asks: RepositoryAsks | null;
+}
+
 export interface SandboxSource {
+  folder(path: string, machine: string): Promise<FolderSandbox>;
+  unavailable(machine: string): Promise<string | null>;
   read(agent: string): Promise<SandboxReading>;
   answer(agent: string, id: string, answer: EgressAnswer): void;
   disallow(agent: string, domain: string): Promise<void>;
   approve(agent: string, mark: string): Promise<void>;
   putOff(agent: string, mark: string): void;
 }
+
+export const sandboxLevels: { id: SandboxLevel; name: string; note: string }[] = [
+  { id: 'off', name: 'Not sandboxed', note: 'It can use whatever your account on this machine can' },
+  {
+    id: 'standard',
+    name: 'Sandboxed',
+    note: 'It writes only in its folder, doesn’t see the rest of your home, and asks before it reaches a new domain',
+  },
+  { id: 'read-only', name: 'Sandboxed, read-only', note: 'The same, and it can’t change its folder' },
+];
+
+export const isSandboxLevel = (value: string): value is SandboxLevel => sandboxLevels.some(({ id }) => id === value);
+
+export const levelsOffered = (sets: FolderSandbox | null) =>
+  sandboxLevels.filter(({ id }) => id !== 'standard' || sets?.profile !== 'read-only');
+
+export const levelFor = (sets: FolderSandbox | null, chosen: SandboxLevel | null): SandboxLevel => {
+  const level = chosen ?? sets?.profile ?? 'off';
+  return level === 'standard' && sets?.profile === 'read-only' ? 'read-only' : level;
+};
+
+export const waitsWords = (asks: RepositoryAsks): string =>
+  asks.approved ? 'You approved this for this repository.' : 'It starts without this, and you’re asked to approve it.';
 
 export const domainWords = ({ host, port }: { host: string; port: number }): string =>
   port === 443 || port === 80 ? host : `${host.includes(':') ? `[${host}]` : host}:${port}`;

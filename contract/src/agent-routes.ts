@@ -6,6 +6,7 @@ import {
   agentRecord,
   agentSchemas,
   agentStates,
+  agentWorkspace,
   agentWorktree,
   branchName,
   egressPolicy,
@@ -13,8 +14,12 @@ import {
   ownProfile,
   profileId,
   programStatus,
+  repositoryAccess,
+  repositoryMount,
+  repositoryQuestion,
   runtimeType,
   sandboxAsks,
+  sandboxProfiles,
   terminalNamePattern,
   terminalRuntime,
   worktreeFinishes,
@@ -42,6 +47,9 @@ for (const schema of [
   agentNotice,
   egressPolicy,
   egressQuestion,
+  agentWorkspace,
+  repositoryMount,
+  repositoryQuestion,
   sandboxAsks,
 ])
   reuse(agentRouteSchemas, agentSchemas, schema);
@@ -67,7 +75,7 @@ const agentName = z
   .min(1)
   .max(80)
   .refine((name) => !name.includes('\0'));
-const fullPath = z
+export const fullPath = z
   .string()
   .min(1)
   .max(4096)
@@ -113,6 +121,31 @@ export const reportDirectoryRequest = named(
   'The folder an agent’s session is in.',
 );
 
+export const repositoryRequest = named(
+  z
+    .object({
+      folder: fullPath.optional().describe('A folder of it on this machine'),
+      origin: z
+        .string()
+        .min(1)
+        .max(1000)
+        .optional()
+        .describe(
+          'Its address, over https or ssh, without credentials: the copy this machine has is used, else it is cloned. Not used with `folder`',
+        ),
+      access: z.enum(repositoryAccess).optional().describe('`ro` when absent'),
+      name: z
+        .string()
+        .regex(/^[A-Za-z0-9_][A-Za-z0-9._-]{0,59}$/)
+        .optional()
+        .describe('Its folder in the workspace; its own folder’s name when absent'),
+    })
+    .strict()
+    .refine((each) => each.folder !== undefined || each.origin !== undefined, 'a folder or an address'),
+  'RepositoryRequest',
+  'A repository for an agent’s workspace. What isn’t committed in the person’s copy isn’t taken along.',
+);
+
 export const createAgentRequest = named(
   z
     .object({
@@ -122,6 +155,14 @@ export const createAgentRequest = named(
         .union([worktreeRequest, z.literal(false)])
         .optional()
         .describe('false or absent: in the folder itself'),
+      repositories: z
+        .array(repositoryRequest)
+        .min(1)
+        .max(20)
+        .optional()
+        .describe(
+          'The repositories it works in, side by side in a workspace of its own instead of `folder`, which it is then listed under. Only with `terminal`, and always in a sandbox of the engine’s, which keeps what it wasn’t given out of its reach. Not with `worktree`',
+        ),
       name: agentName
         .optional()
         .describe('The person’s own name for it, which it keeps. Absent: `title`, else its folder’s name'),
@@ -143,10 +184,10 @@ export const createAgentRequest = named(
           'What it may reach: given one, its traffic goes through the engine. Absent, the engine doesn’t hold it',
         ),
       sandbox: z
-        .boolean()
+        .union([z.boolean(), z.enum(sandboxProfiles)])
         .optional()
         .describe(
-          'true: its shell commands run in its coding agent’s own sandbox, with no way out of it (they write only in its folder and reach only the hosts the person’s own settings allow), and neither they nor its file tools reach the engine’s own files. With `terminal`, its whole program runs in a sandbox of the engine’s: it writes only in its folder, `/tmp` and a home of its own, sees nothing else of the person’s, and reaches only what `egress` allows. Only with a runtime that lists `sandbox`. Absent: false, or with `terminal`, true where the folder’s `.murmello/sandbox.toml` names a `profile`',
+          'true: its shell commands run in its coding agent’s own sandbox, with no way out of it (they write only in its folder and reach only the hosts the person’s own settings allow), and neither they nor its file tools reach the engine’s own files. With `terminal`, its whole program runs in a sandbox of the engine’s: it writes only in its folder, `/tmp` and a home of its own, sees nothing else of the person’s, and reaches only what `egress` allows. Only with a runtime that lists `sandbox`. Absent: false, or with `terminal`, true where the folder’s `.murmello/sandbox.toml` names a `profile`, and with `repositories`. Only with `terminal`, a profile: `standard` is true, and `read-only` also keeps it from writing in its folder, for good and whatever that file says; a file that says `read-only` counts over `standard`',
         ),
       command: agentCommand
         .optional()
@@ -161,6 +202,7 @@ export const createAgentRequest = named(
         ),
     })
     .strict()
+    .refine((request) => !request.repositories || !request.worktree, 'repositories or a worktree, not both')
     .refine(
       (request) =>
         request.runtime === terminalRuntime
@@ -245,7 +287,7 @@ export const inbox = named(
         what: z
           .string()
           .describe(
-            "`approval`, `question`, `terminal`, `egress` or `sandbox`. More kinds may follow: an app shows one it doesn't know as an agent that needs the person",
+            "`approval`, `question`, `terminal`, `egress`, `repository` or `sandbox`. More kinds may follow: an app shows one it doesn't know as an agent that needs the person",
           ),
         since: z.string().describe('Since when it has waited'),
         approval: approval
@@ -259,6 +301,7 @@ export const inbox = named(
           .optional()
           .describe("With `terminal`: the terminal whose program says it can't go on without the person"),
         egress: egressQuestion.optional().describe('With `egress`: the domain the agent asks for'),
+        repository: repositoryQuestion.optional().describe('With `repository`: the repository the agent asks for'),
         sandbox: sandboxAsks.optional().describe('With `sandbox`: what the agent’s repository asks for it'),
       }),
     ),
@@ -1029,6 +1072,11 @@ const repositories = named(
         origin: z.string().nullable().describe("Its remote's address"),
         ahead: z.number().int().optional(),
         behind: z.number().int().optional(),
+        modified: z
+          .boolean()
+          .describe(
+            'Whether the agent changed it: something isn’t committed, or it holds commits it didn’t start with and its default branch lacks. An app shows the changes and pull requests of these alone',
+          ),
       }),
     ),
   }),
@@ -1137,7 +1185,19 @@ export const agentRoutes: readonly Route[] = [
         'sandbox_unavailable',
         "A sandbox was asked for, and that coding agent's driver has none, or this machine makes none (`readSandboxAvailability` says why)",
       ),
-      refuse(409, 'not_a_repository', "A worktree was asked for, and the folder isn't a repository"),
+      refuse(
+        409,
+        'not_a_repository',
+        "A worktree was asked for, and the folder isn't a repository; or one of `repositories` isn't one",
+      ),
+      refuse(
+        409,
+        'repositories_need_sandbox',
+        '`repositories` was given to a conversation, or with `sandbox` false: nothing would keep other repositories out of its reach',
+      ),
+      refuse(404, 'repository_not_found', 'The folder of one of `repositories` isn’t there'),
+      refuse(409, 'repository_name_taken', 'Two of `repositories` are the same one, or have the same name'),
+      refuse(409, 'repository_failed', 'One of `repositories` couldn’t be cloned or checked out'),
     ],
   }),
   route({

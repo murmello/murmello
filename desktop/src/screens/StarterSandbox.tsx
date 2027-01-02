@@ -1,0 +1,48 @@
+import { Picker } from '../lib/Picker.tsx';
+import {
+  type FolderSandbox,
+  isSandboxLevel,
+  levelsOffered,
+  type SandboxLevel,
+  sandboxLevels,
+  waitsWords,
+} from '../model/sandbox.ts';
+import { RepositoryRequest } from '../utility/RepositoryRequest.tsx';
+
+export function StarterSandbox({
+  level,
+  sets,
+  stands,
+  pick,
+}: {
+  level: SandboxLevel;
+  sets: FolderSandbox | null;
+  stands: string | null;
+  pick: (level: SandboxLevel) => void;
+}) {
+  const on = level !== 'off';
+  const named = sandboxLevels.find((each) => each.id === sets?.profile);
+  return (
+    <div className="starter-sandbox">
+      <Picker
+        label="Sandbox"
+        value={level}
+        icon="lock"
+        options={levelsOffered(sets)}
+        onPick={(next) => isSandboxLevel(next) && pick(next)}
+      />
+      {stands ? (
+        <p className="warn" role="status">
+          {stands}
+        </p>
+      ) : null}
+      {named ? <p>Its repository sets “{named.name}”.</p> : null}
+      {on && sets?.asks ? (
+        <>
+          <RepositoryRequest asks={sets.asks} />
+          <p>{waitsWords(sets.asks)}</p>
+        </>
+      ) : null}
+    </div>
+  );
+}

@@ -1135,7 +1135,7 @@ export function createEngineSource(): Source {
           ...(spec.name ? { name: spec.name } : spec.title ? { title: spec.title } : {}),
           ...(spec.mode ? { mode: spec.mode } : {}),
           worktree,
-          ...(spec.sandbox ? { sandbox: true } : {}),
+          ...(spec.sandbox === undefined ? {} : { sandbox: spec.sandbox }),
           ...(spec.model && (spec.model.model || spec.model.effort) ? { model: spec.model } : {}),
           ...(spec.profile ? { profile: spec.profile } : {}),
           ...(spec.command ? { command: spec.command } : {}),

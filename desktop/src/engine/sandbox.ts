@@ -1,4 +1,11 @@
-import type { AskedDomain, Confinement, Egress, RepositoryAsks, SandboxSource } from '../model/sandbox.ts';
+import type {
+  AskedDomain,
+  Confinement,
+  Egress,
+  FolderSandbox,
+  RepositoryAsks,
+  SandboxSource,
+} from '../model/sandbox.ts';
 import { agentPath, call } from './client.ts';
 import { type Json, number, object, objects, string, strings } from './json.ts';
 
@@ -35,11 +42,22 @@ function asksOf(said: Json | undefined): RepositoryAsks | null {
   };
 }
 
-function confinementOf(said: unknown): Confinement {
+function profileOf(said: unknown): Confinement['profile'] {
   const profile = string(said, 'profile');
+  return profile === 'standard' || profile === 'read-only' ? profile : null;
+}
+
+const folderOf = (said: unknown): FolderSandbox => ({
+  file: (said as Json | null)?.file === true,
+  profile: profileOf(said),
+  problem: string(said, 'problem') ?? null,
+  asks: asksOf(object(said, 'asks')),
+});
+
+function confinementOf(said: unknown): Confinement {
   return {
     on: (said as Json | null)?.on === true,
-    profile: profile === 'standard' || profile === 'read-only' ? profile : null,
+    profile: profileOf(said),
     problem: string(said, 'problem') ?? null,
     asks: asksOf(object(said, 'asks')),
   };
@@ -56,6 +74,14 @@ export function sandboxSource(
   putOff: (agent: string, mark: string) => void,
 ): SandboxSource {
   return {
+    folder: async (path, machine) =>
+      folderOf(await call('GET', `/v1/folders/sandbox?${new URLSearchParams({ path })}`, undefined, machine)),
+    async unavailable(machine) {
+      const said = await call('GET', '/v1/sandbox', undefined, machine);
+      return (said as Json | null)?.available === true
+        ? null
+        : (string(said, 'reason') ?? 'This machine can’t make a sandbox.');
+    },
     async read(agent) {
       const [egress, confinement] = await Promise.all([readEgress(agent), readConfinement(agent)]);
       heard(agent, confinement);

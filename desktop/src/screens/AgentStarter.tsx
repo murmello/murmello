@@ -6,15 +6,18 @@ import { toast } from '../lib/toast.tsx';
 import { agentKinds, kindName, startable } from '../model/agent-kinds.ts';
 import { useKept } from '../model/kept.ts';
 import { type Profile, profilesKept } from '../model/profiles.ts';
+import { type FolderSandbox, levelFor, type SandboxLevel } from '../model/sandbox.ts';
 import { useStore } from '../model/store.ts';
 import { go, rememberStart, ui } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { FolderField, tidyFolder } from './FolderField.tsx';
 import { showSettings } from './Settings.tsx';
+import { StarterSandbox } from './StarterSandbox.tsx';
 
 const NO_PROFILES: Profile[] = [];
 const TERMINAL_RUNTIME = 'terminal';
 const OWN_SHELL = '';
+const TYPED_FOR = 200;
 
 export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const source = useSource();
@@ -53,11 +56,29 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
       settings(now) ? ((ui.get().folders[machine] ?? []).find((each) => !settings(each)) ?? '~') : now,
     );
   }, [machine, profiles]);
+  const [sets, setSets] = useState<FolderSandbox | null>(null);
+  const [chosen, setChosen] = useState<SandboxLevel | null>(null);
+  useEffect(() => {
+    let current = true;
+    const answer = (found: FolderSandbox | null) => {
+      if (current) setSets(found);
+    };
+    const look = () => source.sandbox.folder(tidyFolder(folder) || '~/', machine).then(answer, () => answer(null));
+    const wait = window.setTimeout(look, TYPED_FOR);
+    return () => {
+      current = false;
+      window.clearTimeout(wait);
+    };
+  }, [source, folder, machine]);
+  const unavailable = useKept(`sandbox-unavailable:${machine}`, () => source.sandbox.unavailable(machine));
+  const level = levelFor(sets, chosen);
+  const stands = level === 'off' ? null : (unavailable.value ?? sets?.problem ?? null);
+  const broken = level === 'off' && sets?.file ? sets.problem : null;
   const [starting, setStarting] = useState(false);
   const list = useRef<HTMLDivElement>(null);
 
   const apart = started.apart && repository !== null;
-  const ready = Boolean(folder.trim()) && !starting;
+  const ready = Boolean(folder.trim()) && !starting && !stands;
 
   const start = (line: string) => {
     if (!ready) return;
@@ -71,6 +92,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
         folder: tidyFolder(folder),
         worktree: apart ? { base: 'current', branch: '', finish: started.finish, method: started.method } : false,
         command: commandFor(line),
+        ...(chosen ? { sandbox: level === 'off' ? false : level } : {}),
       })
       .then(
         (agent) => {
@@ -127,6 +149,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
           />
         ) : null}
       </div>
+      <StarterSandbox level={level} sets={sets} stands={stands ?? broken} pick={setChosen} />
       <div className="starter-list" role="menu" aria-label="What it runs" ref={list} onKeyDown={move}>
         <button type="button" className="mi" role="menuitem" disabled={!ready} onClick={() => start(OWN_SHELL)}>
           <Icon name="terminal" />

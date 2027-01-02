@@ -396,7 +396,7 @@ export interface NewAgent {
   mode?: string;
   folder: string;
   worktree: WorktreeAsk | false;
-  sandbox?: boolean;
+  sandbox?: false | 'standard' | 'read-only';
   model?: { model?: string; effort?: string };
   profile?: string;
   forgetFolder?: boolean;

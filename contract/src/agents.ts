@@ -136,6 +136,58 @@ export const egressQuestion = named(
 );
 export type EgressQuestion = z.infer<typeof egressQuestion>;
 
+export const repositoryAccess = ['ro', 'rw'] as const;
+
+export const repositoryMount = named(
+  z.object({
+    name: z.string().describe('Its folder in the workspace'),
+    access: z
+      .enum(repositoryAccess)
+      .describe('`rw`: the agent changes it, on a branch of its own. `ro`: it only reads it'),
+    source: z.string().describe('The person’s own copy, a full path on this machine; out of the agent’s reach'),
+    origin: z.string().nullable().describe('The address of its `origin`, without credentials'),
+    branch: z.string().nullable().describe('The branch it is on; with `rw`, one made for the agent'),
+    base: z.string().nullable().describe('The branch of the person’s copy it was taken from'),
+    startedAt: z.string().describe('The commit it was taken at'),
+    addedAt: z.string(),
+  }),
+  'RepositoryMount',
+  'A repository in an agent’s workspace: a copy of its own, whose commits reach its branch in the person’s copy after each turn, and while an app shows it.',
+);
+export type RepositoryMount = z.infer<typeof repositoryMount>;
+
+export const agentWorkspace = named(
+  z.object({
+    path: z.string().describe('The workspace’s folder; in a sandbox on Linux it is at `/workspace` too'),
+    mounts: z.array(repositoryMount),
+  }),
+  'AgentWorkspace',
+  'The folder that holds an agent’s repositories, one folder each.',
+);
+
+export const repositoryQuestion = named(
+  z.object({
+    id: z.string().describe('What `answerRepositoryQuestion` names'),
+    asked: z.string().describe('The repository, as the agent named it'),
+    access: z.enum(repositoryAccess),
+    reason: z.string().nullable().describe('What it needs it for, in the agent’s words'),
+    folder: z
+      .string()
+      .nullable()
+      .describe('The person’s copy it would be given; null when none is known on this machine'),
+    origin: z
+      .string()
+      .nullable()
+      .describe('The address it would be cloned from, when `folder` is null; both null: the person names a folder'),
+    since: z.string(),
+  }),
+  'RepositoryQuestion',
+  'A repository an agent asks for while it works. It has nothing of it until the person answers.',
+);
+export type RepositoryQuestion = z.infer<typeof repositoryQuestion>;
+
+export const sandboxProfiles = ['standard', 'read-only'] as const;
+
 export const sandboxAsks = named(
   z.object({
     file: z.string().describe('The file that asks, in the repository'),
@@ -180,6 +232,9 @@ export const agentRecord = named(
       ),
     folder: z.string().describe('The folder it works in, a full path on this machine'),
     worktree: agentWorktree.nullable().describe('The worktree it works in; null when it works in the folder itself'),
+    workspace: agentWorkspace
+      .optional()
+      .describe('The repositories it works in, when it was made with `repositories`; it has no `worktree` then'),
     directory: z
       .string()
       .nullable()
@@ -202,12 +257,20 @@ export const agentRecord = named(
       .array(egressQuestion)
       .optional()
       .describe('The domains it waits to be let reach; absent when none. Only an agent whose way out the engine holds'),
+    waitingRepositories: z
+      .array(repositoryQuestion)
+      .optional()
+      .describe('The repositories it asks for; absent when none. Only an agent with a `workspace`'),
     notices: z.array(agentNotice),
     sandbox: z
       .boolean()
       .describe(
         'Whether it was made sandboxed: its shell commands confined (a terminal agent’s whole program), the engine’s own files out of its reach',
       ),
+    sandboxProfile: z
+      .enum(sandboxProfiles)
+      .optional()
+      .describe('The profile it was made with, for a terminal agent given one by name; `readSandbox` says what counts'),
     command: z
       .array(z.string())
       .optional()

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { agentPath, agentRouteSchemas } from './agent-routes.ts';
-import { sandboxAsks } from './agents.ts';
+import { agentPath, agentRouteSchemas, fullPath } from './agent-routes.ts';
+import { sandboxAsks, sandboxProfiles } from './agents.ts';
 import { type Refusal, type Route, route } from './route.ts';
 
 const named = <T extends z.ZodType>(schema: T, id: string, description: string): T => {
@@ -9,8 +9,6 @@ const named = <T extends z.ZodType>(schema: T, id: string, description: string):
 };
 const refuse = (status: number, code: string, when: string): Refusal => ({ status, code, when });
 const noAgent = refuse(404, 'agent_not_found', 'No agent has that id');
-
-export const sandboxProfiles = ['standard', 'read-only'] as const;
 
 export const sandboxAvailability = named(
   z.object({
@@ -28,7 +26,7 @@ export const sandboxState = named(
       .enum(sandboxProfiles)
       .nullable()
       .describe(
-        '`standard`: it writes in its folder. `read-only`: it doesn’t. As its repository’s `.murmello/sandbox.toml` says now, counting from its next start; null for an agent that isn’t a sandboxed terminal agent',
+        '`standard`: it writes in its folder. `read-only`: it doesn’t. As its repository’s `.murmello/sandbox.toml` says now, counting from its next start, unless it was made `read-only`, which it stays; null for an agent that isn’t a sandboxed terminal agent',
       ),
     problem: z
       .string()
@@ -39,6 +37,25 @@ export const sandboxState = named(
   }),
   'SandboxState',
   'The sandbox of an agent.',
+);
+
+export const folderSandbox = named(
+  z.object({
+    file: z.boolean().describe('Whether the folder has a `.murmello/sandbox.toml`'),
+    profile: z
+      .enum(sandboxProfiles)
+      .nullable()
+      .describe(
+        'The profile that file names, which a terminal agent made there without `sandbox` is sandboxed on; null when it names none, and then it isn’t sandboxed',
+      ),
+    problem: z
+      .string()
+      .nullable()
+      .describe('Why a sandboxed agent wouldn’t start there, in words for the person; null when nothing is known to'),
+    asks: sandboxAsks.nullable().describe('What that file asks for beyond what a sandbox gives; null when nothing'),
+  }),
+  'FolderSandbox',
+  'What a folder sets for the terminal agents made in it.',
 );
 
 export const sandboxApproval = named(
@@ -58,6 +75,17 @@ export const sandboxRoutes: readonly Route[] = [
     summary: 'Whether a terminal agent can be sandboxed on this machine, and why not',
     answers: { 200: sandboxAvailability },
     refusals: [],
+  }),
+  route({
+    operation: 'readFolderSandbox',
+    method: 'GET',
+    path: '/v1/folders/sandbox',
+    group,
+    summary: 'What a folder’s `.murmello/sandbox.toml` sets, before an agent is made there',
+    description: 'Needs `start`, as making an agent does.',
+    query: z.object({ path: fullPath.describe('The folder, on this machine') }).strict(),
+    answers: { 200: folderSandbox },
+    refusals: [refuse(404, 'folder_not_found', 'The folder isn’t there')],
   }),
   route({
     operation: 'readSandbox',

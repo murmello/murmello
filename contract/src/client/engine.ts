@@ -8,6 +8,7 @@ import type {
   EgressPolicy,
   EngineDescription,
   FolderList,
+  FolderSandbox,
   ForkedAgent,
   Hook,
   HookInput,
@@ -15,6 +16,11 @@ import type {
   NewAgent,
   NewMessage,
   RemoteLevel,
+  RepositoryAnswer,
+  RepositoryMounted,
+  RepositoryRequest,
+  RepositorySet,
+  RepositorySets,
   Restart,
   Runtime,
   Sandbox,
@@ -256,8 +262,43 @@ export class EngineClient {
     await this.call('POST', path(agent, '/egress/answer'), { id, answer });
   }
 
+  async answerRepository(agent: string, answer: RepositoryAnswer): Promise<Agent> {
+    return (await this.call<{ agent: Agent }>('POST', path(agent, '/repositories/answer'), answer)).agent;
+  }
+
+  addRepository(agent: string, repository: RepositoryRequest): Promise<RepositoryMounted> {
+    return this.call('POST', path(agent, '/mounts'), repository);
+  }
+
+  async removeRepository(agent: string, name: string): Promise<Agent> {
+    return (await this.call<{ agent: Agent }>('DELETE', path(agent, `/mounts/${encodeURIComponent(name)}`))).agent;
+  }
+
+  repositorySets(folder?: string): Promise<RepositorySets> {
+    const query = folder === undefined ? '' : `?${new URLSearchParams({ folder })}`;
+    return this.call('GET', `/v1/repository-sets${query}`);
+  }
+
+  async keepRepositorySet(name: string, set: RepositorySet): Promise<void> {
+    await this.call('PUT', `/v1/repository-sets/${encodeURIComponent(name)}`, set);
+  }
+
+  async forgetRepositorySet(name: string): Promise<void> {
+    await this.call('DELETE', `/v1/repository-sets/${encodeURIComponent(name)}`);
+  }
+
+  async shareRepositorySet(name: string, folder: string): Promise<string> {
+    return (
+      await this.call<{ file: string }>('POST', `/v1/repository-sets/${encodeURIComponent(name)}/share`, { folder })
+    ).file;
+  }
+
   sandboxAvailability(): Promise<{ available: boolean; reason: string | null }> {
     return this.call('GET', '/v1/sandbox');
+  }
+
+  folderSandbox(folder: string): Promise<FolderSandbox> {
+    return this.call('GET', `/v1/folders/sandbox?${new URLSearchParams({ path: folder })}`);
   }
 
   sandbox(agent: string): Promise<Sandbox> {

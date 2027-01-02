@@ -12,6 +12,7 @@ import type {
   engineDescription,
   engineEvent,
   folderList,
+  folderSandbox,
   forkedAgent,
   hook,
   hookInput,
@@ -20,6 +21,11 @@ import type {
   messageSent,
   programStatus,
   remoteLevels,
+  repositoryAnswer,
+  repositoryMounted,
+  repositoryRequest,
+  repositorySet,
+  repositorySets,
   restartAnswer,
   runtime,
   sandboxState,
@@ -44,7 +50,13 @@ export type InboxItem = z.infer<typeof inbox>['items'][number];
 export type Egress = z.infer<typeof egressState>;
 export type EgressPolicy = z.input<typeof egressPolicy>;
 export type EgressAnswer = (typeof egressAnswers)[number];
+export type RepositoryRequest = z.input<typeof repositoryRequest>;
+export type RepositoryAnswer = z.input<typeof repositoryAnswer>;
+export type RepositoryMounted = z.infer<typeof repositoryMounted>;
+export type RepositorySet = z.input<typeof repositorySet>;
+export type RepositorySets = z.infer<typeof repositorySets>;
 export type Sandbox = z.infer<typeof sandboxState>;
+export type FolderSandbox = z.infer<typeof folderSandbox>;
 export type Secret = z.infer<typeof secretList>['secrets'][number];
 export type SecretInput = z.input<typeof secretInput>;
 export type Terminal = z.infer<typeof terminalRecord>;

@@ -46,10 +46,10 @@ a command of yours.
 - **From the command line.** `murmello` makes, messages, reads and waits for agents, and serves the same as an MCP
   server, so scripts and other agents can run a fleet. It comes with the engine.
 
-The engine can also confine an agent to its folder and hold its network traffic to the domains you allow. You start such
-an agent from the command line for now. The app then shows what confines it in its _Sandbox_ tab, and asks you there and
-in _Needs you_ when it wants to reach a new domain or its repository asks for more. The
-[engine's README](https://github.com/murmello/murmello-engine#sandboxed-agents) says how to start one.
+The engine can also confine an agent to its folder and hold its network traffic to the domains you allow. _New agent_
+offers it, and a repository can set it for itself in `.murmello/sandbox.toml`. The app then shows what confines the agent
+in its _Sandbox_ tab, and asks you there and in _Needs you_ when it wants to reach a new domain or its repository asks for
+more. The [engine's README](https://github.com/murmello/murmello-engine#sandboxed-agents) describes the sandbox.
 
 ## How it fits together
 
