@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { MachineSource } from '../engine/client.ts';
+import type { Runners } from '../model/runners.ts';
 import type { Agent } from '../model/types.ts';
 import type { TabKind } from '../model/ui.ts';
 
@@ -10,6 +11,7 @@ export interface WebPage {
   };
   AddMachine: ComponentType<{ done: () => void }>;
   Account: ComponentType;
+  runners?: Runners;
   share?: (agent: Agent) => void;
 }
 

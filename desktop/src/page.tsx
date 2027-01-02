@@ -8,6 +8,7 @@ import './design/app.css';
 import './design/app-level.css';
 import './design/computer.css';
 import './design/sandbox.css';
+import './design/environments.css';
 import './design/phone.css';
 import './design/share.css';
 import { StrictMode } from 'react';
@@ -16,12 +17,14 @@ import { App } from './App.tsx';
 import { followMachines, type MachineSource, placeAgent } from './engine/client.ts';
 import { createEngineSource } from './engine/source.ts';
 import { setWebPage, type WebPage } from './lib/web.ts';
+import { setRunners } from './model/runners.ts';
 import { restoreUI } from './model/ui.ts';
 import { SharedSession } from './share/SharedSession.tsx';
 import { SourceProvider } from './world.tsx';
 
 export async function showApp(root: HTMLElement, page?: WebPage): Promise<void> {
   if (page) setWebPage(page);
+  if (page?.runners) setRunners(page.runners);
   await followMachines(page?.machines);
   restoreUI({ screen: 'needs-you' });
   createRoot(root).render(

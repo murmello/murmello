@@ -1,0 +1,123 @@
+.environments .lede {
+  max-width: 62ch;
+  margin: 0 0 8px;
+}
+.env-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.env-runner {
+  margin-bottom: 10px;
+}
+.env-who {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--sunk);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--t2);
+}
+.env-who .ic {
+  flex: none;
+  margin-top: 2px;
+}
+.settings .list.rows li.env-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.environments small.bad {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  color: var(--del);
+}
+.environments .list.rows.form li.env-tall {
+  align-items: flex-start;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.environments li.env-tall > .k {
+  line-height: 28px;
+}
+.env-stack,
+.env-repositories {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.env-stack .seg {
+  align-self: flex-start;
+}
+.env-stack > .field,
+.env-line > .field {
+  flex: 1;
+}
+.environments .list.rows.form :is(.env-stack, .env-line) .field {
+  max-width: none;
+}
+.env-stack small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--t2);
+}
+.env-stack .ia-prompt {
+  font-size: 12px;
+}
+.env-editor {
+  margin: 6px 0 4px;
+}
+.env-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.env-add {
+  margin-top: 8px;
+}
+.env-log {
+  max-height: 260px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--sunk);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--t2);
+}
+.environments .env-add + h6,
+.environments .list + h6 {
+  margin-top: 20px;
+}
+@container settings (max-width: 720px) {
+  .environments .env-line {
+    flex-wrap: wrap;
+  }
+  .environments .env-line > .said {
+    flex-basis: 100%;
+  }
+  .environments .env-line > .state {
+    margin-right: auto;
+  }
+  .environments .list.rows.form li.env-tall {
+    flex-direction: column;
+  }
+  .environments li.env-tall > :is(.env-stack, .env-repositories) {
+    width: 100%;
+  }
+}

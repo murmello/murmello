@@ -20,6 +20,7 @@ import { agoWords } from '../lib/time.ts';
 import { toast } from '../lib/toast.tsx';
 import { webPage } from '../lib/web.ts';
 import { useOffersComputer } from '../model/computer-access.ts';
+import { runnersStore } from '../model/runners.ts';
 import { createStore, useStore } from '../model/store.ts';
 import { FONT, SCROLLBACKS, setTerminal, terminalSettings } from '../model/terminal-settings.ts';
 import type { Runtime } from '../model/types.ts';
@@ -27,6 +28,7 @@ import { openSettings, rememberStart, setTheme, ui } from '../model/ui.ts';
 import { finishes, isFinish, isMethod, methods } from '../model/worktree.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { ConnectionsSettings } from './Connections.tsx';
+import { EnvironmentsSettings } from './Environments.tsx';
 import { Hooks } from './SettingsAccess.tsx';
 import { AgentKinds } from './SettingsAgents.tsx';
 import { ComputerSettings } from './SettingsComputer.tsx';
@@ -41,6 +43,7 @@ const themes: { id: Appearance; name: string }[] = [
 const groups = [
   { name: 'App', tabs: ['account', 'general', 'terminal', 'shortcuts', 'experimental'] },
   { name: 'Agents', tabs: ['agents', 'worktrees', 'hooks'] },
+  { name: 'Cloud', tabs: ['environments'] },
   { name: 'Services', tabs: ['connections', 'issues'] },
 ] as const;
 type Tab = (typeof groups)[number]['tabs'][number];
@@ -48,6 +51,7 @@ const TAB_NAMES: Record<Tab, string> = {
   account: 'Account',
   general: 'General',
   agents: 'Coding agents',
+  environments: 'Environments',
   connections: 'Connections',
   issues: 'Issues',
   worktrees: 'Worktrees',
@@ -395,7 +399,10 @@ function Shortcuts() {
 }
 
 const SHELL_ONLY: readonly Tab[] = ['connections', 'issues', 'hooks', 'experimental'];
-const offered = (tab: Tab) => (webPage() ? !SHELL_ONLY.includes(tab) : tab !== 'account');
+const offered = (tab: Tab) => {
+  if (tab === 'environments') return runnersStore.get().runners !== null;
+  return webPage() ? !SHELL_ONLY.includes(tab) : tab !== 'account';
+};
 
 const settingsTab = createStore<Tab>('general');
 
@@ -449,6 +456,7 @@ export function Settings() {
               {tab === 'account' && Account ? <Account /> : null}
               {tab === 'general' ? <General /> : null}
               {tab === 'agents' ? <AgentKinds /> : null}
+              {tab === 'environments' ? <EnvironmentsSettings /> : null}
               {tab === 'connections' ? <ConnectionsSettings /> : null}
               {tab === 'issues' ? <IssueActions /> : null}
               {tab === 'worktrees' ? <Worktrees /> : null}
