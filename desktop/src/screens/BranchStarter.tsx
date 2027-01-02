@@ -3,11 +3,12 @@ import { Icon, IconButton } from '../kit.tsx';
 import { commandFor } from '../lib/command.ts';
 import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
-import { levelFor, type SandboxLevel } from '../model/sandbox.ts';
+import { leastOf, levelFor, type SandboxLevel } from '../model/sandbox.ts';
 import { useStore } from '../model/store.ts';
 import type { Agent } from '../model/types.ts';
 import { go, startFrom, ui } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
+import { useLimits } from './limits.ts';
 import { StarterList } from './StarterList.tsx';
 import { StarterSandbox } from './StarterSandbox.tsx';
 
@@ -31,9 +32,11 @@ export function BranchStarter({ from, done }: { from: Agent; done: (() => void) 
   const sets = folder.value ?? null;
   const confined = below.value?.confinement;
   const usual = confined?.on ? (confined.profile ?? 'standard') : null;
-  const level = levelFor(sets, chosen ?? usual, several);
+  const { limits, whose, known } = useLimits(from.machine);
+  const least = leastOf(limits);
+  const level = levelFor(sets, chosen ?? usual, several, least);
   const stands = level === 'off' ? null : (unavailable.value ?? sets?.problem ?? null);
-  const ready = inGit && !starting && !stands;
+  const ready = inGit && known && !starting && !stands;
 
   const start = (line: string) => {
     if (!ready) return;
@@ -49,7 +52,9 @@ export function BranchStarter({ from, done }: { from: Agent; done: (() => void) 
         stackedOn: from.id,
         worktree: several ? false : { base: 'current', branch: '', finish, method },
         command: commandFor(line),
-        ...(chosen || (folder.value && below.value) ? { sandbox: level === 'off' ? false : level } : {}),
+        ...(chosen || least !== 'off' || (folder.value && below.value)
+          ? { sandbox: level === 'off' ? false : level }
+          : {}),
       })
       .then(
         (agent) => {
@@ -80,7 +85,16 @@ export function BranchStarter({ from, done }: { from: Agent; done: (() => void) 
               : 'Starts from its work as it is now, uncommitted changes included, on a branch and in a worktree of its own. That agent’s files and branch stay as they are.'}
         </p>
       </div>
-      <StarterSandbox needed={several} level={level} sets={sets} stands={stands} here={here} pick={setChosen} />
+      <StarterSandbox
+        needed={several}
+        level={level}
+        sets={sets}
+        stands={stands}
+        here={here}
+        limits={limits}
+        whose={whose}
+        pick={setChosen}
+      />
       <StarterList ready={ready} start={start} done={done} />
     </div>
   );

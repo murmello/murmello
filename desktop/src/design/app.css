@@ -2518,6 +2518,13 @@ kbd {
 .picks .mi {
   align-items: center;
 }
+.picks .mi:disabled {
+  opacity: 1;
+  background: none;
+}
+.picks .mi:disabled b {
+  color: var(--t3);
+}
 .picks .mi[aria-selected="true"] b {
   font-weight: 650;
 }

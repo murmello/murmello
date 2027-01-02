@@ -45,7 +45,7 @@ export const leaveTunnel = async (): Promise<{ told: boolean }> => ({
   told: ((await ask('DELETE')) as Json | null)?.told === true,
 });
 
-const limitsOf = ({ ceiling, organization, left, problem }: CeilingState): Limits | null =>
+export const limitsOf = ({ ceiling, organization, left, problem }: CeilingState): Limits | null =>
   ceiling || problem ? { ceiling, organization, left, problem } : null;
 
 export const readLimits = async (): Promise<Limits | null> => {

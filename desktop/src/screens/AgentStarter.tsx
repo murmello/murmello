@@ -7,11 +7,12 @@ import { toast } from '../lib/toast.tsx';
 import { useKept } from '../model/kept.ts';
 import { type Profile, profilesKept } from '../model/profiles.ts';
 import type { RepositoryNamed } from '../model/repositories.ts';
-import { type FolderSandbox, levelFor, type SandboxLevel } from '../model/sandbox.ts';
+import { type FolderSandbox, leastOf, levelFor, type SandboxLevel } from '../model/sandbox.ts';
 import { useStore } from '../model/store.ts';
 import { go, rememberStart, startOn, ui } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { FolderField, tidyFolder } from './FolderField.tsx';
+import { useLimits } from './limits.ts';
 import { SeveralRepositories } from './SeveralRepositories.tsx';
 import { StarterList } from './StarterList.tsx';
 import { StarterSandbox } from './StarterSandbox.tsx';
@@ -105,13 +106,15 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
     };
   }, [source, folder, machine]);
   const unavailable = useKept(`sandbox-unavailable:${machine}`, () => source.sandbox.unavailable(machine));
-  const level = levelFor(sets, chosen, several !== null);
+  const { limits, whose, known } = useLimits(machine);
+  const least = leastOf(limits);
+  const level = levelFor(sets, chosen, several !== null, least);
   const stands = level === 'off' ? null : (unavailable.value ?? sets?.problem ?? null);
   const broken = level === 'off' && sets?.file ? sets.problem : null;
   const [starting, setStarting] = useState(false);
 
   const apart = started.apart && repository !== null;
-  const ready = Boolean(folder.trim()) && !starting && !stands && several?.length !== 0;
+  const ready = Boolean(folder.trim()) && known && !starting && !stands && several?.length !== 0;
 
   const start = (line: string) => {
     if (!ready) return;
@@ -127,7 +130,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
         worktree:
           apart && !several ? { base: 'current', branch: '', finish: started.finish, method: started.method } : false,
         command: commandFor(line),
-        ...(chosen || several ? { sandbox: level === 'off' ? false : level } : {}),
+        ...(chosen || several || least !== 'off' ? { sandbox: level === 'off' ? false : level } : {}),
       })
       .then(
         (agent) => {
@@ -206,6 +209,8 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
         sets={sets}
         stands={stands ?? broken}
         here={here}
+        limits={limits}
+        whose={whose}
         pick={setChosen}
       />
       <StarterList ready={ready} start={start} done={done} />

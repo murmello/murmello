@@ -14,8 +14,10 @@ import {
   type Profile,
   profilesKept,
 } from '../model/profiles.ts';
+import { conversationsRefused } from '../model/sandbox.ts';
 import { go } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
+import { useLimits } from './limits.ts';
 
 const saying = (problem: unknown, otherwise: string) => (problem instanceof Error ? problem.message : otherwise);
 
@@ -46,11 +48,13 @@ function Name({ profile, editing, keep }: { profile: Profile; editing: boolean; 
 
 function ProfileCard({
   machine,
+  noChats,
   profile,
   change,
   gone,
 }: {
   machine: string;
+  noChats: string | null;
   profile: Profile;
   change: (profile: Profile) => void;
   gone: (id: string) => void;
@@ -176,6 +180,7 @@ function ProfileCard({
           {profile.directory}
         </dd>
       </dl>
+      {noChats && !profile.workspace ? <p className="machine-note">{noChats}</p> : null}
       <footer className="profile-foot">
         {source.profiles.shows(machine) ? (
           <Button kind="quiet" small icon="folder" onClick={() => source.profiles.show(profile)}>
@@ -187,8 +192,10 @@ function ProfileCard({
             kind="sec"
             small
             icon="chat"
-            disabled={busy || !signedIn}
-            data-tip={signedIn ? undefined : 'Sign it in first: its agent answers as whoever it is signed in as'}
+            disabled={busy || !signedIn || noChats !== null}
+            data-tip={
+              noChats ?? (signedIn ? undefined : 'Sign it in first: its agent answers as whoever it is signed in as')
+            }
             onClick={setUp}
           >
             Set up in a chat
@@ -299,6 +306,8 @@ function NewProfile({
 }
 
 function Profiles({ machine, making, close }: { machine: string; making: boolean; close: () => void }) {
+  const { limits, whose } = useLimits(machine);
+  const noChats = conversationsRefused(limits, whose);
   const source = useSource();
   const {
     value: profiles,
@@ -343,7 +352,14 @@ function Profiles({ machine, making, close }: { machine: string; making: boolean
         />
       ) : null}
       {profiles.map((profile) => (
-        <ProfileCard machine={machine} profile={profile} change={change} gone={gone} key={profile.id} />
+        <ProfileCard
+          machine={machine}
+          noChats={noChats}
+          profile={profile}
+          change={change}
+          gone={gone}
+          key={profile.id}
+        />
       ))}
     </div>
   );

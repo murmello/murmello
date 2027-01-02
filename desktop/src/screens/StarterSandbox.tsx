@@ -1,8 +1,11 @@
 import { Picker } from '../lib/Picker.tsx';
+import type { Limits } from '../model/cloud.ts';
 import {
   type FolderSandbox,
   isSandboxLevel,
+  leastOf,
   levelsOffered,
+  limitWords,
   type SandboxLevel,
   sandboxLevels,
   waitsWords,
@@ -15,6 +18,8 @@ export function StarterSandbox({
   sets,
   stands,
   here,
+  limits,
+  whose,
   pick,
 }: {
   needed: boolean;
@@ -22,6 +27,8 @@ export function StarterSandbox({
   sets: FolderSandbox | null;
   stands: string | null;
   here: boolean;
+  limits: Limits | null;
+  whose: string;
   pick: (level: SandboxLevel) => void;
 }) {
   const on = level !== 'off';
@@ -32,7 +39,7 @@ export function StarterSandbox({
         label="Sandbox"
         value={level}
         icon="lock"
-        options={levelsOffered(sets, needed)}
+        options={levelsOffered(sets, needed, leastOf(limits), whose)}
         onPick={(next) => isSandboxLevel(next) && pick(next)}
       />
       {stands ? (
@@ -40,11 +47,14 @@ export function StarterSandbox({
           {stands}
         </p>
       ) : null}
+      {(limits ? limitWords(limits, whose, level) : []).map((words) => (
+        <p key={words}>{words}</p>
+      ))}
       {named ? <p>Its repository sets “{named.name}”.</p> : null}
       {on && sets?.asks ? (
         <>
           <RepositoryRequest asks={sets.asks} />
-          <p>{waitsWords(sets.asks, here)}</p>
+          <p>{waitsWords(sets.asks, here, limits?.ceiling?.setup === false ? whose : null)}</p>
         </>
       ) : null}
     </div>

@@ -1,3 +1,4 @@
+import type { CeilingState } from '@murmello/client';
 import type {
   AskedDomain,
   Confinement,
@@ -6,8 +7,11 @@ import type {
   RepositoryAsks,
   SandboxSource,
 } from '../model/sandbox.ts';
-import { agentPath, call } from './client.ts';
+import { agentPath, call, EngineError } from './client.ts';
+import { limitsOf } from './cloud.ts';
 import { type Json, number, object, objects, string, strings } from './json.ts';
+
+const MISSING = ['not_found', 'route_not_found'];
 
 const when = (text: string | undefined): number | null => {
   const at = Date.parse(text ?? '');
@@ -81,6 +85,14 @@ export function sandboxSource(
       return (said as Json | null)?.available === true
         ? null
         : (string(said, 'reason') ?? 'This machine can’t make a sandbox.');
+    },
+    async limits(machine) {
+      try {
+        return limitsOf((await call('GET', '/v1/ceiling', undefined, machine)) as CeilingState);
+      } catch (error) {
+        if (error instanceof EngineError && MISSING.includes(error.code)) return null;
+        throw error;
+      }
     },
     async read(agent) {
       const [egress, confinement] = await Promise.all([readEgress(agent), readConfinement(agent)]);

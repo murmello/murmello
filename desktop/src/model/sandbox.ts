@@ -1,3 +1,4 @@
+import { hostOf, type Limits } from './cloud.ts';
 import type { EgressAnswer } from './types.ts';
 
 export interface AskedDomain {
@@ -48,6 +49,7 @@ export interface FolderSandbox {
 export interface SandboxSource {
   folder(path: string, machine: string): Promise<FolderSandbox>;
   unavailable(machine: string): Promise<string | null>;
+  limits(machine: string): Promise<Limits | null>;
   read(agent: string): Promise<SandboxReading>;
   answer(agent: string, id: string, answer: EgressAnswer): void;
   disallow(agent: string, domain: string): Promise<void>;
@@ -68,16 +70,78 @@ export const sandboxLevels: { id: SandboxLevel; name: string; note: string }[] =
 
 export const isSandboxLevel = (value: string): value is SandboxLevel => sandboxLevels.some(({ id }) => id === value);
 
-export const levelsOffered = (sets: FolderSandbox | null, needed: boolean) =>
-  sandboxLevels.filter(({ id }) => (id !== 'off' || !needed) && (id !== 'standard' || sets?.profile !== 'read-only'));
+const STRICTNESS: Record<SandboxLevel, number> = { off: 0, standard: 1, 'read-only': 2 };
+const stricter = (one: SandboxLevel, other: SandboxLevel) => (STRICTNESS[one] < STRICTNESS[other] ? other : one);
 
-export const levelFor = (sets: FolderSandbox | null, chosen: SandboxLevel | null, needed: boolean): SandboxLevel => {
+export const leastOf = (limits: Limits | null): SandboxLevel => limits?.ceiling?.sandbox ?? 'off';
+
+export const levelsOffered = (sets: FolderSandbox | null, needed: boolean, least: SandboxLevel, whose: string) =>
+  sandboxLevels
+    .filter(({ id }) => (id !== 'off' || !needed) && (id !== 'standard' || sets?.profile !== 'read-only'))
+    .map((each) =>
+      STRICTNESS[each.id] < STRICTNESS[least]
+        ? { ...each, disabled: true, note: `Not allowed here. ${requiredWords(least, whose)}` }
+        : each,
+    );
+
+export const levelFor = (
+  sets: FolderSandbox | null,
+  chosen: SandboxLevel | null,
+  needed: boolean,
+  least: SandboxLevel,
+): SandboxLevel => {
   const said = chosen ?? sets?.profile ?? 'off';
-  const level = said === 'off' && needed ? 'standard' : said;
+  const level = stricter(said === 'off' && needed ? 'standard' : said, least);
   return level === 'standard' && sets?.profile === 'read-only' ? 'read-only' : level;
 };
 
-export const waitsWords = (asks: RepositoryAsks, here: boolean): string => {
+const requiredWords = (least: SandboxLevel, whose: string): string =>
+  `${whose} requires a ${least === 'read-only' ? 'read-only ' : ''}sandbox.`;
+
+export function limitWhose({ organization, left }: Limits, team: string | null): string {
+  if (!organization) return 'This machine’s own limits file';
+  return (left ? null : team) ?? hostOf(organization);
+}
+
+export const conversationsRefused = (limits: Limits | null, whose: string): string | null =>
+  leastOf(limits) === 'read-only'
+    ? `${requiredWords('read-only', whose)} Only programs in a terminal can have one, so chats don’t start here.`
+    : null;
+
+const MOST_NAMED = 5;
+const sitesWords = (hosts: string[]): string => {
+  const more = hosts.length - MOST_NAMED;
+  const named = hosts.slice(0, MOST_NAMED).join(', ');
+  return hosts.length ? `${named}${more > 0 ? ` and ${more} more` : ''}, and ` : '';
+};
+
+export function limitWords(limits: Limits, whose: string, level: SandboxLevel): string[] {
+  const { ceiling, left, problem } = limits;
+  const said: string[] = [];
+  if (problem) said.push(`The strictest limits hold on this machine for now: ${problem.replace(/\.$/, '')}.`);
+  if (ceiling && ceiling.sandbox !== 'off')
+    said.push(conversationsRefused(limits, whose) ?? requiredWords(ceiling.sandbox, whose));
+  if (ceiling?.hosts) {
+    said.push(
+      `${whose} allows it to reach only ${sitesWords(ceiling.hosts)}what its own service needs.${
+        level === 'off'
+          ? ' Without a sandbox, a program that ignores the proxy still reaches the rest.'
+          : ceiling.hosts.length
+            ? ' It still asks you first.'
+            : ''
+      }`,
+    );
+  }
+  if (ceiling && !ceiling.setup) said.push(`${whose} doesn’t let a repository run commands of its own.`);
+  if (left && said.length) {
+    said.push(`This machine has left ${whose}. Its limits hold until somebody lifts them there.`);
+  }
+  return said;
+}
+
+export const waitsWords = (asks: RepositoryAsks, here: boolean, barred: string | null): string => {
+  if (barred && asks.afterWorktree)
+    return `It starts without this: ${barred} doesn’t allow a repository’s own commands.`;
   if (asks.approved) return 'You approved this for this repository.';
   return here
     ? 'It starts without this, and you’re asked to approve it.'

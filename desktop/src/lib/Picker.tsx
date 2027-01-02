@@ -9,6 +9,7 @@ export interface Option {
   icon?: string | undefined;
   danger?: boolean | undefined;
   short?: string | undefined;
+  disabled?: boolean | undefined;
 }
 
 const looks = { chip: 'chip pick', tool: 'tb keep pick', primary: 'btn pri sm pick', icon: 'ib pick' } as const;
@@ -75,7 +76,8 @@ export function Picker({
     if (search) field.current?.focus();
     else
       (
-        node.querySelector<HTMLElement>('[aria-selected=true]') ?? node.querySelector<HTMLElement>('[role=option]')
+        node.querySelector<HTMLElement>('[aria-selected=true]') ??
+        node.querySelector<HTMLElement>('[role=option]:enabled')
       )?.focus();
   }, [open, search]);
 
@@ -96,7 +98,7 @@ export function Picker({
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    const items = [...(list.current?.querySelectorAll<HTMLElement>('[role=option]') ?? [])];
+    const items = [...(list.current?.querySelectorAll<HTMLElement>('[role=option]:enabled') ?? [])];
     items[(items.indexOf(document.activeElement as HTMLElement) + step + items.length) % items.length]?.focus();
   };
 
@@ -148,7 +150,7 @@ export function Picker({
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && shown[0]) {
+                if (event.key === 'Enter' && shown[0] && !shown[0].disabled) {
                   event.preventDefault();
                   pick(shown[0].id);
                 } else if (event.key === 'ArrowDown') {
@@ -170,6 +172,7 @@ export function Picker({
                 aria-selected={option.id === value}
                 tabIndex={option.id === value ? 0 : -1}
                 key={option.id}
+                disabled={option.disabled}
                 onClick={() => pick(option.id)}
               >
                 {option.icon ? <Icon name={option.icon} /> : null}
