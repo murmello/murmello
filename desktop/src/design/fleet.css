@@ -28,15 +28,17 @@
   padding: 8px;
 }
 .fleet-machines {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .fleet-machine {
   display: flex;
   align-items: center;
   gap: 11px;
+  flex: 1 1 150px;
   min-width: 0;
+  max-width: 260px;
   height: 54px;
   padding: 0 12px;
   border-radius: 10px;
@@ -126,7 +128,7 @@
   width: 100%;
   min-height: 52px;
   display: grid;
-  grid-template-columns: 17px minmax(0, 1.7fr) minmax(0, 0.7fr) minmax(0, 0.8fr) minmax(0, 1.1fr) 16px 48px;
+  grid-template-columns: 17px minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.1fr) 16px 48px;
   align-items: center;
   gap: 12px;
   padding: 0 10px;
