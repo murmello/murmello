@@ -126,7 +126,10 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
         <FolderField
           id={`${id}-folder`}
           value={folder}
-          onChange={setFolder}
+          onChange={(next) => {
+            setFolder(next);
+            setSeveral(null);
+          }}
           used={(folders[machine] ?? []).filter((each) => !profiles.some((kept) => kept.directory === each))}
           choose={here}
           machine={machine}

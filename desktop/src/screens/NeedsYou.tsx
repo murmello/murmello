@@ -303,7 +303,7 @@ function MountRequest({ agent, asked }: { agent: Agent; asked: RepositoryWait })
         <div className="code">{asked.asked}</div>
         <dl className="kv">
           <dt>It would get</dt>
-          <dd>
+          <dd className="gets">
             <span className="mono">{known ? homely(known) : 'None found by that name here'}</span>
             {around && agent.machine === 'this' ? (
               <Button kind="quiet" small onClick={choose}>

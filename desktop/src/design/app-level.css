@@ -485,3 +485,11 @@
   line-height: 1.4;
   color: var(--t3);
 }
+.kv dd.gets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.kv dd.gets .btn {
+  margin-block: -5px;
+}
