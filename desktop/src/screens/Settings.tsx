@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import type { Appearance } from '../../shell/bridge.ts';
 import { Button, cx, Icon, Switch } from '../kit.tsx';
 import { shortcut } from '../lib/keys.ts';
@@ -418,8 +418,12 @@ export function showSettings(tab: Tab): void {
 }
 
 function SettingsList({ tab }: { tab: Tab }) {
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    tabs.current?.querySelector(`#settings-${tab}`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [tab]);
   return (
-    <div className="settings-tabs" role="tablist" aria-label="Settings">
+    <div className="settings-tabs" role="tablist" aria-label="Settings" ref={tabs}>
       {groups.map((group) => {
         const shown = group.tabs.filter(offered);
         return shown.length ? (
