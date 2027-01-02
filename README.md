@@ -96,7 +96,7 @@ the engine's loopback address. Closing the window stops no agent.
 
 ## Run it from source
 
-There is no packaged release yet. The app is developed and run on macOS so far; the engine also runs on Linux. You
+There is no release to download yet. The app is developed and run on macOS so far; the engine also runs on Linux. You
 need:
 
 - Node 24 or later.
@@ -126,6 +126,26 @@ npm run dev -w desktop          # the app, reloading as its sources are saved
 
 A run from the sources uses the engine built in that checkout (`MURMELLO_ENGINE_CHECKOUT` names another folder), keeps
 its data apart from an installed engine's, and never touches one.
+
+## Make the Mac app
+
+On a Mac with Apple silicon, with the same two checkouts and `npm ci` run in both:
+
+```sh
+npm run package -w desktop      # desktop/dist/mac/Murmello.app
+```
+
+The app carries the engine, which it installs in `~/.murmello` when there is none, and the dictation helper. The engine is
+built from its checkout. `MURMELLO_ENGINE_RELEASE` names a folder with a built release of it instead, and the Linux builds
+in that folder go in too, for the machines you add over SSH.
+
+Without more, the app isn't signed and is for your own Mac. Two settings sign it for others. Neither is a secret: the
+certificate and Apple's password stay in your keychain.
+
+- `MURMELLO_SIGN_IDENTITY`: the name of your certificate, as `security find-identity -v -p codesigning` lists it:
+  `Developer ID Application: …`.
+- `MURMELLO_NOTARY_PROFILE`: the name under which `xcrun notarytool store-credentials` saved your Apple sign-in. The
+  signed app is then also notarized.
 
 ## Layout
 
