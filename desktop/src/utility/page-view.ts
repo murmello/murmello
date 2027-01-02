@@ -63,9 +63,9 @@ interface Webview extends HTMLElement {
   removeInsertedCSS(key: string): Promise<void>;
 }
 
-function webview(heard: PageHeard): PageView {
+function webview(heard: PageHeard, partition: string): PageView {
   const element = document.createElement('webview') as Webview;
-  element.setAttribute('partition', 'persist:agent-web');
+  element.setAttribute('partition', partition);
   element.setAttribute('allowpopups', '');
   let ready = false;
   const attached = <T>(call: () => T, otherwise: T): T => {

@@ -31,8 +31,9 @@ import { Issues } from './issues.ts';
 import { Machines } from './machines.ts';
 import { installMenu, menuReaches } from './menu.ts';
 import { Pairing } from './pairing.ts';
+import { Previews, partitionOf } from './previews.ts';
 import { Copies } from './viewer.ts';
-import { capturePage, clearWebData, guardWebviews, pageTitle, webSession } from './web.ts';
+import { capturePage, clearWebData, guardWebviews, pageTitle, webSessions } from './web.ts';
 import { cookieSites, cookieSources, importCookies } from './web-cookies.ts';
 import { type Place, placeFile, placeOn } from './window-place.ts';
 
@@ -231,6 +232,8 @@ function tell(window: BrowserWindow, command: Command): void {
   else send();
 }
 
+let openPreviews: Previews | null = null;
+
 function createWindow(): BrowserWindow {
   const mac = process.platform === 'darwin';
   const place = placeOn(
@@ -265,7 +268,7 @@ function createWindow(): BrowserWindow {
       spellcheck: true,
     },
   });
-  guardWebviews(window.webContents);
+  if (openPreviews) guardWebviews(window.webContents, openPreviews);
   window.on('swipe', (_event, direction) => {
     if (direction === 'right' || direction === 'left') tell(window, direction === 'right' ? 'back' : 'forward');
   });
@@ -374,7 +377,13 @@ function serveDictation(): Dictation {
   return dictation;
 }
 
-function serve(machines: Machines, pairing: Pairing, copies: Copies): void {
+function serve(machines: Machines, pairing: Pairing, copies: Copies, previews: Previews): void {
+  const others = () =>
+    machines
+      .list()
+      .map((each) => each.id)
+      .filter((id) => id !== 'this');
+  const stores = () => webSessions(others());
   const home = app.getPath('home');
   ipcMain.handle(channel.filesView, async (event, asked: unknown): Promise<Outcome<'viewer' | 'folder'>> => {
     const window = BrowserWindow.fromWebContents(event.sender);
@@ -429,9 +438,12 @@ function serve(machines: Machines, pairing: Pairing, copies: Copies): void {
   ipcMain.handle(channel.machinesRename, (event, id: unknown, name: unknown) =>
     fromInterface(event) ? machines.rename(id, name) : { failed: 'machine_not_found' },
   );
-  ipcMain.handle(channel.machinesRemove, (event, id: unknown) =>
-    fromInterface(event) ? machines.remove(id) : { failed: 'machine_not_found' },
-  );
+  ipcMain.handle(channel.machinesRemove, (event, id: unknown) => {
+    if (!fromInterface(event)) return { failed: 'machine_not_found' };
+    const removed = machines.remove(id);
+    if ('done' in removed) void clearWebData([session.fromPartition(partitionOf(id as string))]);
+    return removed;
+  });
   ipcMain.handle(channel.machinesRetry, (event, id: unknown) => {
     if (fromInterface(event)) machines.retry(id);
   });
@@ -521,13 +533,17 @@ function serve(machines: Machines, pairing: Pairing, copies: Copies): void {
     writeFileSync(chosen.filePath, shot);
     return { done: chosen.filePath };
   });
-  ipcMain.handle(channel.webClearData, (event) => (fromInterface(event) ? clearWebData() : undefined));
+  ipcMain.handle(channel.webClearData, (event) => (fromInterface(event) ? clearWebData(stores()) : undefined));
+  ipcMain.handle(channel.webPreview, (event, machine: unknown, agent: unknown) => {
+    if (!fromInterface(event) || typeof agent !== 'string') return null;
+    return others().some((id) => id === machine) ? previews.open(machine as string, agent) : null;
+  });
   ipcMain.handle(channel.webCookieSources, (event) => (fromInterface(event) ? cookieSources() : []));
   ipcMain.handle(channel.webCookieSites, (event, source: unknown) =>
     fromInterface(event) ? cookieSites(source) : { failed: 'cookies_source_missing' },
   );
   ipcMain.handle(channel.webImportCookies, (event, source: unknown, sites: unknown) =>
-    fromInterface(event) ? importCookies(source, sites, webSession()) : { failed: 'cookies_source_missing' },
+    fromInterface(event) ? importCookies(source, sites, stores()) : { failed: 'cookies_source_missing' },
   );
   ipcMain.on(channel.webFullDiskAccess, (event) => {
     if (fromInterface(event))
@@ -589,7 +605,13 @@ if (!app.requestSingleInstanceLock()) {
       },
     );
     const copies = new Copies();
-    serve(machines, pairing, copies);
+    const previews = new Previews((machine) => {
+      const url = machines.list().find((each) => each.id === machine)?.url;
+      const token = url ? machines.tokenFor(url) : null;
+      return url && token ? { url, token } : null;
+    });
+    openPreviews = previews;
+    serve(machines, pairing, copies, previews);
     serveWidgets();
     const dictation = serveDictation();
     const issues = new Issues(path.join(app.getPath('userData'), 'issues.sealed'));
@@ -602,6 +624,7 @@ if (!app.requestSingleInstanceLock()) {
       pairing.end();
       dictation.stop();
       copies.clear();
+      previews.close();
     });
     void engine.start();
     machines.start();

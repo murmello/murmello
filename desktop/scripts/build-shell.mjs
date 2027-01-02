@@ -12,9 +12,13 @@ const shared = {
   logLevel: 'warning',
 };
 
+const banner = {
+  js: "import { createRequire as requireFrom } from 'node:module'; const require = requireFrom(import.meta.url);",
+};
+
 export async function buildShell() {
   await Promise.all([
-    build({ ...shared, entryPoints: ['shell/main.ts'], format: 'esm', outfile: 'dist/shell/main.mjs' }),
+    build({ ...shared, entryPoints: ['shell/main.ts'], format: 'esm', outfile: 'dist/shell/main.mjs', banner }),
     build({ ...shared, entryPoints: ['shell/preload.ts'], format: 'cjs', outfile: 'dist/shell/preload.cjs' }),
   ]);
 }

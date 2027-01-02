@@ -188,6 +188,7 @@ export interface ShellBridge {
     ): Promise<ArrayBuffer | null>;
     saveScreenshot(page: number): Promise<Outcome<string>>;
     clearData(): Promise<void>;
+    preview(machine: string, agent: string): Promise<string | null>;
     cookieSources(): Promise<CookieSource[]>;
     cookieSites(source: string): Promise<Outcome<CookieSite[]>>;
     importCookies(source: string, sites: string[]): Promise<Outcome<number>>;
@@ -214,6 +215,7 @@ export const channel = {
   webScreenshot: 'web:screenshot',
   webSaveScreenshot: 'web:save-screenshot',
   webClearData: 'web:clear-data',
+  webPreview: 'web:preview',
   webCookieSources: 'web:cookie-sources',
   webCookieSites: 'web:cookie-sites',
   webImportCookies: 'web:import-cookies',

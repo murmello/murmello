@@ -4,6 +4,7 @@ export interface Port {
 }
 
 export interface BrowserSource {
-  unreachable(agent: string): string | null;
+  elsewhere(agent: string): string | null;
+  partition(agent: string): Promise<string>;
   outside(url: string): void;
 }

@@ -1107,13 +1107,17 @@ export function createEngineSource(): Source {
   }
 
   const browser: BrowserSource = {
-    unreachable: (agent) => {
+    elsewhere: (agent) => {
       const machine = machineOfAgent(agent);
       if (machine === 'this') return null;
-      const { agents, machines } = world.get();
-      const who = agents.find((each) => each.id === agent)?.name ?? 'This agent';
-      const where = machines.find((each) => each.id === machine)?.name ?? 'another machine';
-      return `${who} works on ${where}, and localhost in a Web tab is this computer, so its servers can’t be shown here yet.`;
+      return world.get().machines.find((each) => each.id === machine)?.name ?? 'another machine';
+    },
+    partition: async (agent) => {
+      const machine = machineOfAgent(agent);
+      if (machine === 'this') return 'persist:agent-web';
+      const partition = await shell()?.web.preview(machine, agent);
+      if (!partition) throw new Error('That machine is gone.');
+      return partition;
     },
     outside: (url) => {
       if (!/^https?:\/\//i.test(url)) return;

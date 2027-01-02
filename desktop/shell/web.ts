@@ -1,17 +1,17 @@
-import { session, type WebContents, webContents } from 'electron';
+import { type Session, session, type WebContents, webContents } from 'electron';
+import { isFarPartition, type Previews, partitionOf } from './previews.ts';
 
 const WEB_PARTITION = 'persist:agent-web';
 
-export const webSession = () => session.fromPartition(WEB_PARTITION);
+export const webSessions = (machines: string[]): Session[] =>
+  [WEB_PARTITION, ...machines.map(partitionOf)].map((partition) => session.fromPartition(partition));
 
 const TALLEST = 16_000;
 
 function webPage(id: unknown): WebContents | null {
   if (typeof id !== 'number') return null;
   const contents = webContents.fromId(id);
-  return contents && !contents.isDestroyed() && contents.getType() === 'webview' && contents.session === webSession()
-    ? contents
-    : null;
+  return contents && !contents.isDestroyed() && contents.getType() === 'webview' ? contents : null;
 }
 
 export interface PagePart {
@@ -68,14 +68,13 @@ export async function capturePage(id: unknown, part?: unknown): Promise<Buffer |
 
 export const pageTitle = (id: unknown): string | null => webPage(id)?.getTitle() ?? null;
 
-export async function clearWebData(): Promise<void> {
-  const store = webSession();
-  await Promise.all([store.clearStorageData(), store.clearCache()]);
+export async function clearWebData(stores: Session[]): Promise<void> {
+  await Promise.all(stores.flatMap((store) => [store.clearStorageData(), store.clearCache()]));
 }
 
 const isWeb = (url: string) => /^https?:\/\//i.test(url);
 
-export function guardWebviews(window: WebContents): void {
+export function guardWebviews(window: WebContents, previews: Previews): void {
   window.on('will-attach-webview', (event, preferences, params) => {
     delete preferences.preload;
     preferences.nodeIntegration = false;
@@ -83,10 +82,13 @@ export function guardWebviews(window: WebContents): void {
     preferences.contextIsolation = true;
     preferences.sandbox = true;
     preferences.webSecurity = true;
-    params.partition = WEB_PARTITION;
+    const asked = params.partition ?? '';
+    if (!isFarPartition(asked)) params.partition = WEB_PARTITION;
+    else if (!previews.isOpen(asked)) event.preventDefault();
     if (!isWeb(params.src ?? '') && params.src !== 'about:blank') event.preventDefault();
   });
   window.on('did-attach-webview', (_event, page) => {
+    previews.attach(page);
     page.setWindowOpenHandler(({ url }) => {
       if (isWeb(url))
         setImmediate(() => {

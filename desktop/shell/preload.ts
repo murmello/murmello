@@ -66,6 +66,7 @@ const bridge: ShellBridge = {
     screenshot: (page, part) => ipcRenderer.invoke(channel.webScreenshot, page, part) as Promise<ArrayBuffer | null>,
     saveScreenshot: (page) => ipcRenderer.invoke(channel.webSaveScreenshot, page) as Promise<Outcome<string>>,
     clearData: () => ipcRenderer.invoke(channel.webClearData) as Promise<void>,
+    preview: (machine, agent) => ipcRenderer.invoke(channel.webPreview, machine, agent) as Promise<string | null>,
     cookieSources: () => ipcRenderer.invoke(channel.webCookieSources) as Promise<CookieSource[]>,
     cookieSites: (source) => ipcRenderer.invoke(channel.webCookieSites, source) as Promise<Outcome<CookieSite[]>>,
     importCookies: (source, sites) =>

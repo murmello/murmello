@@ -9,7 +9,7 @@ import type { Agent } from '../model/types.ts';
 import { addToDraft, type TabId, tabsOf, ui, viewOf } from '../model/ui.ts';
 import type { BrowserSource, Port } from '../model/web.ts';
 import { closeWebPage, linkAsked, openWebPage } from '../model/web-pages.ts';
-import { useSource, useWorld } from '../world.tsx';
+import { useReached, useSource, useWorld } from '../world.tsx';
 import { type PageHeard, type PageView, pageViews } from './page-view.ts';
 import type { Picked } from './pick-element.ts';
 import { WebMenu, type WebTool } from './WebMenu.tsx';
@@ -93,6 +93,8 @@ const failure = (why: string) =>
       .toLowerCase() || 'it failed'
   }.`;
 
+const SOCKS_FAILED = -120;
+
 function LiveWeb({
   agent,
   browser,
@@ -109,7 +111,8 @@ function LiveWeb({
   const source = useSource();
   const key = keptKey(agent.id, tab);
   const [was] = useState(() => kept.get(key) ?? null);
-  const far = browser.unreachable(agent.id);
+  const far = browser.elsewhere(agent.id);
+  const reached = useReached(agent.machine);
   const [ports, setPorts] = useState<Port[]>([]);
   const [listed, setListed] = useState(false);
   const [asleep, setAsleep] = useState(false);
@@ -117,7 +120,7 @@ function LiveWeb({
   const [text, setText] = useState(was?.address ?? '');
   const [focused, setFocused] = useState(false);
   const [opened, setOpened] = useState(was !== null);
-  const [problem, setProblem] = useState<{ words: string; retry: boolean } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [moves, setMoves] = useState({ back: false, forward: false, loading: false });
   const [picking, setPicking] = useState(false);
@@ -160,24 +163,37 @@ function LiveWeb({
       const read = at.parse(words);
       if (read.kind !== 'invalid') asked.current = read;
       show(words);
-      setProblem(far && read.kind === 'port' ? { words: far, retry: false } : null);
+      setProblem(null);
       stepped();
     },
     loading: (on) => stepped(on),
     failed: (code, why) => {
-      if (code !== -3) setProblem({ words: failure(why), retry: true });
+      if (code === -3) return;
+      const silent = far !== null && code === SOCKS_FAILED && asked.current?.kind === 'port';
+      setProblem(silent ? `Nothing ${agent.name} runs on ${far} answers there.` : failure(why));
     },
   };
-  const page = (): PageView => {
-    if (view.current) return view.current;
-    const made = pageViews.make({
-      moved: (url) => heard.current.now.moved(url),
-      loading: (on) => heard.current.now.loading(on),
-      failed: (code, why) => heard.current.now.failed(code, why),
-    });
-    view.current = made;
-    made.place(showingNow.current && !problemNow.current ? slot.current : null);
-    return made;
+  const loads = useRef(0);
+  const load = async (url: string) => {
+    const run = ++loads.current;
+    try {
+      const partition = view.current ? '' : await browser.partition(agent.id);
+      if (!alive.current || run !== loads.current) return;
+      if (!view.current) {
+        view.current = pageViews.make(
+          {
+            moved: (to) => heard.current.now.moved(to),
+            loading: (on) => heard.current.now.loading(on),
+            failed: (code, why) => heard.current.now.failed(code, why),
+          },
+          partition,
+        );
+        view.current.place(showingNow.current && !problemNow.current ? slot.current : null);
+      }
+      view.current.load(url);
+    } catch {
+      if (alive.current) setProblem(`${far ?? 'This computer'} can’t be reached.`);
+    }
   };
 
   const go = (target: at.Target) => {
@@ -192,12 +208,11 @@ function LiveWeb({
     setOpened(true);
     if (target.kind === 'web') {
       show(target.url);
-      page().load(target.url);
+      void load(target.url);
       return;
     }
     show(at.address(target.port, target.path));
-    if (far) setProblem({ words: far, retry: false });
-    else page().load(at.pageURL(target.port, target.path));
+    void load(at.pageURL(target.port, target.path));
   };
   const refresh = async (): Promise<Port[] | null> => {
     try {
@@ -216,6 +231,10 @@ function LiveWeb({
     setProblem(null);
     if (asked.current) go(asked.current);
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, each time the machine is back
+  useEffect(() => {
+    if (reached && problemNow.current) retry();
+  }, [reached]);
   const submit = (written: string) => {
     const target = at.typed(written);
     const words = at.shown(target);
@@ -290,7 +309,7 @@ function LiveWeb({
       return;
     }
     void refresh().then((found) => {
-      const usual = far ? null : at.firstChoice((found ?? []).map((each) => each.port));
+      const usual = at.firstChoice((found ?? []).map((each) => each.port));
       if (usual !== null && alive.current && !asked.current) go({ kind: 'port', port: usual, path: '/' });
     });
   }, [showing]);
@@ -360,12 +379,13 @@ function LiveWeb({
     return () => window.removeEventListener('keydown', key, true);
   }, [showing, picking]);
 
-  const suggesting = !far && ports.length > 0 && (focused || !text);
+  const suggesting = ports.length > 0 && (focused || !text);
   const pageId = () => view.current?.id() ?? null;
   const outside = () => {
     const url = view.current?.url();
     if (url && /^https?:/i.test(url)) browser.outside(url);
   };
+  const onlyHere = far !== null && at.parse(address).kind === 'port';
   const mentionPage = () => addToDraft(agent.id, `@${tab} `);
   const tools: WebTool[] = opened
     ? [
@@ -378,7 +398,7 @@ function LiveWeb({
           note: `In your reply, for ${agent.name} to read`,
           run: mentionPage,
         },
-        { icon: 'open', name: 'Open in your browser', note: null, run: outside },
+        ...(onlyHere ? [] : [{ icon: 'open', name: 'Open in your browser', note: null, run: outside }]),
       ]
     : [];
 
@@ -391,7 +411,7 @@ function LiveWeb({
           icon="reload"
           label="Reload"
           onClick={() => {
-            if (problem?.retry) retry();
+            if (problem) retry();
             else if (view.current?.url()) view.current.reload();
             else if (asked.current) go(asked.current);
             void refresh();
@@ -432,7 +452,7 @@ function LiveWeb({
               }
             }}
           />
-          {opened ? <IconButton icon="open" small label="Open in your browser" onClick={outside} /> : null}
+          {opened && !onlyHere ? <IconButton icon="open" small label="Open in your browser" onClick={outside} /> : null}
         </label>
         <IconButton
           icon="pointer"
@@ -480,20 +500,14 @@ function LiveWeb({
         <div className="frame page" ref={slot} />
         {problem ? (
           <div className="wproblem" role="alert">
-            <p>{problem.words}</p>
-            {problem.retry ? (
-              <Button kind="sec" small onClick={retry}>
-                Retry
-              </Button>
-            ) : null}
+            <p>{reached || !far ? problem : `${far} can’t be reached.`}</p>
+            <Button kind="sec" small onClick={retry}>
+              Retry
+            </Button>
           </div>
         ) : null}
       </div>
-      {opened ? null : far ? (
-        <Empty icon="web" title="Its servers can’t be shown here">
-          {far} A page of the web opens as usual: type its address.
-        </Empty>
-      ) : listed && !ports.length ? (
+      {opened ? null : listed && !ports.length ? (
         <Empty icon="web" title={asleep ? `${agent.name} isn’t running` : 'No page to show'}>
           {asleep
             ? 'Message it or open its terminal to wake it, then reload, or type a port.'
