@@ -96,5 +96,8 @@ export function sandboxSource(
       heard(agent, confinementOf(await call('POST', agentPath(agent, '/sandbox/approve'), { mark })));
     },
     putOff,
+    async link(agent, reads) {
+      await call('PUT', agentPath(agent, '/linked'), { agents: reads });
+    },
   };
 }

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DomainRequest } from '../agent/Requests.tsx';
 import { Button, cx, Empty, Icon, IconButton } from '../kit.tsx';
 import { agoWords, useNow } from '../lib/time.ts';
@@ -9,7 +9,9 @@ import type { Agent, McpServerView } from '../model/types.ts';
 import { openCommand } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { ApproveThere } from './ApproveThere.tsx';
+import { LinkedAgents } from './LinkedAgents.tsx';
 import { RepositoryRequest } from './RepositoryRequest.tsx';
+import { Section } from './SandboxSection.tsx';
 
 const LOOKS_AGAIN = 3000;
 const ASKED_SHOWN = 10;
@@ -25,16 +27,6 @@ const serverWords: Record<string, string> = {
   failed: 'Couldn’t connect',
   disabled: 'Off',
 };
-
-function Section({ title, about, children }: { title: string; about?: string; children?: ReactNode }) {
-  return (
-    <section className="sb-section" aria-label={title}>
-      <h6>{title}</h6>
-      {about ? <p>{about}</p> : null}
-      {children}
-    </section>
-  );
-}
 
 function Allowed({ egress, remove }: { egress: Egress; remove: ((domain: string) => void) | null }) {
   return (
@@ -242,6 +234,7 @@ function Body({
           </Section>
         </>
       ) : null}
+      <LinkedAgents agent={agent} confined={confinement.on} sending={sending} change={change} />
       <ToolServers agent={agent} showing={showing} />
     </div>
   );

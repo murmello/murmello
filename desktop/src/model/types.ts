@@ -22,6 +22,7 @@ export interface Agent {
   waitingSandbox?: RepositoryAsks;
   worktree: boolean;
   stackedOn?: string;
+  reads?: string[];
   runtime: string;
   model: string;
   mode: string;

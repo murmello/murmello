@@ -246,6 +246,10 @@ export class EngineClient {
     return (await this.call<{ items: InboxItem[] }>('GET', '/v1/inbox')).items;
   }
 
+  async linkAgents(agent: string, agents: string[]): Promise<Agent> {
+    return (await this.call<{ agent: Agent }>('PUT', path(agent, '/linked'), { agents })).agent;
+  }
+
   egress(agent: string): Promise<Egress> {
     return this.call('GET', path(agent, '/egress'));
   }

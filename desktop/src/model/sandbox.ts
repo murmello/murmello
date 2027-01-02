@@ -53,6 +53,7 @@ export interface SandboxSource {
   disallow(agent: string, domain: string): Promise<void>;
   approve(agent: string, mark: string): Promise<void>;
   putOff(agent: string, mark: string): void;
+  link(agent: string, reads: string[]): Promise<void>;
 }
 
 export const sandboxLevels: { id: SandboxLevel; name: string; note: string }[] = [

@@ -227,6 +227,7 @@ export function createEngineSource(): Source {
     const branch = string(worktree, 'branch') ?? workspace?.branches.find((each) => !each.remote)?.name ?? '';
     const profile = string(record, 'profile');
     const stackedOn = string(record, 'stackedOn');
+    const reads = strings(record, 'reads');
     const command = strings(record, 'command');
     return {
       id,
@@ -246,6 +247,7 @@ export function createEngineSource(): Source {
       ...(waitingSandbox ? { waitingSandbox } : {}),
       worktree: !!worktree,
       ...(stackedOn ? { stackedOn } : {}),
+      ...(reads.length ? { reads } : {}),
       runtime: runtimeType,
       model: (held?.models.find((each) => each.id === held.model)?.name ?? held?.model) || '',
       mode: held?.mode ?? runtime?.defaultMode ?? '',

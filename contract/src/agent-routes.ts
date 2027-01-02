@@ -158,6 +158,11 @@ export const createAgentRequest = named(
         .describe(
           'Instead of `folder`: the agent whose work it starts from, as that work is now, what isn’t committed included. It gets a worktree and a branch of its own there, or, where that agent has a `workspace`, a workspace of its own with the same repositories; that agent’s files and branch stay as they are. What wasn’t committed there isn’t committed here either. A `worktree` given with it has no `base`. It is in a sandbox when that agent is, unless `sandbox` says otherwise',
         ),
+      reads: z
+        .array(agentId)
+        .max(20)
+        .optional()
+        .describe('The agents whose changes it may read, and nothing else of them (`linkAgents`)'),
       worktree: z
         .union([worktreeRequest, z.literal(false)])
         .optional()

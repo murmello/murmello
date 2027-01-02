@@ -244,6 +244,10 @@ export const agentRecord = named(
     stackedOn: agentId
       .optional()
       .describe('The agent whose work it started from (`createAgent`), which may be gone since; absent for any other'),
+    reads: z
+      .array(agentId)
+      .optional()
+      .describe('The agents it is linked to, whose changes it may read (`linkAgents`); absent when none'),
     activity: agentActivity.nullable().describe('What it is doing now; null between turns'),
     waiting: z
       .object({

@@ -166,3 +166,20 @@
   flex: 1;
   min-width: 0;
 }
+.sb-rows .link {
+  flex: 0 1 auto;
+  min-width: 4ch;
+  font-size: 13px;
+}
+.sb-rows .link ~ .mono {
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.sb-note {
+  color: var(--t3);
+  font-size: 12px;
+}
+.sb-section > .pick {
+  align-self: flex-start;
+  margin-top: 6px;
+}
