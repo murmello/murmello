@@ -45,7 +45,7 @@ const themes: { id: Appearance; name: string }[] = [
 const groups = [
   { name: 'App', tabs: ['account', 'general', 'terminal', 'shortcuts', 'experimental'] },
   { name: 'Agents', tabs: ['agents', 'worktrees', 'hooks'] },
-  { name: 'Cloud', tabs: ['cloud', 'environments'] },
+  { name: 'Cloud', tabs: ['cloud', 'environments', 'integrations'] },
   { name: 'Services', tabs: ['connections', 'issues'] },
 ] as const;
 type Tab = (typeof groups)[number]['tabs'][number];
@@ -55,6 +55,7 @@ const TAB_NAMES: Record<Tab, string> = {
   agents: 'Coding agents',
   cloud: 'This computer',
   environments: 'Environments',
+  integrations: 'Integrations',
   connections: 'Connections',
   issues: 'Issues',
   worktrees: 'Worktrees',
@@ -405,6 +406,7 @@ function Shortcuts() {
 const SHELL_ONLY: readonly Tab[] = ['cloud', 'connections', 'issues', 'hooks', 'experimental'];
 const offered = (tab: Tab) => {
   if (tab === 'environments') return runnersStore.get().runners !== null;
+  if (tab === 'integrations') return webPage()?.Integrations !== undefined;
   return webPage() ? !SHELL_ONLY.includes(tab) : tab !== 'account';
 };
 
@@ -446,6 +448,7 @@ function SettingsList({ tab }: { tab: Tab }) {
 
 export function Settings() {
   const Account = webPage()?.Account;
+  const Integrations = webPage()?.Integrations;
   const tab = useStore(settingsTab, (state) => state);
   return (
     <div className="isles">
@@ -462,6 +465,7 @@ export function Settings() {
               {tab === 'agents' ? <AgentKinds /> : null}
               {tab === 'cloud' ? <CloudSettings /> : null}
               {tab === 'environments' ? <EnvironmentsSettings /> : null}
+              {tab === 'integrations' && Integrations ? <Integrations /> : null}
               {tab === 'connections' ? <ConnectionsSettings /> : null}
               {tab === 'issues' ? <IssueActions /> : null}
               {tab === 'worktrees' ? <Worktrees /> : null}
