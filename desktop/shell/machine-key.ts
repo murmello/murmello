@@ -22,7 +22,7 @@ const OWN_KEYS = ['id_rsa', 'id_ecdsa', 'id_ecdsa_sk', 'id_ed25519', 'id_ed25519
 export function identityOptions(keyFile: string): string[] {
   if (!existsSync(keyFile)) return [];
   const own = OWN_KEYS.map((name) => path.join(homedir(), '.ssh', name)).filter((file) => existsSync(file));
-  return [keyFile, ...own].flatMap((file) => ['-o', `IdentityFile=${file}`]);
+  return [keyFile, ...own].flatMap((file) => ['-o', `IdentityFile="${file.replaceAll('%', '%%')}"`]);
 }
 
 function execute(program: string, args: string[]): Promise<void> {
