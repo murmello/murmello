@@ -8,7 +8,7 @@
 <h1 align="center">Murmello</h1>
 
 <p align="center">
-  <b>A workspace for coding agents, running on your own computer.</b>
+  <b>Run coding agents, one or a fleet of them, on any machine of yours.</b>
 </p>
 
 <p align="center">
@@ -16,38 +16,44 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="Apache License 2.0"></a>
 </p>
 
-Murmello runs coding agents side by side in one desktop app. An engine on your computer starts and drives each agent,
-signed in as you are; the app shows every conversation with its changes, terminals, files and pull request beside it.
-It needs no account and no server of ours.
+Murmello runs coding agents on your own machines: the computer in front of you, and any Mac or Linux machine you reach
+over SSH. Each machine runs an engine that starts its agents and keeps them running when you close the window or your
+laptop sleeps. This is the desktop app: it shows the agents of every machine in one window, with what each one does and
+what it waits for. It needs no account and no server of ours.
 
-Claude Code is the first coding agent it drives. The engine takes one driver per coding agent, so others can follow.
+An agent is any coding agent with a command line, in a terminal of its own: Claude Code, Codex, Gemini CLI, OpenCode or
+a command of yours.
 
-> Murmello is in early development. Expect things to move and break until the first release.
+> Murmello is in early development. No release is published yet: you run it from source. Expect things to move and break
+> until the first release.
 
 ## What it does
 
-- **Many agents at once.** Each has a conversation of its own and works in a folder, or in a git worktree on a branch
-  of its own, so several can work in one repository without getting in each other's way.
-- **One place for what needs you.** The approvals and questions of every agent are gathered in _Needs you_.
-- **Its work beside it.** Next to a conversation are the agent's changes, with their diffs, commits and pushes, its
-  terminals, its files, a web view of what it builds, its pull request and the issues of your tracker.
-- **A Workspace agent.** A side chat that sees your agents and can direct them.
-- **Your own sign-in.** Agents run signed in as you are on your computer. A profile keeps settings and a sign-in of
-  its own, so work and personal accounts stay apart.
-- **As much freedom as you give it.** You choose what an agent may do without asking, and its shell commands can be
-  confined to a sandbox.
-- **Other computers.** Add a machine over SSH and run agents there. They work on while your laptop sleeps.
+- **Many agents at once.** Each works in a folder, or in a git worktree on a branch of its own, so several can work in
+  one repository without getting in each other's way.
+- **On any of your machines.** Add a machine over SSH and run agents there, beside the ones on this computer. They work
+  on while your laptop sleeps.
+- **One place for what needs you.** What the agents of every machine ask is gathered in _Needs you_.
+- **Its work beside it.** Next to an agent are its changes, with their diffs, commits and pushes, its terminals, its
+  files, a web view of what it builds, its pull request and the issues of your tracker.
+- **A Workspace agent.** A side chat that sees the agents on this computer and can direct them.
+- **Your own sign-in.** Agents run signed in as you are on the machine they work on. A profile keeps settings and a
+  sign-in of its own, so work and personal accounts stay apart.
 - **From your phone.** An iPhone app, in testing now, reaches the same machines over SSH: every agent, what needs
   you, and its work, with nothing in between.
 - **Nothing lost by stopping.** An archived agent can be started again. It is removed after 30 days, unless its
   worktree still holds work that hasn't landed.
 - **From the command line.** `murmello` makes, messages, reads and waits for agents, and serves the same as an MCP
-  server, so scripts and other agents can use them. It comes with the engine.
+  server, so scripts and other agents can run a fleet. It comes with the engine.
+
+The engine can also confine an agent to its folder and hold its network traffic to the domains you allow. That is set
+from the command line for now; this app has no screen for it yet. The
+[engine's README](https://github.com/murmello/murmello-engine#sandboxed-agents) says how.
 
 ## How it fits together
 
 ```text
-desktop app ──hosts──▶ interface ──contract API──▶ engine ──driver──▶ coding agent
+desktop app ──hosts──▶ interface ──contract API──▶ engine ──terminal or driver──▶ coding agent
 ```
 
 Each computer runs one engine. It starts the agents, keeps their conversations, terminals and files, and serves the
@@ -63,8 +69,8 @@ There is no packaged release yet. Murmello is developed and run on macOS so far.
 - Node 24 or later.
 - Rust, through [rustup](https://rustup.rs). The toolchain the engine is built with is pinned, and installs itself on
   the first build.
-- A Claude Code sign-in. Murmello runs the copy of Claude Code that comes with its drivers, signed in as you are on
-  this computer; where you aren't yet, the app asks you to sign in.
+- The coding agents you want to run, installed and signed in. `claude` is in the app's list from the start, and others
+  are added to it in Settings.
 - For dictation only, the Swift that comes with Xcode or its Command Line Tools. Without it the app is built without
   dictation.
 
