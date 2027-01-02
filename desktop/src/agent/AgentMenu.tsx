@@ -4,13 +4,14 @@ import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
 import { webPage } from '../lib/web.ts';
 import type { Agent } from '../model/types.ts';
-import { go, setRenaming } from '../model/ui.ts';
+import { go, openNewAgent, setRenaming } from '../model/ui.ts';
 import { askToDelete } from '../screens/Ending.tsx';
 import { useSource, useWorld } from '../world.tsx';
 
 export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
   const source = useSource();
   const keptDays = useWorld((world) => world.engine.keptDays);
+  const inGit = useWorld((world) => !!agent.mounts || world.workspaces[agent.id]?.repository !== null);
   const [ending, setEnding] = useState<'asking' | 'ending' | null>(null);
   const end = () => {
     setEnding('ending');
@@ -50,6 +51,7 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
     if (what === 'end') setEnding('asking');
     if (what === 'delete') askToDelete(agent);
     if (what === 'finder') source.showFolder?.(agent.id);
+    if (what === 'branch') openNewAgent(agent.id);
     if (what === 'open') go({ screen: 'agent', agent: agent.id });
     if (what === 'rename') setRenaming(agent.id);
     if (what === 'share') webPage()?.share?.(agent);
@@ -62,6 +64,9 @@ export function AgentMenu({ agent, alone }: { agent: Agent; alone?: boolean }) {
       onPick={run}
       options={[
         ...(alone ? [] : [{ id: 'open', name: 'Open alone', icon: 'expand' }]),
+        ...(inGit
+          ? [{ id: 'branch', name: 'Branch new agent', note: 'Starts from its work as it is now', icon: 'branch' }]
+          : []),
         ...(webPage()?.share ? [{ id: 'share', name: 'Share…', note: 'A link to watch it', icon: 'eye' }] : []),
         { id: 'rename', name: 'Rename', icon: 'edit' },
         ...(source.showFolder && agent.machine === 'this'

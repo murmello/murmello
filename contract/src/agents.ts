@@ -241,6 +241,9 @@ export const agentRecord = named(
       .describe(
         'Where its coding agent’s session is now, a full path, when it changed its working folder to somewhere other than its worktree or its folder; null while it is there. Its files and git are still read where it works',
       ),
+    stackedOn: agentId
+      .optional()
+      .describe('The agent whose work it started from (`createAgent`), which may be gone since; absent for any other'),
     activity: agentActivity.nullable().describe('What it is doing now; null between turns'),
     waiting: z
       .object({

@@ -26,12 +26,13 @@ import {
   setPeek,
   sidebarHidden,
   sidebarList,
+  startFrom,
   startMenu,
   toggleSidebar,
   ui,
 } from '../model/ui.ts';
-import { AgentStarter } from '../screens/AgentStarter.tsx';
 import { agentMenu, archivedMenu } from '../screens/Ending.tsx';
+import { Starter } from '../screens/Starter.tsx';
 import { useSource, useWorld } from '../world.tsx';
 import { AppMark } from './AppMark.tsx';
 import { Logo } from './Logo.tsx';
@@ -111,7 +112,9 @@ function NewAgentRow() {
     const node = menu.current;
     if (!node) return;
     const toggled = (event: Event) => {
-      if ((event as ToggleEvent).newState === 'closed') startMenu.set(false);
+      if ((event as ToggleEvent).newState !== 'closed') return;
+      startMenu.set(false);
+      startFrom.set(null);
     };
     node.addEventListener('toggle', toggled);
     return () => {
@@ -143,7 +146,7 @@ function NewAgentRow() {
         <Keys keys={shortcut('N')} />
       </button>
       <div className="menu picks starter-menu" ref={menu} popover="auto" hidden={!open}>
-        {open ? <AgentStarter id="start-menu" done={() => startMenu.set(false)} /> : null}
+        {open ? <Starter id="start-menu" done={() => startMenu.set(false)} /> : null}
       </div>
     </>
   );

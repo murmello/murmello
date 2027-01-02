@@ -21,6 +21,7 @@ export interface Agent {
   mounts?: MountedRepository[];
   waitingSandbox?: RepositoryAsks;
   worktree: boolean;
+  stackedOn?: string;
   runtime: string;
   model: string;
   mode: string;
@@ -401,6 +402,7 @@ export interface NewAgent {
   mode?: string;
   folder: string;
   worktree: WorktreeAsk | false;
+  stackedOn?: string;
   repositories?: RepositoryNamed[];
   sandbox?: false | 'standard' | 'read-only';
   model?: { model?: string; effort?: string };

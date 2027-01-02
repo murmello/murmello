@@ -19,6 +19,12 @@ export const caller = named(
       .describe('Which caller: the owner, an agent’s driver, or another of the person’s computers'),
     scopes: z.array(callerScope).describe('What it may do as it asks: for another computer, what the level allows now'),
     agent: agentId.nullable().describe('The one agent it reaches: a driver’s own'),
+    agents: z
+      .array(agentId)
+      .nullable()
+      .describe(
+        'The agents it is held to, when what it was granted names some: it reads and uses those alone, and of the engine only its description and lists, which then hold nothing else. null for every agent',
+      ),
   }),
   'Caller',
   'Who is calling, and what it may do.',
@@ -176,6 +182,47 @@ export const remoteAccess = named(
   z.object({ level: z.enum(remoteLevels) }).strict(),
   'RemoteAccess',
   'What the person’s other computers may do here.',
+);
+
+export const tunnelStates = ['connecting', 'connected', 'removed', 'replaced'] as const;
+export const tunnelMembership = named(
+  z.object({
+    machine: z.string().describe('What the relay knows this computer by, made from its public key'),
+    name: z.string().describe('What it is called on the person’s other devices'),
+    url: z.string().describe('The relay it connects out to'),
+    since: z.string().describe('When it joined, ISO 8601'),
+    state: z
+      .enum(tunnelStates)
+      .describe(
+        '`connecting` is tried again on its own; `removed` (the relay no longer knows it) and `replaced` (the same keys connected from elsewhere) are not: it leaves, and joins again',
+      ),
+    problem: z.string().nullable().describe('Why it isn’t connected, in words for the person'),
+  }),
+  'TunnelMembership',
+  'Where this computer can be reached from elsewhere, without a port open on it.',
+);
+export const tunnel = named(
+  z.object({ joined: tunnelMembership.nullable().describe('null when it hasn’t joined') }),
+  'Tunnel',
+  'Whether this computer joined a relay.',
+);
+export const tunnelJoinRequest = named(
+  z
+    .object({
+      token: z.string().describe('The join token another of the person’s devices made: used once'),
+      name: z.string().min(1).max(100).optional().describe('What to call it there; its own name when absent'),
+    })
+    .strict(),
+  'TunnelJoinRequest',
+  'What this computer joins with.',
+);
+export const tunnelLeft = named(
+  z.object({
+    left: z.boolean().describe('false when it hadn’t joined'),
+    told: z.boolean().describe('The relay knows, and no longer lists it; else the person removes it there'),
+  }),
+  'TunnelLeft',
+  'What leaving did.',
 );
 const refuse = (status: number, code: string, when: string): Refusal => ({ status, code, when });
 
@@ -413,6 +460,46 @@ export const engineRoutes: readonly Route[] = [
       refuse(403, 'forbidden', 'The caller isn’t the owner'),
       refuse(400, 'invalid_request', 'The level isn’t `off`, `view`, `control` or `full`'),
     ],
+  }),
+  route({
+    operation: 'readTunnel',
+    method: 'GET',
+    path: '/v1/tunnel',
+    group: engine,
+    summary: 'Whether this computer can be reached from elsewhere without an open port',
+    description: 'Needs `admin`.',
+    answers: { 200: tunnel },
+    refusals: [refuse(403, 'forbidden', 'The caller isn’t the owner')],
+  }),
+  route({
+    operation: 'joinTunnel',
+    method: 'POST',
+    path: '/v1/tunnel',
+    group: engine,
+    summary: 'Makes this computer’s keys and joins it to the relay its token names',
+    description:
+      'Needs `admin`. The engine then keeps one connection out to the relay, through the proxy when there is one, and again after each restart. Each device proves itself to the engine with a grant the person’s root key signed, end to end: the relay carries what it can’t read. A device may do what its grant says or what `/v1/remote` allows, whichever is less, and never `admin`.',
+    body: tunnelJoinRequest,
+    answers: { 200: tunnel },
+    refusals: [
+      refuse(403, 'forbidden', 'The caller isn’t the owner'),
+      refuse(400, 'token_invalid', 'That isn’t a whole join token'),
+      refuse(409, 'token_used', 'The relay doesn’t take the token: it was used, is too old or was withdrawn'),
+      refuse(409, 'already_joined', 'It joined already: it leaves first'),
+      refuse(502, 'relay_unreachable', 'The relay didn’t answer; the body’s `reason` says why, for the person'),
+      refuse(502, 'relay_refused', 'The relay refused; the body’s `reason` holds what it said'),
+    ],
+  }),
+  route({
+    operation: 'leaveTunnel',
+    method: 'DELETE',
+    path: '/v1/tunnel',
+    group: engine,
+    summary: 'Ends being reached through the relay, and deletes the keys',
+    description:
+      'Needs `admin`. Every device connected through it is cut off, and the relay is told when it can be reached.',
+    answers: { 200: tunnelLeft },
+    refusals: [refuse(403, 'forbidden', 'The caller isn’t the owner')],
   }),
   route({
     operation: 'listHooks',

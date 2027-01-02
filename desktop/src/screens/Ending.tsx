@@ -6,7 +6,7 @@ import { archiveWords, deleteNowWords, deleteWords } from '../model/archived.ts'
 import type { Source } from '../model/source.ts';
 import { createStore, useStore } from '../model/store.ts';
 import type { Agent, EndedAgent } from '../model/types.ts';
-import { go, setRenaming, ui } from '../model/ui.ts';
+import { go, openNewAgent, setRenaming, ui } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { Ask } from './Ask.tsx';
 
@@ -50,6 +50,7 @@ export function agentMenu(event: MouseEvent, agent: Agent) {
     agent.name,
     [
       { id: 'open', name: 'Open', icon: 'arrow' },
+      { id: 'branch', name: 'Branch new agent…', icon: 'branch' },
       { id: 'rename', name: 'Rename…', icon: 'edit' },
       { id: 'end', name: 'Archive…', icon: 'archive' },
       'line',
@@ -57,6 +58,7 @@ export function agentMenu(event: MouseEvent, agent: Agent) {
     ],
     (id) => {
       if (id === 'open' || id === 'rename') go({ screen: 'agent', agent: agent.id });
+      if (id === 'branch') openNewAgent(agent.id);
       if (id === 'rename') setRenaming(agent.id);
       if (id === 'end') askToEnd(agent.id);
       if (id === 'delete') askToDelete(agent);

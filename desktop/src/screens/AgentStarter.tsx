@@ -1,10 +1,9 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { homeMachine } from '../engine/client.ts';
-import { Icon, IconButton } from '../kit.tsx';
+import { IconButton } from '../kit.tsx';
 import { commandFor } from '../lib/command.ts';
 import { Picker } from '../lib/Picker.tsx';
 import { toast } from '../lib/toast.tsx';
-import { agentKinds, kindName, startable } from '../model/agent-kinds.ts';
 import { useKept } from '../model/kept.ts';
 import { type Profile, profilesKept } from '../model/profiles.ts';
 import type { RepositoryNamed } from '../model/repositories.ts';
@@ -13,13 +12,12 @@ import { useStore } from '../model/store.ts';
 import { go, rememberStart, ui } from '../model/ui.ts';
 import { useSource, useWorld } from '../world.tsx';
 import { FolderField, tidyFolder } from './FolderField.tsx';
-import { showSettings } from './Settings.tsx';
 import { SeveralRepositories } from './SeveralRepositories.tsx';
+import { StarterList } from './StarterList.tsx';
 import { StarterSandbox } from './StarterSandbox.tsx';
 
 const NO_PROFILES: Profile[] = [];
 const TERMINAL_RUNTIME = 'terminal';
-const OWN_SHELL = '';
 const TYPED_FOR = 200;
 
 export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
@@ -29,7 +27,6 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const reached = machines.filter((each) => each.state === 'ready');
   const [machine, setMachine] = useState(homeMachine);
   const here = machine === 'this';
-  const kinds = startable(useStore(agentKinds, (state) => state));
   const [folder, setFolder] = useState(folders[machine]?.[0] ?? '~');
   const [several, setSeveral] = useState<RepositoryNamed[] | null>(null);
   const pickMachine = (next: string) => {
@@ -80,7 +77,6 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const stands = level === 'off' ? null : (unavailable.value ?? sets?.problem ?? null);
   const broken = level === 'off' && sets?.file ? sets.problem : null;
   const [starting, setStarting] = useState(false);
-  const list = useRef<HTMLDivElement>(null);
 
   const apart = started.apart && repository !== null;
   const ready = Boolean(folder.trim()) && !starting && !stands && several?.length !== 0;
@@ -111,14 +107,6 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
           toast(problem instanceof Error ? problem.message : "The agent couldn't be started.");
         },
       );
-  };
-
-  const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const rows = [...(list.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])];
-    rows[(rows.indexOf(document.activeElement as HTMLElement) + step + rows.length) % rows.length]?.focus();
   };
 
   return (
@@ -187,37 +175,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
         here={here}
         pick={setChosen}
       />
-      <div className="starter-list" role="menu" aria-label="What it runs" ref={list} onKeyDown={move}>
-        <button type="button" className="mi" role="menuitem" disabled={!ready} onClick={() => start(OWN_SHELL)}>
-          <Icon name="terminal" />
-          <span className="grow clip">Terminal</span>
-        </button>
-        {kinds.map((kind) => (
-          <button
-            type="button"
-            className="mi"
-            role="menuitem"
-            key={kind.id}
-            disabled={!ready}
-            onClick={() => start(kind.command)}
-          >
-            <Icon name="agents" />
-            <span className="grow clip">{kindName(kind)}</span>
-          </button>
-        ))}
-        <button
-          type="button"
-          className="mi"
-          role="menuitem"
-          onClick={() => {
-            done?.();
-            showSettings('agents');
-          }}
-        >
-          <Icon name="plus" />
-          <span className="grow clip">Add an agent…</span>
-        </button>
-      </div>
+      <StarterList ready={ready} start={start} done={done} />
     </div>
   );
 }

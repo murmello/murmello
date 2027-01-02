@@ -150,7 +150,14 @@ export const createAgentRequest = named(
   z
     .object({
       runtime: runtimeType,
-      folder: fullPath.describe('The folder it works in, on this machine'),
+      folder: fullPath
+        .optional()
+        .describe('The folder it works in, on this machine. Always given, but with `stackedOn`'),
+      stackedOn: agentId
+        .optional()
+        .describe(
+          'Instead of `folder`: the agent whose work it starts from, as that work is now, what isn’t committed included. It gets a worktree and a branch of its own there, or, where that agent has a `workspace`, a workspace of its own with the same repositories; that agent’s files and branch stay as they are. What wasn’t committed there isn’t committed here either. A `worktree` given with it has no `base`. It is in a sandbox when that agent is, unless `sandbox` says otherwise',
+        ),
       worktree: z
         .union([worktreeRequest, z.literal(false)])
         .optional()
@@ -202,6 +209,15 @@ export const createAgentRequest = named(
         ),
     })
     .strict()
+    .refine((request) => (request.folder === undefined) !== (request.stackedOn === undefined), 'a folder or stackedOn')
+    .refine(
+      (request) =>
+        request.stackedOn === undefined ||
+        (!request.repositories &&
+          request.worktree !== false &&
+          (request.worktree === undefined || request.worktree.base === undefined)),
+      'with stackedOn no repositories, no `worktree: false` and no base',
+    )
     .refine((request) => !request.repositories || !request.worktree, 'repositories or a worktree, not both')
     .refine(
       (request) =>
@@ -475,7 +491,7 @@ export const typeInTerminalRequest = named(
         .boolean()
         .optional()
         .describe(
-          'Waits for the program to say it is idle or done before typing, and types anyway after six seconds: for the first words to a program that has only just started. A program that doesn’t report its status itself gets Return only once its terminal shows the text; where it doesn’t, that is refused as `terminal_waiting`',
+          'For the first words to a program that has only just started: waits for it to read the keyboard, then up to six seconds for it to say it is idle or done, then types. One that doesn’t read the keyboard within 18 seconds is refused as `terminal_unavailable`, with nothing typed. A program that doesn’t report its status itself gets Return only once its terminal shows the text; where it doesn’t, that is refused as `terminal_waiting`',
         ),
     })
     .strict(),
@@ -1176,7 +1192,14 @@ export const agentRoutes: readonly Route[] = [
     body: createAgentRequest,
     answers: { 201: agentAnswer },
     refusals: [
-      refuse(404, 'folder_not_found', 'No folder at that path'),
+      refuse(404, 'folder_not_found', 'No folder at that path; or, with `stackedOn`, that agent’s is gone'),
+      refuse(404, 'agent_not_found', 'No agent on this machine has the id in `stackedOn`'),
+      refuse(409, 'git_branch_exists', 'The branch named for its worktree is there already'),
+      refuse(
+        409,
+        'worktree_failed',
+        'Its worktree couldn’t be made: with `stackedOn`, also when that agent’s work couldn’t be read whole',
+      ),
       refuse(404, 'profile_not_found', 'No profile has that id'),
       refuse(409, 'runtime_missing', "That coding agent isn't installed on this machine, or no driver drives it"),
       refuse(409, 'runtime_too_old', 'That coding agent is older than the release its driver speaks'),
@@ -1390,7 +1413,11 @@ export const agentRoutes: readonly Route[] = [
         'terminal_waiting',
         'A terminal agent’s program says it is blocked on an answer, or doesn’t show the text typed into it: Return pressed now could be read as that answer',
       ),
-      refuse(409, 'terminal_unavailable', 'A terminal agent’s program has ended'),
+      refuse(
+        409,
+        'terminal_unavailable',
+        'A terminal agent’s program has ended, or, with `when: idle`, doesn’t read the keyboard yet',
+      ),
     ],
   }),
   route({
@@ -1476,7 +1503,7 @@ export const agentRoutes: readonly Route[] = [
       refuse(
         409,
         'terminal_unavailable',
-        'The text couldn’t be typed: its program has ended, or its terminal was opened by an engine from before this',
+        'The text couldn’t be typed: its program has ended, or, with `whenReady`, doesn’t read the keyboard yet, or its terminal was opened by an engine from before this',
       ),
     ],
   }),

@@ -290,7 +290,10 @@ export const sameRoute = (a: Route, b: Route): boolean => JSON.stringify(a) === 
 
 const TRAIL = 50;
 
-export const go = (route: Route) =>
+export const startFrom = createStore<string | null>(null);
+
+export const go = (route: Route) => {
+  startFrom.set(null);
   ui.set((state) => ({
     ...state,
     route,
@@ -299,6 +302,7 @@ export const go = (route: Route) =>
     phonePanel: route.screen === 'agent' && state.phonePanel === route.agent ? state.phonePanel : null,
     ...(sameRoute(state.route, route) ? {} : { past: [...state.past, state.route].slice(-TRAIL), ahead: [] }),
   }));
+};
 
 export const goBack = () =>
   ui.set((state) => {
@@ -324,10 +328,11 @@ export const goForward = () =>
 
 export const startMenu = createStore(false);
 
-export function openNewAgent(): void {
+export function openNewAgent(from: string | null = null): void {
   closeSheet();
   if (sidebarHidden(ui.get())) go({ screen: 'home' });
   else startMenu.set(true);
+  startFrom.set(from);
 }
 
 export const setRenaming = (agent: string | null) =>

@@ -226,6 +226,7 @@ export function createEngineSource(): Source {
     const workspace = world.get().workspaces[id];
     const branch = string(worktree, 'branch') ?? workspace?.branches.find((each) => !each.remote)?.name ?? '';
     const profile = string(record, 'profile');
+    const stackedOn = string(record, 'stackedOn');
     const command = strings(record, 'command');
     return {
       id,
@@ -244,6 +245,7 @@ export function createEngineSource(): Source {
       ...(mounts.length ? { mounts } : {}),
       ...(waitingSandbox ? { waitingSandbox } : {}),
       worktree: !!worktree,
+      ...(stackedOn ? { stackedOn } : {}),
       runtime: runtimeType,
       model: (held?.models.find((each) => each.id === held.model)?.name ?? held?.model) || '',
       mode: held?.mode ?? runtime?.defaultMode ?? '',
@@ -1138,7 +1140,7 @@ export function createEngineSource(): Source {
         spec.worktree === false
           ? false
           : {
-              base: spec.worktree.base,
+              ...(spec.stackedOn ? {} : { base: spec.worktree.base }),
               ...(spec.worktree.branch ? { branch: spec.worktree.branch } : {}),
               finish: spec.worktree.finish,
               ...(spec.worktree.method ? { method: spec.worktree.method } : {}),
@@ -1149,10 +1151,10 @@ export function createEngineSource(): Source {
         '/v1/agents',
         {
           runtime: spec.runtime,
-          folder: spec.folder,
+          ...(spec.stackedOn ? { stackedOn: spec.stackedOn } : { folder: spec.folder }),
           ...(spec.name ? { name: spec.name } : spec.title ? { title: spec.title } : {}),
           ...(spec.mode ? { mode: spec.mode } : {}),
-          worktree,
+          ...(spec.stackedOn && !worktree ? {} : { worktree }),
           ...(spec.repositories ? { repositories: spec.repositories } : {}),
           ...(spec.sandbox === undefined ? {} : { sandbox: spec.sandbox }),
           ...(spec.model && (spec.model.model || spec.model.effort) ? { model: spec.model } : {}),

@@ -542,3 +542,34 @@
 .kv dd.gets .btn {
   margin-block: -5px;
 }
+.starter-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  margin: 0 -6px 6px;
+  padding: 4px 10px 8px;
+  border-bottom: var(--hair) solid var(--line);
+  font-size: 13px;
+}
+.starter-from > .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.starter-from small {
+  color: var(--t3);
+  font-size: 11.5px;
+}
+.starter-from p {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--t2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.chip.stacked-on {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 240px;
+}

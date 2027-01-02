@@ -2,12 +2,14 @@ import type { CSSProperties } from 'react';
 import { cx } from '../kit.tsx';
 import { SideResizer, useSideColumn } from '../lib/side-column.tsx';
 import { useStore } from '../model/store.ts';
-import { setUtilityWidth, UTILITY, ui } from '../model/ui.ts';
+import { setUtilityWidth, startMenu, UTILITY, ui } from '../model/ui.ts';
 import { Launcher } from '../utility/UtilityIsland.tsx';
 import { PanelPin, PanelRoom } from '../window/PanelButton.tsx';
 import { AgentStarter } from './AgentStarter.tsx';
+import { Starter } from './Starter.tsx';
 
 export function Home() {
+  const menu = useStore(startMenu, (state) => state);
   const utility = useStore(ui, (state) => state.utility);
   const width = useStore(ui, (state) => state.utilityWidth);
   const column = useSideColumn(width, UTILITY, setUtilityWidth);
@@ -24,7 +26,7 @@ export function Home() {
         </header>
         <div className="home-start">
           <div className="menu starter-card">
-            <AgentStarter id="start-home" />
+            {menu ? <AgentStarter id="start-home" /> : <Starter id="start-home" />}
           </div>
         </div>
       </section>
