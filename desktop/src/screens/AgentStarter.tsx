@@ -19,6 +19,7 @@ import { StarterSandbox } from './StarterSandbox.tsx';
 const NO_PROFILES: Profile[] = [];
 const TERMINAL_RUNTIME = 'terminal';
 const TYPED_FOR = 200;
+const CLOUD_HOME = /^\/home\/murmello\//;
 
 export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
   const source = useSource();
@@ -34,6 +35,39 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
     setMachine(next);
     setFolder(folders[next]?.[0] ?? '~');
   };
+  const first = machines.some((each) => each.id === machine) ? null : homeMachine();
+  const later = first !== null && first !== machine && reached.some((each) => each.id === first) ? first : null;
+  useEffect(() => {
+    if (!later) return;
+    setSeveral(null);
+    setMachine(later);
+    setFolder(ui.get().folders[later]?.[0] ?? '~');
+  }, [later]);
+  const listed = useKept<Profile[]>(profilesKept(machine), () => source.profiles.list(machine), { lasting: true });
+  const profiles = listed.value ?? NO_PROFILES;
+  const [kept, setKept] = useState<{ machine: string; folders: string[] }>({ machine, folders: [] });
+  useEffect(() => {
+    if (here) return;
+    let current = true;
+    source.repositories.sets('~/', machine).then(
+      ({ sets }) => {
+        if (!current) return;
+        const all = sets.filter((each) => !each.shared).flatMap((each) => each.repositories);
+        const order = [...all.filter((each) => each.access === 'rw'), ...all.filter((each) => each.access === 'ro')];
+        const found = [...new Set(order.flatMap((each) => each.folder?.replace(CLOUD_HOME, '~/') ?? []))];
+        setKept({ machine, folders: found });
+        const [first] = found;
+        if (first && !ui.get().folders[machine]?.length) setFolder((now) => (now.trim() === '~' ? first : now));
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [source, machine, here]);
+  const plain = (each: string) => !profiles.some((one) => one.directory === each);
+  const used = (folders[machine] ?? []).filter(plain);
+  const held = kept.machine === machine ? kept.folders.filter(plain) : [];
   const started = useStore(ui, (state) => state.started);
   const [repository, setRepository] = useState<string | null>(null);
   useEffect(() => {
@@ -47,8 +81,6 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
       current = false;
     };
   }, [source, folder, here]);
-  const listed = useKept<Profile[]>(profilesKept(machine), () => source.profiles.list(machine), { lasting: true });
-  const profiles = listed.value ?? NO_PROFILES;
   const looked = useRef<string | null>(null);
   useEffect(() => {
     if (!profiles.length || looked.current === machine) return;
@@ -119,7 +151,8 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
             setFolder(next);
             setSeveral(null);
           }}
-          used={(folders[machine] ?? []).filter((each) => !profiles.some((kept) => kept.directory === each))}
+          used={used}
+          kept={held}
           choose={here}
           machine={machine}
         />
@@ -162,7 +195,7 @@ export function AgentStarter({ id, done }: { id: string; done?: () => void }) {
           id={id}
           folder={folder}
           machine={machine}
-          used={folders[machine] ?? []}
+          used={[...new Set([...used, ...held])]}
           value={several}
           onChange={setSeveral}
         />

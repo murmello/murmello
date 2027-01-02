@@ -18,11 +18,14 @@ interface Offer {
   repository: boolean;
 }
 
+const NONE: string[] = [];
+
 export function FolderField({
   id,
   value,
   onChange,
   used,
+  kept = NONE,
   choose,
   machine,
   placeholder = '~',
@@ -31,6 +34,7 @@ export function FolderField({
   value: string;
   onChange: (folder: string) => void;
   used: string[];
+  kept?: string[];
   choose: boolean;
   machine: string;
   placeholder?: string;
@@ -54,7 +58,10 @@ export function FolderField({
   const offers: Offer[] = fresh
     ? [
         ...used.map((path) => ({ path, used: true, repository: false })),
-        ...found.filter((each) => !used.includes(each.path)).map((each) => ({ ...each, used: false })),
+        ...kept.filter((path) => !used.includes(path)).map((path) => ({ path, used: false, repository: true })),
+        ...found
+          .filter((each) => !used.includes(each.path) && !kept.includes(each.path))
+          .map((each) => ({ ...each, used: false })),
       ]
     : found.map((each) => ({ ...each, used: false }));
   const shown = open && offers.length > 0;
