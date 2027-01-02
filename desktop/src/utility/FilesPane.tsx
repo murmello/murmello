@@ -342,14 +342,16 @@ function FileView({ agent, session, now, editor }: { agent: Agent; session: Sess
             onClick={() => setCodeOf(asCode ? null : path)}
           />
         ) : null}
-        <IconButton
-          small
-          icon="edit"
-          label={cannot && !editing ? cannot : 'Edit this file'}
-          on={Boolean(editing)}
-          disabled={Boolean(cannot) && !editing}
-          {...(editing ? {} : { onClick: edit })}
-        />
+        {agent.guest ? null : (
+          <IconButton
+            small
+            icon="edit"
+            label={cannot && !editing ? cannot : 'Edit this file'}
+            on={Boolean(editing)}
+            disabled={Boolean(cannot) && !editing}
+            {...(editing ? {} : { onClick: edit })}
+          />
+        )}
         <IconButton
           small
           icon="copy"
@@ -504,8 +506,17 @@ export function FilesPane({ agent, tab }: { agent: Agent; tab: TabId }) {
           ) : null}
         </div>
         <Reload read={reload} />
-        <NewThing kind="file" session={session} files={files} made={madeFile} />
-        <NewThing kind="folder" session={session} files={files} made={(path) => void session.wrote(folderOf(path))} />
+        {agent.guest ? null : (
+          <>
+            <NewThing kind="file" session={session} files={files} made={madeFile} />
+            <NewThing
+              kind="folder"
+              session={session}
+              files={files}
+              made={(path) => void session.wrote(folderOf(path))}
+            />
+          </>
+        )}
         <IconButton
           icon="at"
           label={

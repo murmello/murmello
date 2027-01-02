@@ -322,7 +322,7 @@ function FileChanges({
         <span className={cx('tag', tag.tone)}>{tag.word}</span>
         {file.added ? <b className="add">+{file.added}</b> : null}
         {file.removed ? <b className="del">&minus;{file.removed}</b> : null}
-        {alone ? null : (
+        {alone || agent.guest ? null : (
           <Tool
             icon="undo"
             label={discards.sure ? `${back}? Press again: its changes can’t be brought back` : back}
@@ -815,7 +815,7 @@ export function ChangesPane({ agent, workspace, open }: { agent: Agent; workspac
                 send={send}
                 beside={view.beside}
                 alone={alone}
-                revert={!alone && !view.hideWhitespace}
+                revert={!alone && !agent.guest && !view.hideWhitespace}
                 waits={file.lines.length > LONG && !asked.has(file.path)}
                 show={() => setAsked((all) => new Set(all).add(file.path))}
                 mark={(text, line) => marked(text, hits?.get(line), find.at)}
