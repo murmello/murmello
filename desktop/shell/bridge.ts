@@ -19,7 +19,7 @@ export interface WindowState {
 
 export type Outcome<T = null> = { done: T } | { failed: string };
 
-export type PageWant = 'camera' | 'microphone' | 'location' | 'notifications' | 'clipboard';
+export type PageWant = 'camera' | 'microphone' | 'notifications' | 'clipboard';
 
 export interface PageAsk {
   id: number;

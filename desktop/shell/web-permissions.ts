@@ -10,8 +10,6 @@ interface Waiting {
 
 const FREE = new Set(['fullscreen', 'clipboard-sanitized-write']);
 const ASKED: Record<string, PageWant> = {
-  geolocation: 'location',
-  'geolocation-approximate': 'location',
   notifications: 'notifications',
   'clipboard-read': 'clipboard',
 };

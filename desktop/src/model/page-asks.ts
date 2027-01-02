@@ -17,7 +17,6 @@ shell()?.web.onAsks(({ page, asks }) => {
 const wantWords: Record<PageWant, string> = {
   camera: 'use your camera',
   microphone: 'use your microphone',
-  location: 'know where you are',
   notifications: 'send you notifications',
   clipboard: 'read what you copied',
 };
