@@ -4,7 +4,7 @@ import path from 'node:path';
 import { type EngineAnnounced, engineCommand } from '@murmello/contract/command';
 import { type ContractVersion, contractName, contractVersion, engineFit } from '@murmello/contract/version';
 import type { Session } from 'electron';
-import type { EngineReach, Outcome } from './bridge.ts';
+import type { EngineReach, NetworkCheck, Outcome } from './bridge.ts';
 
 export interface ToolServer {
   name: string;
@@ -14,6 +14,7 @@ export interface ToolServer {
 
 const LOOK_EVERY = 3_000;
 const ANSWERS_WITHIN = 15_000;
+const CHECKS_WITHIN = 120_000;
 const RETRY_AT_MOST = 60_000;
 
 export interface EngineOptions {
@@ -136,6 +137,20 @@ export class Engine {
       },
     );
     return (await work) === null ? { done: null } : { failed: 'engine_update_failed' };
+  }
+
+  checkNetwork(): Promise<Outcome<NetworkCheck[]>> {
+    const { command, environment: env } = this.options;
+    return new Promise((resolve) => {
+      execFile(command, ['doctor', '--json'], { env, timeout: CHECKS_WITHIN, encoding: 'utf8' }, (_error, said) => {
+        try {
+          const { checks } = JSON.parse(said) as { checks?: NetworkCheck[] };
+          resolve(Array.isArray(checks) ? { done: checks } : { failed: 'network_check_failed' });
+        } catch {
+          resolve({ failed: 'network_check_failed' });
+        }
+      });
+    });
   }
 
   private tell(reach: EngineReach) {

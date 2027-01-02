@@ -99,6 +99,13 @@ export interface EngineReach {
   needs: 'engine' | null;
 }
 
+export interface NetworkCheck {
+  about: string;
+  state: 'ok' | 'warning' | 'problem';
+  said: string;
+  fix?: string;
+}
+
 export interface MachineView {
   id: string;
   name: string;
@@ -130,6 +137,7 @@ export interface ShellBridge {
     signIn(id: string, password: string): Promise<Outcome>;
     key(): Promise<Outcome<string>>;
     updateEngine(id: string): Promise<Outcome>;
+    checkNetwork(): Promise<Outcome<NetworkCheck[]>>;
   };
   pairing: {
     start(): Promise<Outcome<PairingView>>;
@@ -225,6 +233,7 @@ export const channel = {
   machinesSignIn: 'machines:sign-in',
   machinesKey: 'machines:key',
   machinesUpdateEngine: 'machines:update-engine',
+  machinesCheckNetwork: 'machines:check-network',
   pairingStart: 'pairing:start',
   pairingEnd: 'pairing:end',
   pairingCopy: 'pairing:copy',

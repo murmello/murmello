@@ -14,6 +14,7 @@ import {
   type IssueList,
   type IssueScopes,
   type MachineView,
+  type NetworkCheck,
   type Outcome,
   type PairingView,
   type ShellBridge,
@@ -40,6 +41,7 @@ const bridge: ShellBridge = {
     signIn: (id, password) => ipcRenderer.invoke(channel.machinesSignIn, id, password) as Promise<Outcome>,
     key: () => ipcRenderer.invoke(channel.machinesKey) as Promise<Outcome<string>>,
     updateEngine: (id) => ipcRenderer.invoke(channel.machinesUpdateEngine, id) as Promise<Outcome>,
+    checkNetwork: () => ipcRenderer.invoke(channel.machinesCheckNetwork) as Promise<Outcome<NetworkCheck[]>>,
   },
   pairing: {
     start: () => ipcRenderer.invoke(channel.pairingStart) as Promise<Outcome<PairingView>>,

@@ -31,6 +31,7 @@ import { ConnectionsSettings } from './Connections.tsx';
 import { EnvironmentsSettings } from './Environments.tsx';
 import { Hooks } from './SettingsAccess.tsx';
 import { AgentKinds } from './SettingsAgents.tsx';
+import { CloudSettings } from './SettingsCloud.tsx';
 import { ComputerSettings } from './SettingsComputer.tsx';
 import { DailyCount } from './SettingsCounts.tsx';
 import { IssueActions } from './SettingsIssues.tsx';
@@ -44,7 +45,7 @@ const themes: { id: Appearance; name: string }[] = [
 const groups = [
   { name: 'App', tabs: ['account', 'general', 'terminal', 'shortcuts', 'experimental'] },
   { name: 'Agents', tabs: ['agents', 'worktrees', 'hooks'] },
-  { name: 'Cloud', tabs: ['environments'] },
+  { name: 'Cloud', tabs: ['cloud', 'environments'] },
   { name: 'Services', tabs: ['connections', 'issues'] },
 ] as const;
 type Tab = (typeof groups)[number]['tabs'][number];
@@ -52,6 +53,7 @@ const TAB_NAMES: Record<Tab, string> = {
   account: 'Account',
   general: 'General',
   agents: 'Coding agents',
+  cloud: 'This computer',
   environments: 'Environments',
   connections: 'Connections',
   issues: 'Issues',
@@ -400,7 +402,7 @@ function Shortcuts() {
   );
 }
 
-const SHELL_ONLY: readonly Tab[] = ['connections', 'issues', 'hooks', 'experimental'];
+const SHELL_ONLY: readonly Tab[] = ['cloud', 'connections', 'issues', 'hooks', 'experimental'];
 const offered = (tab: Tab) => {
   if (tab === 'environments') return runnersStore.get().runners !== null;
   return webPage() ? !SHELL_ONLY.includes(tab) : tab !== 'account';
@@ -458,6 +460,7 @@ export function Settings() {
               {tab === 'account' && Account ? <Account /> : null}
               {tab === 'general' ? <General /> : null}
               {tab === 'agents' ? <AgentKinds /> : null}
+              {tab === 'cloud' ? <CloudSettings /> : null}
               {tab === 'environments' ? <EnvironmentsSettings /> : null}
               {tab === 'connections' ? <ConnectionsSettings /> : null}
               {tab === 'issues' ? <IssueActions /> : null}

@@ -258,6 +258,10 @@ export class EngineClient {
     return (await this.call<{ items: InboxItem[] }>('GET', '/v1/inbox')).items;
   }
 
+  async shareAgent(agent: string, shared: NonNullable<Agent['shared']>): Promise<Agent> {
+    return (await this.call<{ agent: Agent }>('PUT', path(agent, '/shared'), { shared })).agent;
+  }
+
   async linkAgents(agent: string, agents: string[]): Promise<Agent> {
     return (await this.call<{ agent: Agent }>('PUT', path(agent, '/linked'), { agents })).agent;
   }

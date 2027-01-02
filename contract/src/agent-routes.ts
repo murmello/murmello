@@ -20,6 +20,7 @@ import {
   runtimeType,
   sandboxAsks,
   sandboxProfiles,
+  sharings,
   terminalNamePattern,
   terminalRuntime,
   worktreeFinishes,
@@ -144,6 +145,12 @@ export const repositoryRequest = named(
     .refine((each) => each.folder !== undefined || each.origin !== undefined, 'a folder or an address'),
   'RepositoryRequest',
   'A repository for an agent’s workspace. What isn’t committed in the person’s copy isn’t taken along.',
+);
+
+export const shareAgentRequest = named(
+  z.object({ shared: z.enum(sharings) }).strict(),
+  'ShareAgentRequest',
+  'What others may do with an agent.',
 );
 
 export const createAgentRequest = named(
@@ -1332,6 +1339,19 @@ export const agentRoutes: readonly Route[] = [
     body: renameAgentRequest,
     answers: { 200: agentAnswer },
     refusals: [agentNotFound],
+  }),
+  route({
+    operation: 'shareAgent',
+    method: 'PUT',
+    path: '/v1/agents/{id}/shared',
+    group: agents,
+    summary: 'Sets what others who reach this machine may do with an agent',
+    description:
+      'Only whoever started it, or someone at the machine. A caller whose `person` is an account reads and uses the agents it started, and those started at the machine when it is the machine’s own person; of the rest, and for a caller nothing signed names, only those shared, as far as they are and as what it was granted allows: any other is `agent_not_found`, and is in no list or event. `view`: what a caller held to some agents with `view` reads. `control`: all that `control` of the machine allows, its terminal included. Made `private` again, it is taken from them at once. A grant that names an agent reaches it whatever this says. Whoever is at the machine reads and uses every agent.',
+    params: agentPath,
+    body: shareAgentRequest,
+    answers: { 200: agentAnswer },
+    refusals: [agentNotFound, refuse(403, 'forbidden', 'It is someone else’s')],
   }),
   route({
     operation: 'reportTitle',

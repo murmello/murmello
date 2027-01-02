@@ -1,0 +1,27 @@
+.cloud > .lede {
+  max-width: 62ch;
+  margin: 0 0 8px;
+}
+.cloud > .lede.warn {
+  margin-top: 12px;
+  color: var(--del);
+}
+.cloud-code {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.cloud-code .field {
+  flex: none;
+}
+.cloud-code small {
+  color: var(--t2);
+}
+.cloud-network {
+  margin: 8px 0 16px;
+  color: var(--t2);
+}
+.cloud-network > .lede {
+  margin: 8px 0 0;
+}

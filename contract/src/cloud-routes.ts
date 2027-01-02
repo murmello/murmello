@@ -7,6 +7,7 @@ const named = <T extends z.ZodType>(schema: T, id: string, description: string):
   return schema;
 };
 const refuse = (status: number, code: string, when: string): Refusal => ({ status, code, when });
+const notTheirs: Refusal = refuse(403, 'forbidden', 'It is someone else’s, or the caller may not start agents');
 const noAgent = refuse(404, 'agent_not_found', 'No agent has that id');
 
 export const cloudSessionRequest = named(
@@ -73,12 +74,13 @@ export const cloudRoutes: readonly Route[] = [
     group,
     summary: 'Records an agent’s work for a shared session',
     description:
-      'Needs `start`. Until this is called nothing of an agent is recorded or sent. From then on the engine signs, in order, what the session is called, what it asks a person and how that was answered, the messages it is sent, and with `record_terminal` what its own terminal shows; encrypts it for the devices whose grants reach it, as the person’s root signed them; and sends it to the server this computer joined. Offline, and over a restart, the records wait on this computer. The secrets the engine keeps are blanked as they are written; one that is encoded, or drawn out of order, is not. The same session again changes `record_terminal` alone; another session ends the one before.',
+      'Needs `start`, and only for whoever started the agent, or someone at the machine. Until this is called nothing of an agent is recorded or sent. From then on the engine signs, in order, what the session is called, what it asks a person and how that was answered, the messages it is sent, and with `record_terminal` what its own terminal shows; encrypts it for the devices whose grants reach it, as the person’s root signed them; and sends it to the server this computer joined. Offline, and over a restart, the records wait on this computer. The secrets the engine keeps are blanked as they are written; one that is encoded, or drawn out of order, is not. The same session again changes `record_terminal` alone; another session ends the one before.',
     params: agentPath,
     body: cloudSessionRequest,
     answers: { 200: cloudSessionAnswer },
     refusals: [
       noAgent,
+      notTheirs,
       refuse(409, 'not_joined', 'This computer hasn’t joined a server, or hasn’t reached it yet'),
       refuse(409, 'session_over', 'That session ended, or is another agent’s'),
     ],
@@ -90,9 +92,9 @@ export const cloudRoutes: readonly Route[] = [
     group,
     summary: 'Ends an agent’s shared session',
     description:
-      'Needs `start`. The last record says that nothing follows, and goes once those before it have. It can’t be taken up again: the agent is shared anew as another session. Removing the agent does the same.',
+      'Needs `start`, as `recordCloudSession` does. The last record says that nothing follows, and goes once those before it have. It can’t be taken up again: the agent is shared anew as another session. Removing the agent does the same.',
     params: agentPath,
     answers: { 204: null },
-    refusals: [noAgent],
+    refusals: [noAgent, notTheirs],
   }),
 ];

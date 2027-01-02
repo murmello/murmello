@@ -5,7 +5,7 @@ import { createServer } from 'node:net';
 import path from 'node:path';
 import { type EngineStatus, engineCommand } from '@murmello/contract/command';
 import { engineFit } from '@murmello/contract/version';
-import type { MachineView, Outcome } from './bridge.ts';
+import type { MachineView, NetworkCheck, Outcome } from './bridge.ts';
 import { type Engine, unfitWords } from './engine.ts';
 import { identityOptions, installKey, ownKey } from './machine-key.ts';
 
@@ -446,6 +446,10 @@ export class Machines {
     if (id === 'this') return this.here.update();
     const remote = typeof id === 'string' ? this.remotes.get(id) : undefined;
     return remote ? remote.update() : { failed: 'machine_not_found' };
+  }
+
+  checkNetwork(): Promise<Outcome<NetworkCheck[]>> {
+    return this.here.checkNetwork();
   }
 
   async key(): Promise<Outcome<string>> {

@@ -129,6 +129,7 @@ export const orchestrateAnswer = named(
 );
 
 const notFound = refuse(404, 'agent_not_found', 'No agent on this machine has that id');
+const notTheirs = refuse(403, 'forbidden', 'It is someone else’s, or the caller may not start agents');
 const group = 'Orchestrator';
 
 export const orchestratorRoutes: readonly Route[] = [
@@ -139,12 +140,13 @@ export const orchestratorRoutes: readonly Route[] = [
     group,
     summary: 'Make an agent an orchestrator',
     description:
-      'Off for every agent until the person puts it on. Its program then gets tools that list, read, start, message and wait for agents on this machine, and on others once `grantOrchestrator` gave it a grant. None of them answers a question, an approval or a request for a domain, stops an agent, or changes one. What it starts is always in a sandbox no wider than its own, and only where the person ran an agent before. Asked again, it makes a new key and the grant is gone. Needs `start`.',
+      'Off for every agent until the person puts it on. Its program then gets tools that list, read, start, message and wait for agents on this machine, and on others once `grantOrchestrator` gave it a grant. None of them answers a question, an approval or a request for a domain, stops an agent, or changes one. What it starts is always in a sandbox no wider than its own, and only where the person ran an agent before. It acts as whoever started it: what it starts is theirs, and of what others started here it finds only what they share (`shareAgent`), as far as they share it. Only whoever started it puts this on, or someone at the machine. Asked again, it makes a new key and the grant is gone. Needs `start`.',
     params: agentPath,
     body: orchestratorRequest,
     answers: { 200: orchestratorAnswer },
     refusals: [
       notFound,
+      notTheirs,
       refuse(
         409,
         'orchestrator_needs_sandbox',
@@ -161,7 +163,7 @@ export const orchestratorRoutes: readonly Route[] = [
     description: 'At once, on every machine it reached from here. What it started goes on. Needs `start`.',
     params: agentPath,
     answers: { 200: orchestratorAnswer },
-    refusals: [notFound],
+    refusals: [notFound, notTheirs],
   }),
   route({
     operation: 'grantOrchestrator',
@@ -176,6 +178,7 @@ export const orchestratorRoutes: readonly Route[] = [
     answers: { 200: orchestratorAnswer },
     refusals: [
       notFound,
+      notTheirs,
       refuse(409, 'not_an_orchestrator', 'It isn’t one'),
       refuse(409, 'not_joined', 'This machine hasn’t joined a workspace'),
       refuse(
@@ -197,7 +200,7 @@ export const orchestratorRoutes: readonly Route[] = [
       'Ends them on this machine, and refuses that orchestrator here from then on, until the person puts its switch on again or signs a new grant. One that runs on this machine is an orchestrator no more. For what it started on other machines, ask those. Needs `start`.',
     body: stopOrchestratedRequest,
     answers: { 200: stopOrchestratedAnswer },
-    refusals: [],
+    refusals: [refuse(403, 'forbidden', 'It started nothing of the caller’s here, or the caller may not start agents')],
   }),
   route({
     operation: 'orchestrate',
@@ -213,6 +216,7 @@ export const orchestratorRoutes: readonly Route[] = [
       refuse(403, 'orchestrator_stopped', 'The person stopped this orchestrator here'),
       refuse(403, 'remote_level', 'This machine’s level for other computers doesn’t include it'),
       refuse(403, 'agent_less_confined', 'The agent may do more than the orchestrator: it is read, never messaged'),
+      refuse(403, 'agent_only_read', 'The person may look at that agent here, and do no more'),
       refuse(403, 'folder_not_used', 'The person ran no agent in that folder here'),
       refuse(403, 'command_not_known', 'Neither a coding agent by its bare name nor a command the person ran there'),
       refuse(404, 'agent_not_found', 'No agent on this machine has that id'),

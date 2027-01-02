@@ -186,6 +186,8 @@ export const repositoryQuestion = named(
 );
 export type RepositoryQuestion = z.infer<typeof repositoryQuestion>;
 
+export const sharings = ['private', 'view', 'control'] as const;
+
 export const sandboxProfiles = ['standard', 'read-only'] as const;
 
 export const sandboxAsks = named(
@@ -259,6 +261,16 @@ export const agentRecord = named(
       .array(agentId)
       .optional()
       .describe('The agents it is linked to, whose changes it may read (`linkAgents`); absent when none'),
+    owner: z
+      .string()
+      .optional()
+      .describe(
+        'The account of whoever started it from another computer; absent when it was started at this one, and then it is its own person’s (`joined.account` of `readTunnel`)',
+      ),
+    shared: z
+      .enum(sharings)
+      .optional()
+      .describe('What everyone else who reaches this machine may do with it (`shareAgent`); absent is `private`'),
     activity: agentActivity.nullable().describe('What it is doing now; null between turns'),
     waiting: z
       .object({

@@ -444,6 +444,9 @@ function serve(machines: Machines, pairing: Pairing, copies: Copies): void {
   ipcMain.handle(channel.machinesUpdateEngine, (event, id: unknown) =>
     fromInterface(event) ? machines.updateEngine(id) : { failed: 'machine_not_found' },
   );
+  ipcMain.handle(channel.machinesCheckNetwork, (event) =>
+    fromInterface(event) ? machines.checkNetwork() : { failed: 'network_check_failed' },
+  );
   ipcMain.handle(channel.editorList, (event) =>
     fromInterface(event) ? installed(findApp).map(({ id, name }) => ({ id, name })) : [],
   );

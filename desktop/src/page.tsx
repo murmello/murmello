@@ -8,6 +8,7 @@ import './design/app.css';
 import './design/app-level.css';
 import './design/computer.css';
 import './design/sandbox.css';
+import './design/cloud.css';
 import './design/environments.css';
 import './design/fleet.css';
 import './design/phone.css';

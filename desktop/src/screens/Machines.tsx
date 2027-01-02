@@ -153,7 +153,7 @@ function Name({ machine, editing, done }: { machine: Machine; editing: boolean; 
   );
 }
 
-const remoteLevels: { id: RemoteLevel; name: string; note: string }[] = [
+export const remoteLevels: { id: RemoteLevel; name: string; note: string }[] = [
   { id: 'off', name: 'Off', note: 'Your other computers can’t reach its agents' },
   {
     id: 'view',
