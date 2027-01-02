@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AgentMark, Button, Switch, statusWords } from '../kit.tsx';
 import { toast } from '../lib/toast.tsx';
+import { webPage } from '../lib/web.ts';
 import { canLead, countOf, type Leads, startedEnded, startedLive } from '../model/leads.ts';
 import type { Agent, Machine } from '../model/types.ts';
 import { go } from '../model/ui.ts';
@@ -84,6 +85,7 @@ export function LeadsOthers({ agent }: { agent: Agent }) {
   const [sending, setSending] = useState(false);
   const { leads } = agent;
   const able = canLead(agent);
+  const Allowed = webPage()?.LeadsElsewhere;
   const here = machines.find((each) => each.id === agent.machine)?.name ?? 'this machine';
   const turnOff = () => {
     setSending(true);
@@ -96,7 +98,7 @@ export function LeadsOthers({ agent }: { agent: Agent }) {
       .finally(() => setSending(false));
   };
   const about = leads
-    ? `It can list, read, start, message and wait for agents on ${here}, with up to ${leads.most} it started running at once. It can’t answer or approve anything.`
+    ? `It can list, read, start, message and wait for agents on ${here}${leads.machines.length ? ' and where you allowed it below' : ''}, with up to ${leads.most} it started running at once. It can’t answer or approve anything.`
     : able
       ? `Off. Turned on, it can start and message other agents on ${here}. It can never answer or approve anything.`
       : 'Only a program in Murmello’s own sandbox can lead others, and this one isn’t in it. Start a new agent sandboxed, in a terminal, to let it.';
@@ -123,7 +125,11 @@ export function LeadsOthers({ agent }: { agent: Agent }) {
           </div>
         </div>
       ) : null}
-      {leads?.machines.length ? <Elsewhere leads={leads} machines={machines} /> : null}
+      {Allowed ? (
+        <Allowed agent={agent} key={agent.id} />
+      ) : leads?.machines.length ? (
+        <Elsewhere leads={leads} machines={machines} />
+      ) : null}
       {running || ended ? (
         <>
           <h6 className="sb-started-head">

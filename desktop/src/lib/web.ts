@@ -16,6 +16,7 @@ export interface WebPage {
   Integrations?: ComponentType;
   runners?: Runners;
   share?: (agent: Agent) => void;
+  LeadsElsewhere?: ComponentType<{ agent: Agent }>;
 }
 
 const SHELL_TABS: readonly TabKind[] = ['web', 'issues'];
